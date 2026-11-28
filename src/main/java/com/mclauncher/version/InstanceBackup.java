@@ -31,13 +31,19 @@ public final class InstanceBackup {
 
     /** 备份实例，返回 zip 路径 */
     public static Path create(Path gameDir, String instanceId) throws IOException {
+        return create(gameDir, instanceId, "all");
+    }
+
+    /** scope: all / config / saves */
+    public static Path create(Path gameDir, String instanceId, String scope) throws IOException {
         try (var lock = InstanceLock.acquire(
                 gameDir.resolve("versions").resolve(instanceId))) {
-            return createLocked(gameDir, instanceId);
+            return createLocked(gameDir, instanceId, scope);
         }
     }
 
-    private static Path createLocked(Path gameDir, String instanceId) throws IOException {
+    private static Path createLocked(Path gameDir, String instanceId, String scope)
+            throws IOException {
         Path src = gameDir.resolve("versions").resolve(instanceId);
         if (!Files.isDirectory(src)) {
             throw new IOException("实例目录不存在：" + src);
@@ -52,6 +58,9 @@ public final class InstanceBackup {
                     String rel = src.relativize(p).toString()
                             .replace(java.io.File.separatorChar, '/');
                     if (rel.isEmpty()) {
+                        continue;
+                    }
+                    if (!allowed(rel, scope)) {
                         continue;
                     }
                     if (Files.isDirectory(p)) {
@@ -77,6 +86,19 @@ public final class InstanceBackup {
     }
 
     /** 某实例的备份列表（新的在前） */
+    private static boolean allowed(String rel, String scope) {
+        if (scope == null || scope.isBlank() || "all".equals(scope)) {
+            return true;
+        }
+        String top = rel.indexOf('/') > 0 ? rel.substring(0, rel.indexOf('/')) : rel;
+        if ("saves".equals(scope)) {
+            return "saves".equals(top);
+        }
+        // config：模组/配置/资源包/光影/脚本/options.txt
+        return java.util.Set.of("mods", "config", "defaultconfigs", "resourcepacks",
+                "shaderpacks", "scripts", "options.txt").contains(top);
+    }
+
     public static List<Path> list(Path gameDir, String instanceId) {
         List<Path> out = new ArrayList<>();
         Path dir = backupsDir(gameDir);

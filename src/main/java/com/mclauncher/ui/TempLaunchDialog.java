@@ -21,7 +21,8 @@ import javafx.stage.StageStyle;
 /** 仅本次启动生效的参数：不写盘，不改全局设置 */
 public final class TempLaunchDialog {
 
-    public record Options(int maxMemory, String javaPath, String extraJvmArgs) {
+    public record Options(int maxMemory, String javaPath, String extraJvmArgs,
+                          boolean persist) {
         public boolean isEmpty() {
             return maxMemory <= 0 && (javaPath == null || javaPath.isBlank())
                     && (extraJvmArgs == null || extraJvmArgs.isBlank());
@@ -31,11 +32,12 @@ public final class TempLaunchDialog {
     private TempLaunchDialog() {
     }
 
-    public static void show(javafx.stage.Window owner, String instanceId,
+    public static void show(javafx.stage.Window owner, java.nio.file.Path gameDir,
+                            String instanceId,
                             java.util.function.Consumer<Options> onConfirm) {
         Label title = new Label("临时启动参数");
         title.getStyleClass().add("dialog-title");
-        Label sub = new Label(instanceId + " · 仅本次生效");
+        Label sub = new Label(instanceId);
         sub.getStyleClass().add("integrity-sub");
         Region gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);
@@ -44,11 +46,13 @@ public final class TempLaunchDialog {
         HBox head = new HBox(10, title, sub, gap, close);
         head.setAlignment(Pos.CENTER_LEFT);
 
-        TextField mem = new TextField();
+        InstanceSettings existing = InstanceSettings.load(gameDir, instanceId);
+        TextField mem = new TextField(existing.maxMemory > 0
+                ? String.valueOf(existing.maxMemory) : "");
         mem.setPromptText("跟随全局，例如 4096");
         mem.getStyleClass().add("mt-input");
 
-        TextField javaPath = new TextField();
+        TextField javaPath = new TextField(existing.javaPath == null ? "" : existing.javaPath);
         javaPath.setPromptText("跟随全局 Java");
         javaPath.getStyleClass().add("mt-input");
         Button browse = new Button("浏览");
@@ -64,11 +68,16 @@ public final class TempLaunchDialog {
         HBox javaRow = new HBox(8, javaPath, browse);
         HBox.setHgrow(javaPath, Priority.ALWAYS);
 
-        TextField jvm = new TextField();
+        TextField jvm = new TextField(existing.extraJvmArgs == null
+                ? "" : existing.extraJvmArgs);
         jvm.setPromptText("例如 -XX:+UseZGC");
         jvm.getStyleClass().add("mt-input");
 
-        Label hint = new Label("不会保存；下次启动恢复全局设置。");
+        javafx.scene.control.CheckBox persist =
+                new javafx.scene.control.CheckBox("保存为实例配置（下次仍生效）");
+        persist.getStyleClass().add("mpw-check");
+        persist.setSelected(existing.hasOverrides());
+        Label hint = new Label("不勾选则仅本次启动生效。");
         hint.getStyleClass().add("integrity-detail");
 
         Button confirm = new Button("本次使用");
@@ -80,6 +89,7 @@ public final class TempLaunchDialog {
                 field("最大内存 (MB)", mem),
                 field("Java 路径", javaRow),
                 field("额外 JVM 参数", jvm),
+                persist,
                 hint);
         form.getStyleClass().add("integrity-panel");
 
@@ -106,9 +116,22 @@ public final class TempLaunchDialog {
         });
         confirm.setOnAction(e -> {
             int memory = parseInt(mem.getText());
-            onConfirm.accept(new Options(memory,
+            Options options = new Options(memory,
                     javaPath.getText() == null ? "" : javaPath.getText().trim(),
-                    jvm.getText() == null ? "" : jvm.getText().trim()));
+                    jvm.getText() == null ? "" : jvm.getText().trim(),
+                    persist.isSelected());
+            if (options.persist()) {
+                try {
+                    if (options.isEmpty()) {
+                        InstanceSettings.delete(gameDir, instanceId);
+                    } else {
+                        InstanceSettings saved = toSettings(options);
+                        saved.save(gameDir, instanceId);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            onConfirm.accept(options);
             stage.close();
         });
 

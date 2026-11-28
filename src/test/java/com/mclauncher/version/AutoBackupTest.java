@@ -16,7 +16,7 @@ class AutoBackupTest {
         Files.createDirectories(inst.resolve("mods"));
         Files.writeString(inst.resolve("mods").resolve("a.jar"), "x");
 
-        AutoBackup.maybe(game, "inst", 12);
+        AutoBackup.maybe(game, "inst", 12, "all");
 
         assertEquals(1, InstanceBackup.list(game, "inst").size(), "应生成一份备份");
     }
@@ -28,7 +28,7 @@ class AutoBackupTest {
         Files.writeString(inst.resolve("mods").resolve("a.jar"), "x");
         InstanceBackup.create(game, "inst");
 
-        AutoBackup.maybe(game, "inst", 12);
+        AutoBackup.maybe(game, "inst", 12, "all");
 
         assertEquals(1, InstanceBackup.list(game, "inst").size(), "12 小时内不应重复备份");
     }

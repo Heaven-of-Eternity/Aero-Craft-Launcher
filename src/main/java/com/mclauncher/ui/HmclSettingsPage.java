@@ -640,6 +640,13 @@ public final class HmclSettingsPage extends HBox {
                         v -> save(c -> c.setOutputDebugLog(v))),
                 switchRow("启动前自动备份", "距上次备份超过 12 小时才执行，最多保留 5 份",
                         config.isAutoBackup(), v -> save(c -> c.setAutoBackup(v))),
+                choice("备份内容", "自动备份包含哪些内容",
+                        List.of("全部", "仅配置", "仅存档"),
+                        "saves".equals(config.getAutoBackupScope()) ? "仅存档"
+                                : "config".equals(config.getAutoBackupScope()) ? "仅配置" : "全部",
+                        v2 -> save(c -> c.setAutoBackupScope(
+                                "仅存档".equals(v2) ? "saves"
+                                        : "仅配置".equals(v2) ? "config" : "all"))),
                 switchRow("退出后自动备份", "游戏退出后立刻备份一次实例",
                         config.isAutoBackupOnExit(),
                         v2 -> save(c -> c.setAutoBackupOnExit(v2))),
@@ -1248,6 +1255,8 @@ public final class HmclSettingsPage extends HBox {
     /** 游戏内存：下拉按钮 + 就地展开（自动 / 手动滑块 + 内存占用条） */
     private final VBox memoryListBox = new VBox(0);
     private Button memoryValueButton;
+    private Label memInfoRight;
+
     private javafx.scene.shape.SVGPath memoryChevron;
     private boolean memoryListOpen;
 
@@ -1315,6 +1324,10 @@ public final class HmclSettingsPage extends HBox {
                 c.setMemoryMode("manual");
                 c.setMaxMemory(mb);
             });
+            if (memInfoRight != null) {
+                memInfoRight.setText(String.format("游戏分配 %.1f GiB", mb / 1024.0));
+            }
+
             if (memoryValueButton != null) {
                 memoryValueButton.setText(memoryLabel());
             }
@@ -1343,8 +1356,8 @@ public final class HmclSettingsPage extends HBox {
         });
         memoryListBox.getChildren().add(manualRow);
 
-        // 占用条
-        memoryListBox.getChildren().add(memoryBar());
+        // 仅保留文字信息，不显示进度条
+        memoryListBox.getChildren().add(memoryInfoRow());
     }
 
     private HBox memoryOption(String label, boolean selected, Runnable action) {
@@ -1369,46 +1382,32 @@ public final class HmclSettingsPage extends HBox {
         return row;
     }
 
-    /** 内存占用条：已使用 / 总内存 + 右侧游戏分配 */
-    private Node memoryBar() {
-        long total = 0;
-        long used = 0;
+    private Node memoryInfoRow() {
+        double totalGb = 0;
+        double usedGb = 0;
         try {
             var os = (com.sun.management.OperatingSystemMXBean)
                     java.lang.management.ManagementFactory.getOperatingSystemMXBean();
-            total = os.getTotalMemorySize();
-            used = total - os.getFreeMemorySize();
+            long total = os.getTotalMemorySize();
+            totalGb = total / 1073741824.0;
+            usedGb = (total - os.getFreeMemorySize()) / 1073741824.0;
         } catch (Exception ignored) {
         }
-        double usedGb = used / 1073741824.0;
-        double totalGb = total / 1073741824.0;
-        double allocGb = config.getMaxMemory() / 1024.0;
-
-        javafx.scene.layout.StackPane bar = new javafx.scene.layout.StackPane();
-        bar.setPrefHeight(6);
-        bar.setMaxHeight(6);
-        bar.setStyle("-fx-background-color: #F1EBDF; -fx-background-radius: 3;");
-        Region fill = new Region();
-        double ratio = totalGb > 0 ? Math.min(1, usedGb / totalGb) : 0;
-        fill.setPrefWidth(Math.max(0, 420 * ratio));
-        fill.setPrefHeight(6);
-        fill.setStyle("-fx-background-color: #E8A548; -fx-background-radius: 3;");
-        bar.getChildren().add(fill);
-        javafx.scene.layout.StackPane.setAlignment(fill, Pos.CENTER_LEFT);
-        bar.setMaxWidth(420);
-
         Label left = new Label(String.format("已使用 %.1f GiB / 总内存 %.1f GiB", usedGb, totalGb));
         left.getStyleClass().add("hmcl-row-desc");
-        Label right = new Label(String.format("游戏分配 %.1f GiB", allocGb));
+        Label right;
+        if ("manual".equals(config.getMemoryMode())) {
+            right = new Label(String.format("游戏分配 %.1f GiB", config.getMaxMemory() / 1024.0));
+        } else {
+            right = new Label("游戏内存：自动分配");
+        }
         right.getStyleClass().add("hmcl-row-desc");
+        memInfoRight = right;
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox labels = new HBox(8, left, spacer, right);
-        labels.setMaxWidth(420);
-
-        VBox box = new VBox(6, bar, labels);
-        box.setPadding(new Insets(8, 10, 6, 10));
-        return box;
+        HBox row = new HBox(8, left, spacer, right);
+        row.setPadding(new Insets(4, 10, 6, 10));
+        return row;
     }
 
     private int maxMemoryMb() {
@@ -1698,7 +1697,23 @@ public final class HmclSettingsPage extends HBox {
         });
         HBox box = new HBox(10, version, check);
         box.setAlignment(Pos.CENTER_RIGHT);
-        return row("启动器更新", "检查是否有新版本可用", box);
+
+        javafx.scene.control.TextField mirror = new javafx.scene.control.TextField(
+                config.getUpdateMirror() == null ? "" : config.getUpdateMirror());
+        mirror.setPromptText("可选，例如 https://mirror.example.com/acl/");
+        mirror.getStyleClass().add("dialog-field");
+        mirror.setPrefWidth(260);
+        mirror.focusedProperty().addListener((o, a, focused) -> {
+            if (!focused) {
+                String v = mirror.getText() == null ? "" : mirror.getText().trim();
+                save(c -> c.setUpdateMirror(v));
+                com.mclauncher.update.Updater.setMirrorBase(v);
+            }
+        });
+        HBox mirrorBox = new HBox(10, mirror);
+        mirrorBox.setAlignment(Pos.CENTER_RIGHT);
+        return new VBox(0, row("启动器更新", "检查是否有新版本可用", box),
+                row("更新镜像", "GitHub 下载失败时的回退前缀（可选）", mirrorBox));
     }
 
     /** 下载更新 → 标记待应用 → 询问重启 */

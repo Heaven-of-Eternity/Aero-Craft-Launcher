@@ -1157,12 +1157,14 @@ public class LaunchPage extends VBox {
         javafx.scene.control.MenuItem tempItem = item("临时启动参数…",
                 "M 4 6 H 16 M 4 10 H 16 M 4 14 H 10", () -> TempLaunchDialog.show(
                         getScene() == null ? null : getScene().getWindow(),
+                        java.nio.file.Path.of(config.getGameDir()),
                         currentVersion == null ? "" : currentVersion.getId(),
                         options -> {
-                            tempLaunchOptions = options;
-                            statusLabel.setText(options.isEmpty()
-                                    ? "已清除临时参数"
-                                    : "已设置临时参数（仅本次）");
+                            tempLaunchOptions = options.persist() ? null : options;
+                            statusLabel.setText(options.persist()
+                                    ? "已保存实例参数"
+                                    : options.isEmpty()
+                                    ? "已清除临时参数" : "已设置临时参数（仅本次）");
                         }));
         javafx.scene.control.MenuItem modsItem = item("模组管理",
                 "M 3 3 H 7 V 7 H 3 Z M 9 3 H 13 V 7 H 9 Z M 3 9 H 7 V 13 H 3 Z "
@@ -1439,10 +1441,31 @@ public class LaunchPage extends VBox {
                 };
                 if (config.isAutoBackup()) {
                     Thread autoBackup = new Thread(() -> com.mclauncher.version.AutoBackup.maybe(
-                            java.nio.file.Path.of(config.getGameDir()), version.getId(), 12),
+                            java.nio.file.Path.of(config.getGameDir()), version.getId(), 12,
+                            config.getAutoBackupScope()),
                             "auto-backup");
                     autoBackup.setDaemon(true);
                     autoBackup.start();
+                }
+                // 未显式指定 Java 时，按版本 json 的 javaVersion 自动匹配已安装 Java
+                String autoJavaOld = config.getJavaPath();
+                boolean autoJavaApplied = false;
+                if ((config.getGameJavaPath() == null || config.getGameJavaPath().isBlank())
+                        && (tempLaunchOptions == null
+                        || tempLaunchOptions.javaPath() == null
+                        || tempLaunchOptions.javaPath().isBlank())) {
+                    java.util.List<com.mclauncher.core.JavaDetector.JavaInfo> javas =
+                            com.mclauncher.core.JavaDetector.detectAll();
+                    int need = parseIntSafe(version.getJavaVersion());
+                    if (need > 0) {
+                        for (var j : javas) {
+                            if (j.majorVersion() == need) {
+                                config.setJavaPath(j.path());
+                                autoJavaApplied = true;
+                                break;
+                            }
+                        }
+                    }
                 }
                 var tempOptions = tempLaunchOptions;
                 com.mclauncher.version.InstanceSettingsApplier.Snapshot tempSnapshot = null;
@@ -1459,7 +1482,7 @@ public class LaunchPage extends VBox {
                                 Thread exitBackup = new Thread(() ->
                                         com.mclauncher.version.AutoBackup.force(
                                                 java.nio.file.Path.of(config.getGameDir()),
-                                                version.getId()), "exit-backup");
+                                                version.getId(), config.getAutoBackupScope()), "exit-backup");
                                 exitBackup.setDaemon(true);
                                 exitBackup.start();
                             }
@@ -1469,6 +1492,9 @@ public class LaunchPage extends VBox {
                                 stage.toFront();
                             }
                         }));
+                if (autoJavaApplied) {
+                    config.setJavaPath(autoJavaOld);
+                }
                 if (tempSnapshot != null) {
                     tempSnapshot.restore(config);
                     tempLaunchOptions = null;   // 只生效一次
@@ -1618,6 +1644,14 @@ public class LaunchPage extends VBox {
             refreshRail();
         });
         out.play();
+    }
+
+    private static int parseIntSafe(String text) {
+        try {
+            return text == null || text.isBlank() ? 0 : Integer.parseInt(text.trim());
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     private void stopGame() {

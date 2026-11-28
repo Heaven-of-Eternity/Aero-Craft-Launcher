@@ -715,6 +715,14 @@ public final class ModpackExportWizard {
                         + esc(description) + "\""
                         + (isBlank(extras.get("url")) ? "" : ",\"url\":\""
                                 + esc(extras.get("url")) + "\"")
+                        + (isBlank(extras.get("minMemory")) ? "" : ",\"minMemory\":"
+                                + parseIntOrZero(extras.get("minMemory")))
+                        + (isBlank(extras.get("javaVersions")) ? "" : ",\"javaVersions\":\""
+                                + esc(extras.get("javaVersions")) + "\"")
+                        + (isBlank(extras.get("launchArgs")) ? "" : ",\"launchArguments\":\""
+                                + esc(extras.get("launchArgs")) + "\"")
+                        + (isBlank(extras.get("jvmArgs")) ? "" : ",\"javaArguments\":\""
+                                + esc(extras.get("jvmArgs")) + "\"")
                         + ",\"files\":[],\"overrides\":\"overrides\""
                         + ",\"minecraft\":{\"version\":\"" + esc(meta.mcVersion())
                         + "\",\"modLoaders\":[" + loaders + "]}}";

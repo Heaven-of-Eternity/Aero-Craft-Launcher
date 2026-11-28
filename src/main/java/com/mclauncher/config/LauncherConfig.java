@@ -132,10 +132,14 @@ public class LauncherConfig {
     // ---- HMCL 风格设置项（默认值与 HMCL 对齐） ----
     /** 启动游戏后隐藏启动器 */
     private boolean hideAfterLaunch = true;
+    /** 更新镜像前缀（可选），用于 GitHub 下载失败时回退 */
+    private String updateMirror = "";
     /** 启动前自动备份（超过 12 小时才备份） */
     private boolean autoBackup = true;
     /** 游戏退出后自动备份 */
     private boolean autoBackupOnExit = true;
+    /** 自动备份内容：all / config / saves */
+    private String autoBackupScope = "all";
     /** 允许启动器附加 Java Agent / 修改游戏 */
     private boolean allowGamePatches = false;
     /** 自动切换游戏语言 */
@@ -368,11 +372,19 @@ public class LauncherConfig {
     public void setOpenLogWindow(boolean v) { this.openLogWindow = v; }
     public boolean isHideAfterLaunch() { return hideAfterLaunch; }
 
+    public String getUpdateMirror() { return updateMirror; }
+
+    public void setUpdateMirror(String v) { this.updateMirror = v; }
+
     public boolean isAutoBackup() { return autoBackup; }
 
     public void setAutoBackup(boolean v) { this.autoBackup = v; }
 
     public boolean isAutoBackupOnExit() { return autoBackupOnExit; }
+
+    public String getAutoBackupScope() { return autoBackupScope == null ? "all" : autoBackupScope; }
+
+    public void setAutoBackupScope(String v) { this.autoBackupScope = v; }
 
     public void setAutoBackupOnExit(boolean v) { this.autoBackupOnExit = v; }
     public void setHideAfterLaunch(boolean v) { this.hideAfterLaunch = v; }

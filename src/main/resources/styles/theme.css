@@ -11311,3 +11311,45 @@
     -fx-font-size: 11px;
     -fx-text-fill: #A8A29B;
 }
+
+/* 设置页下拉值按钮：统一使用主题色（文字 + 描边），不再用米色底 */
+.hmcl-choice {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-border-color: -mc-primary;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-text-fill: -mc-primary;
+    -fx-padding: 3 8 3 8;
+}
+.hmcl-choice:hover {
+    -fx-background-color: rgba(0, 0, 0, 0.035);
+}
+.hmcl-chevron {
+    -fx-stroke: -mc-primary;
+}
+
+/* 全局强调色：滑块、选中态等跟随主题色，避免出现系统橙 */
+.root {
+    -fx-accent: -mc-primary;
+}
+
+/* 内存占用条：填充跟随主题色 */
+.memory-usage-track {
+    -fx-background-color: #F1EBDF;
+    -fx-background-radius: 3;
+}
+.memory-usage-fill {
+    -fx-background-color: -mc-primary;
+    -fx-background-radius: 3;
+}
+
+.memory-alloc-track {
+    -fx-background-color: #F1EBDF;
+    -fx-background-radius: 3;
+}
+.memory-alloc-fill {
+    -fx-background-color: -mc-primary;
+    -fx-background-radius: 3;
+    -fx-opacity: 0.45;
+}

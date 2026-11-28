@@ -117,6 +117,7 @@ public class LauncherApplication extends Application {
                 !"mirror".equals(startupConfig.getDownloadSource()));
         com.mclauncher.download.DownloadCenter.setDownloadThreads(
                 startupConfig.getDownloadThreads());
+        com.mclauncher.update.Updater.setMirrorBase(startupConfig.getUpdateMirror());
         // 场景根节点在 show 之后才稳定，再补一次确保 theme-dark 类落到真正的根上
         javafx.application.Platform.runLater(() -> ThemeManager.applyAppearance(startupConfig));
         javafx.application.Platform.runLater(() ->

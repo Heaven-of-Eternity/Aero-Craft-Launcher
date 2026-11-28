@@ -33,6 +33,13 @@ import java.util.List;
  */
 public final class Updater {
 
+    /** 更新镜像前缀（设置里可配），下载失败时追加为回退地址 */
+    private static volatile String mirrorBase = "";
+
+    public static void setMirrorBase(String base) {
+        mirrorBase = base == null ? "" : base.trim();
+    }
+
     /** 最近一次 applyPending 写入的 jar（供重启时显式指定） */
     private static volatile Path lastApplied;
 
@@ -125,6 +132,10 @@ public final class Updater {
         urls.add(info.jarUrl());
         if (info.mirrors() != null) {
             urls.addAll(info.mirrors());
+        }
+        if (mirrorBase != null && !mirrorBase.isBlank()) {
+            String base = mirrorBase.endsWith("/") ? mirrorBase : mirrorBase + "/";
+            urls.add(base + info.jarUrl().substring(info.jarUrl().lastIndexOf('/') + 1));
         }
         Path dir = com.mclauncher.AppHome.home().resolve("update");
         Files.createDirectories(dir);

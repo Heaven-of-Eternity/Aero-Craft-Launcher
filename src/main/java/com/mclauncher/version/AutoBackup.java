@@ -12,16 +12,16 @@ public final class AutoBackup {
     }
 
     /** 强制备份（退出游戏后调用），不做时间判断 */
-    public static void force(Path gameDir, String instanceId) {
+    public static void force(Path gameDir, String instanceId, String scope) {
         try {
-            Path zip = InstanceBackup.create(gameDir, instanceId);
+            Path zip = InstanceBackup.create(gameDir, instanceId, scope);
             com.mclauncher.AuditLog.write("backup", "exit backup -> " + zip.getFileName());
         } catch (Exception e) {
             com.mclauncher.AuditLog.write("backup", "exit backup failed: " + e.getMessage());
         }
     }
 
-    public static void maybe(Path gameDir, String instanceId, int intervalHours) {
+    public static void maybe(Path gameDir, String instanceId, int intervalHours, String scope) {
         try {
             List<Path> backups = InstanceBackup.list(gameDir, instanceId);
             boolean due = true;
@@ -33,7 +33,7 @@ public final class AutoBackup {
             if (!due) {
                 return;
             }
-            Path zip = InstanceBackup.create(gameDir, instanceId);
+            Path zip = InstanceBackup.create(gameDir, instanceId, scope);
             com.mclauncher.AuditLog.write("backup",
                     "auto backup -> " + zip.getFileName());
         } catch (Exception e) {

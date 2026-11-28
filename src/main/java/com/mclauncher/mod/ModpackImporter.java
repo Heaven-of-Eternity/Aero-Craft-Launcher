@@ -52,6 +52,11 @@ public final class ModpackImporter {
     }
 
     public static Result importZip(Path zipFile, Path gameDir, Progress progress) throws IOException {
+        return importZip(zipFile, gameDir, progress, null);
+    }
+
+    public static Result importZip(Path zipFile, Path gameDir, Progress progress,
+                                   String preferredName) throws IOException {
         if (!Files.isRegularFile(zipFile)) {
             throw new IOException("文件不存在：" + zipFile);
         }

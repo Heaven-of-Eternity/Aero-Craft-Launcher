@@ -96,30 +96,32 @@ public final class ModpackDropZone {
         return box;
     }
 
-    /** 真正执行导入（下载中心里跑） */
+    /** 先弹导入向导确认实例名，再在下载中心里执行 */
     private static void startImport(Path file, Path gameDir, Consumer<Path> onImported) {
-        var task = com.mclauncher.download.DownloadCenter.start(
-                "导入整合包 " + file.getFileName(), "准备中…", t -> {
-                    // 统一 Task 作为进度的唯一来源，实时镜像到下载中心卡片
-                    com.mclauncher.core.Task core = new com.mclauncher.core.Task(
-                            "导入整合包 " + file.getFileName(), 1);
-                    var result = com.mclauncher.mod.ModpackImporter.importZip(file, gameDir,
-                            (msg, pct) -> {
-                                core.setMessage(msg);
-                                if (pct >= 0) {
-                                    core.setProgress(pct);
-                                }
-                                javafx.application.Platform.runLater(() -> {
-                                    t.setSubtitle(core.message());
-                                    t.setProgress(core.progress());
-                                });
-                            });
-                    t.setSubtitle("已导入：" + result.instanceId());
-                });
-        task.stateProperty().addListener((obs, o, now) -> {
-            if (now == com.mclauncher.download.DownloadCenter.State.DONE && onImported != null) {
-                javafx.application.Platform.runLater(() -> onImported.accept(file));
-            }
+        ImportWizard.show(null, file, name -> {
+            var task = com.mclauncher.download.DownloadCenter.start(
+                    "导入整合包 " + file.getFileName(), "准备中…", t -> {
+                        com.mclauncher.core.Task core = new com.mclauncher.core.Task(
+                                "导入整合包 " + file.getFileName(), 1);
+                        var result = com.mclauncher.mod.ModpackImporter.importZip(file, gameDir,
+                                (msg, pct) -> {
+                                    core.setMessage(msg);
+                                    if (pct >= 0) {
+                                        core.setProgress(pct);
+                                    }
+                                    javafx.application.Platform.runLater(() -> {
+                                        t.setSubtitle(core.message());
+                                        t.setProgress(core.progress());
+                                    });
+                                }, name);
+                        t.setSubtitle("已导入：" + result.instanceId());
+                    });
+            task.stateProperty().addListener((obs, o, now) -> {
+                if (now == com.mclauncher.download.DownloadCenter.State.DONE
+                        && onImported != null) {
+                    javafx.application.Platform.runLater(() -> onImported.accept(file));
+                }
+            });
         });
     }
 
