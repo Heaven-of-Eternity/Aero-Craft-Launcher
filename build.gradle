@@ -1,0 +1,170 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+}
+
+group = 'com.mclauncher'
+version = '1.0.0'
+description = 'Aero Craft Launcher（Java 21 + JavaFX）'
+
+repositories {
+    // 腾讯云镜像（历史已验证可用），失败时回退 mavenCentral
+    maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    implementation 'com.google.code.gson:gson:2.11.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    // 版本 JSON 规则引擎（RuleEvaluator）解析 rules 用
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
+    // Modrinth 的图标是 WebP，JavaFX 自带解码器读不了，用 TwelveMonkeys 补
+    implementation 'com.twelvemonkeys.imageio:imageio-webp:3.12.0'
+    // 视频壁纸：先用纯 Java 的 JCodec 兜底；更流畅的 FFmpeg 解码器按需下载
+    implementation 'org.jcodec:jcodec:0.2.5'
+    implementation 'org.jcodec:jcodec-javase:0.2.5'
+}
+
+javafx {
+    version = '21.0.4'
+    modules = ['javafx.controls']
+}
+
+application {
+    mainClass = 'com.mclauncher.LauncherApplication'
+}
+
+// 构建产物名统一为 ACL-1.0.0.jar（对外名称与 AppInfo 一致；不改 Java 包/类/Gradle 模块名）
+jar {
+    archiveFileName = "ACL-${version}.jar"
+}
+
+// 使 installDist 生成的启动脚本以模块方式加载 JavaFX：
+// java --module-path "<APP_HOME>/lib" --add-modules javafx.controls,javafx.media -classpath "<CLASSPATH>" ...
+// （JavaFX 走模块路径，classpath 保留应用 jar 与 gson）
+tasks.named('startScripts') {
+    doLast {
+        def bat = new File(layout.buildDirectory.dir('scripts').get().asFile, "${applicationName}.bat")
+        if (bat.exists()) {
+            def opts = '--module-path "%APP_HOME%\\lib" --add-modules javafx.controls'
+            def text = bat.text
+            if (text.contains('set DEFAULT_JVM_OPTS=')) {
+                bat.text = text.replace('set DEFAULT_JVM_OPTS=',
+                        'set DEFAULT_JVM_OPTS=' + opts)
+            } else {
+                bat.text = text.replace('"%JAVA_EXE%" %DEFAULT_JVM_OPTS%',
+                        '"%JAVA_EXE%" ' + opts + ' %DEFAULT_JVM_OPTS%')
+            }
+            // 最终执行改用 javaw.exe：不弹出 Java 控制台窗口（校验仍用 java.exe，避免 javaw 无输出）
+            def launchText = bat.text
+            def javaw = '"%JAVA_EXE:java.exe=javaw.exe%" %DEFAULT_JVM_OPTS%'
+            if (launchText.contains('"%JAVA_EXE%" %DEFAULT_JVM_OPTS%')) {
+                bat.text = launchText.replace('"%JAVA_EXE%" %DEFAULT_JVM_OPTS%', javaw)
+            }
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// 统一构建输出目录，便于整理
+layout.buildDirectory = file('build')
+
+// ============ CurseForge API Key 注入（仿 HMCL build.gradle.kts 的 createPropertiesFile） ============
+// 构建期从环境变量 CURSEFORGE_API_KEY 读取 Key，写入 jar 内
+// META-INF/hmcl.curseforge.properties（键名 hmcl.curseforge.apikey，与 HMCL 一致）。
+// 运行时 CurseForgeClient 按 System.getProperty("hmcl.curseforge.apikey") →
+// jar 内属性 → 空字符串 的优先级读取；未设置环境变量时写入空值（零配置降级镜像链）。
+def curseForgeApiKey = System.getenv('CURSEFORGE_API_KEY') ?: ''
+tasks.register('createCurseForgeProperties') {
+    def outFile = layout.buildDirectory.file('generated-resources/META-INF/hmcl.curseforge.properties')
+    outputs.file(outFile)
+    doLast {
+        def f = outFile.get().asFile
+        f.parentFile.mkdirs()
+        f.text = "hmcl.curseforge.apikey=${curseForgeApiKey}\n"
+    }
+}
+sourceSets.main.resources.srcDir layout.buildDirectory.dir('generated-resources')
+tasks.named('processResources') {
+    dependsOn 'createCurseForgeProperties'
+}
+
+
+// 把 JavaFX 的 jar 单独放到 lib/javafx：模块路径只放它们，
+// 其余依赖（gson/jackson/jcodec…）走 classpath，避免自动模块包冲突
+tasks.register('organizeLibs') {
+    doLast {
+        def libDir = file("$buildDir/install/${applicationName}/lib")
+        def fxDir = file("${libDir}/javafx")
+        fxDir.mkdirs()
+        libDir.listFiles()?.each { f ->
+            if (f.isFile() && f.name.startsWith('javafx-')) {
+                def target = fxDir.toPath().resolve(f.name)
+                java.nio.file.Files.move(f.toPath(), target,
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+    }
+}
+tasks.named('installDist') { finalizedBy 'organizeLibs' }
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    // Windows 上 IPv4 到 Fastly 节点可能被限速，交给系统选择（有 IPv6 就用 IPv6）
+    systemProperty 'java.net.preferIPv6Addresses', 'true'
+    systemProperty 'java.net.preferIPv4Stack', 'false'
+}
+
+
+// ---------------- 精简运行时（jlink）+ 便携包 ----------------
+// 说明：installDist 只有 16MB，但仍要求机器装 Java；这里用 jlink 生成 ~50MB 运行时，
+// 再把 lib 与脚本拼成一个可直接分发的目录（build/slim）。
+tasks.register('slimRuntime') {
+    doLast {
+        def out = file("$buildDir/slim/runtime")
+        delete out
+        def javaHome = System.getProperty('java.home')
+        exec {
+            commandLine "${javaHome}/bin/jlink",
+                    '--add-modules', 'java.base,java.desktop,java.logging,java.management,jdk.management,java.naming,java.xml,java.net.http,jdk.crypto.ec,jdk.unsupported,java.scripting',
+                    '--module-path', "${javaHome}/jmods",
+                    '--output', out,
+                    '--strip-debug', '--no-header-files', '--no-man-pages', '--compress=zip-6'
+        }
+    }
+}
+
+tasks.register('slimImage') {
+    dependsOn 'installDist', 'slimRuntime'
+    doLast {
+        def slim = file("$buildDir/slim")
+        // 保留 runtime（由 slimRuntime 生成），只重建 lib/bin/run.bat
+        delete "$slim/lib", "$slim/bin", "$slim/run.bat"
+        copy {
+            from("$buildDir/install/MinecraftLauncher/lib") { into 'lib' }
+            from("$buildDir/install/MinecraftLauncher/bin") { into 'bin' }
+            into slim
+        }
+        def lib = new File(slim, 'lib')
+        def fx = new File(lib, 'javafx')
+        fx.mkdirs()
+        lib.listFiles()?.findAll {
+            it.isFile() && it.name.startsWith('javafx-')
+        }?.each { it.renameTo(new File(fx, it.name)) }
+        copy {
+            from 'packaging/slim-run.bat'
+            into slim
+            rename { 'run.bat' }
+        }
+    }
+}

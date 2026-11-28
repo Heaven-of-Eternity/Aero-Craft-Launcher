@@ -1,0 +1,112 @@
+package com.mclauncher.update;
+
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class UpdaterTest {
+
+    private HttpServer server;
+    private final List<String> requests = new ArrayList<>();
+    private byte[] payload = new byte[]{1, 2, 3, 4, 5};
+
+    @BeforeEach
+    void start() throws Exception {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/update.json", ex -> {
+            requests.add(ex.getRequestURI().toString());
+            String sha;
+            try {
+                sha = shaOf(payload);
+            } catch (Exception e) {
+                sha = "";
+            }
+            String json = "{\"version\":\"9.9.9\",\"jar\":\"http://127.0.0.1:"
+                    + server.getAddress().getPort() + "/acl.jar\",\"jarsha1\":\""
+                    + sha + "\",\"force\":false,\"notes\":\"测试\"}";
+            byte[] body = json.getBytes();
+            ex.sendResponseHeaders(200, body.length);
+            try (OutputStream out = ex.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        server.createContext("/acl.jar", ex -> {
+            ex.sendResponseHeaders(200, payload.length);
+            try (OutputStream out = ex.getResponseBody()) {
+                out.write(payload);
+            }
+        });
+        server.start();
+    }
+
+    @AfterEach
+    void stop() {
+        server.stop(0);
+    }
+
+    private static String shaOf(byte[] data) throws Exception {
+        Path tmp = Files.createTempFile("sha", ".bin");
+        Files.write(tmp, data);
+        String s = Updater.sha1(tmp);
+        Files.deleteIfExists(tmp);
+        return s;
+    }
+
+    @Test
+    void detectsNewerVersion() {
+        assertTrue(Updater.compare("1.2.0", "1.1.9") > 0);
+        assertTrue(Updater.compare("1.0.10", "1.0.9") > 0);
+        assertEquals(0, Updater.compare("1.0.0", "1.0.0"));
+        assertTrue(Updater.compare("0.9", "1.0") < 0);
+    }
+
+    @Test
+    void checkReturnsUpdateInfo() throws Exception {
+        String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/update.json";
+        Updater.UpdateInfo info = Updater.check(url);
+        assertNotNull(info);
+        assertEquals("9.9.9", info.version());
+        assertFalse(info.force());
+        assertEquals("测试", info.notes());
+        assertTrue(requests.get(0).contains("version="));
+    }
+
+    @Test
+    void downloadVerifiesSha1(@TempDir Path dir) throws Exception {
+        String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/update.json";
+        Updater.UpdateInfo info = Updater.check(url);
+        List<Double> progress = new ArrayList<>();
+        Path file = Updater.download(info, progress::add);
+        try {
+            assertTrue(Files.isRegularFile(file));
+            assertArrayEquals(payload, Files.readAllBytes(file));
+            assertEquals(1.0, progress.get(progress.size() - 1), 1e-9);
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
+    void downloadRejectsBadSha1() throws Exception {
+        payload = new byte[]{9, 9, 9};   // 让声明的 sha1 与实际内容不一致
+        String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/update.json";
+        // 先按旧 payload 生成 json 里的 sha1
+        byte[] served = new byte[]{1, 2, 3, 4, 5};
+        payload = served;
+        Updater.UpdateInfo info = Updater.check(url);
+        // 篡改内容
+        payload = new byte[]{7, 7, 7};
+        assertThrows(IllegalStateException.class, () -> Updater.download(info, null));
+    }
+}

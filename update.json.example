@@ -1,0 +1,7 @@
+{
+  "version": "1.0.1",
+  "jar": "https://github.com/<owner>/<repo>/releases/download/v1.0.1/ACL-1.0.1.jar",
+  "jarsha1": "<把 ACL-1.0.1.jar 的 SHA-1 填这里>",
+  "force": false,
+  "notes": "修复：下载进度、账号导入、菜单交互"
+}

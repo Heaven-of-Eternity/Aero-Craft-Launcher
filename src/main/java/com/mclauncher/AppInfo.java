@@ -1,0 +1,29 @@
+package com.mclauncher;
+
+/**
+ * 启动器对外名称单一事实来源（Single Source of Truth）。
+ * 全项目对外显示名称、数据目录、日志、User-Agent、构建产物等一律引用本类常量，
+ * 禁止散落硬编码旧名称。
+ */
+public final class AppInfo {
+
+    /** 对外简称 */
+    public static final String SHORT = "ACL";
+
+    /** 对外全称 */
+    public static final String FULL = "Aero Craft Launcher";
+
+    /** 小写标识：数据目录/日志文件名/User-Agent 使用 */
+    public static final String ID = "acl";
+
+    /** 版本号 */
+    public static final String VERSION = "1.0.0";
+
+    private AppInfo() {
+    }
+
+    /** 窗口标题：Aero Craft Launcher — 1.0.0（对外显示全称，版本号走常量） */
+    public static String title() {
+        return FULL + " — " + VERSION;
+    }
+}

@@ -1,0 +1,148 @@
+package com.mclauncher;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * 便携模式数据根：与启动器可执行文件同目录的 {@code ACL-data}。
+ * 规则与 HMCL 一致——从哪个盘/目录运行，就在那里生成数据目录；
+ * 目录不可写（如只读盘、Program Files）时回退到 {@code %APPDATA%\ACL}。
+ */
+public final class AppHome {
+
+    public static final String DIR_NAME = "ACL-data";
+
+    private static Path home;
+    private static boolean portable;
+
+    /** 启动时把 versions/ 列表写进审计日志，便于事后确认"哪个目录何时消失" */
+    public static void snapshotVersions(String gameDir) {
+        try {
+            Path versions = Path.of(gameDir).resolve("versions");
+            if (!java.nio.file.Files.isDirectory(versions)) {
+                return;
+            }
+            try (var stream = java.nio.file.Files.list(versions)) {
+                String list = stream.map(p -> p.getFileName().toString())
+                        .sorted().reduce((a, b) -> a + ", " + b).orElse("(空)");
+                com.mclauncher.AuditLog.write("versions", "startup: " + list);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private AppHome() {
+    }
+
+    /** 在启动最早阶段调用一次；之后 {@link #home()} 稳定可用 */
+    public static synchronized void init() {
+        if (home != null) {
+            return;
+        }
+        Path exeDir = resolveExeDir();
+        // 用户在设置里指定的位置优先（启动器目录下的 acl-home.path 指针）
+        Path pointer = exeDir == null ? null : exeDir.resolve("acl-home.path");
+        if (pointer != null && Files.isRegularFile(pointer)) {
+            try {
+                String custom = Files.readString(pointer).trim();
+                if (!custom.isBlank()) {
+                    Path customDir = Path.of(custom);
+                    Files.createDirectories(customDir);
+                    home = customDir;
+                    portable = true;
+                    System.setProperty("acl.home", home.toString());
+                    Files.createDirectories(home.resolve("cache"));
+                    Files.createDirectories(home.resolve("logs"));
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        Path candidate = exeDir == null ? null : exeDir.resolve(DIR_NAME);
+        Path fallback = Path.of(System.getenv().getOrDefault("APPDATA",
+                System.getProperty("user.home")), "ACL");
+        Path chosen = null;
+        if (candidate != null) {
+            try {
+                Files.createDirectories(candidate);
+                Path probe = candidate.resolve(".write-test");
+                Files.writeString(probe, "ok");
+                Files.deleteIfExists(probe);
+                chosen = candidate;
+                portable = true;
+            } catch (Exception ignored) {
+                chosen = null;
+            }
+        }
+        if (chosen == null) {
+            try {
+                Files.createDirectories(fallback);
+            } catch (Exception ignored) {
+            }
+            chosen = fallback;
+            portable = false;
+        }
+        home = chosen;
+        System.setProperty("acl.home", home.toString());
+        try {
+            Files.createDirectories(home.resolve("cache"));
+            Files.createDirectories(home.resolve("logs"));
+        } catch (Exception ignored) {
+        }
+        migrateOldConfig(home);
+    }
+
+    /** 启动器所在目录（供设置页写指针文件） */
+    public static Path launcherDir() {
+        init();
+        return resolveExeDir();
+    }
+
+    public static Path home() {
+        init();
+        return home;
+    }
+
+    public static boolean isPortable() {
+        init();
+        return portable;
+    }
+
+    /** 启动器所在目录：优先 jpackage 的 app 路径，其次 jar 位置，最后工作目录 */
+    private static Path resolveExeDir() {
+        try {
+            String appPath = System.getProperty("jpackage.app-path");
+            if (appPath != null && !appPath.isBlank()) {
+                return Path.of(appPath).toAbsolutePath().getParent();
+            }
+            var src = AppHome.class.getProtectionDomain().getCodeSource();
+            if (src != null && src.getLocation() != null) {
+                Path p = Path.of(src.getLocation().toURI()).toAbsolutePath();
+                // .../lib/ACL-x.jar → 取启动器根目录（lib 的上一级）
+                if (p.getParent() != null && "lib".equals(String.valueOf(
+                        p.getParent().getFileName()))) {
+                    return p.getParent().getParent();
+                }
+                if (Files.isDirectory(p)) {
+                    return p;
+                }
+                return p.getParent();
+            }
+        } catch (Exception ignored) {
+        }
+        return Path.of(System.getProperty("user.dir")).toAbsolutePath();
+    }
+
+    /** 老用户数据（%APPDATA%\ACL\acl-config.json）首次便携启动时复制过来 */
+    private static void migrateOldConfig(Path target) {
+        try {
+            Path old = Path.of(System.getenv().getOrDefault("APPDATA",
+                    System.getProperty("user.home")), "ACL", "acl-config.json");
+            Path now = target.resolve("acl-config.json");
+            if (Files.isRegularFile(old) && !Files.isRegularFile(now)) {
+                Files.copy(old, now);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+}

@@ -1,0 +1,47 @@
+# Gradle
+build/
+.gradle/
+out/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# 运行数据（绝不提交）
+ACL-data/
+acl-config.json
+mod-cart.json
+download-history.jsonl
+export-preset.json
+diagnostics-*.zip
+logs/
+*.log
+*.part
+*.part.meta
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 本地临时
+*.tmp
+*.bak
+
+# 临时截图/验证产物
+temp/
+
+# 误提交过的本地运行产物（仓库清理）
+.minecraft/
+dist/
+dist2/
+lib/
+launcher-cache/
+manual-classes/
+probe4/
+runtime-trim/
+acl.ico
+launcher-config.json

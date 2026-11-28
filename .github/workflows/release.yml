@@ -1,0 +1,55 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '21'
+      - name: 测试
+        run: chmod +x gradlew && ./gradlew test --console=plain
+      - name: 构建分发包
+        run: ./gradlew installDist jar --console=plain
+      - name: 计算 SHA-1 并生成 update.json
+        id: meta
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          # jar 版本号来自 build.gradle，不一定等于 tag：动态取
+          JAR=$(ls build/libs/ACL-*.jar | head -1)
+          SHA1=$(sha1sum "$JAR" | cut -d' ' -f1)
+          # 统一发布文件名，避免 build.gradle 版本号与 tag 不一致导致 update.json 链接 404
+          mkdir -p dist
+          cp "$JAR" "dist/ACL-${VERSION}.jar"
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "sha1=$SHA1" >> $GITHUB_OUTPUT
+          cat > update.json <<JSON
+          {
+            "version": "${VERSION}",
+            "jar": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/ACL-${VERSION}.jar",
+            "jarsha1": "${SHA1}",
+            "force": false,
+            "notes": "见 release 说明"
+          }
+          JSON
+          (cd build/install && zip -r "ACL-${VERSION}-dist.zip" MinecraftLauncher)
+          # 精简运行时包（~60MB，不依赖本机 Java）
+          ./gradlew slimImage --console=plain
+          (cd build/slim && zip -r "../../ACL-${VERSION}-slim.zip" . )
+      - name: 发布
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/ACL-${{ steps.meta.outputs.version }}.jar
+            build/install/ACL-${{ steps.meta.outputs.version }}-dist.zip
+            ACL-${{ steps.meta.outputs.version }}-slim.zip
+            update.json

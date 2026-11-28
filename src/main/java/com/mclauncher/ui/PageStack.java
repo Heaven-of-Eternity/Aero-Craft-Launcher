@@ -1,0 +1,71 @@
+package com.mclauncher.ui;
+
+import javafx.scene.Node;
+import javafx.scene.layout.StackPane;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+/**
+ * 4.4 页面栈导航：主页面 + 子页（push/pop + 返回）。
+ * MainView 用它管理左侧导航主页面与版本详情等子页，pop 时回到上层页面。
+ */
+public class PageStack {
+
+    private final StackPane contentPane;
+    private final Deque<Node> stack = new ArrayDeque<>();
+    private Runnable onChanged;
+
+    public PageStack(StackPane contentPane) {
+        this.contentPane = contentPane;
+        // 内容严格裁剪到内容区：避免页面最小宽度过大时溢出窗口
+        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
+        clip.widthProperty().bind(contentPane.widthProperty());
+        clip.heightProperty().bind(contentPane.heightProperty());
+        contentPane.setClip(clip);
+    }
+
+    public void setOnChanged(Runnable onChanged) {
+        this.onChanged = onChanged;
+    }
+
+    /** 显示主页面（清空栈，作为根页面） */
+    public void showRoot(Node root) {
+        stack.clear();
+        stack.push(root);
+        apply(root);
+    }
+
+    /** 栈顶页面（空栈返回 null） */
+    public Node top() {
+        return stack.peek();
+    }
+
+    /** 压入子页 */
+    public void push(Node page) {
+        stack.push(page);
+        apply(page);
+    }
+
+    /** 返回上一页；成功返回 true */
+    public boolean pop() {
+        if (stack.size() <= 1) {
+            return false;
+        }
+        stack.pop();
+        apply(stack.peek());
+        return true;
+    }
+
+    public boolean canPop() {
+        return stack.size() > 1;
+    }
+
+    private void apply(Node node) {
+        // 切换即彻底移除旧页面：只置 opacity 的旧节点仍留在 StackPane 拦截鼠标，是“幽灵层”根因
+        Animator.switchPage(contentPane, node);
+        if (onChanged != null) {
+            onChanged.run();
+        }
+    }
+}

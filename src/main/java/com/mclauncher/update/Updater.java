@@ -1,0 +1,276 @@
+package com.mclauncher.update;
+
+import com.mclauncher.AppInfo;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 更新检查与应用（GitHub Pages + Releases 方案）。
+ *
+ * <p>update.json 格式（放在 GitHub Pages 或任意静态托管）：
+ * <pre>
+ * {
+ *   "version": "1.0.1",
+ *   "jar": "https://github.com/you/ACL/releases/download/v1.0.1/ACL-1.0.1.jar",
+ *   "jarsha1": "……",
+ *   "force": false,
+ *   "notes": "修复若干问题"
+ * }
+ * </pre>
+ */
+public final class Updater {
+
+    /** 远端版本信息 */
+    public record UpdateInfo(String version, String jarUrl, String sha1, boolean force, String notes) {
+    }
+
+    private Updater() {
+    }
+
+    /** 拉取并解析 update.json；没有更新返回 null */
+    public static UpdateInfo check(String updateUrl) throws Exception {
+        if (updateUrl == null || updateUrl.isBlank()) {
+            return null;
+        }
+        String url = updateUrl + (updateUrl.contains("?") ? "&" : "?")
+                + "version=" + URLEncoder.encode(AppInfo.VERSION, StandardCharsets.UTF_8);
+        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        conn.setConnectTimeout(10_000);
+        conn.setReadTimeout(15_000);
+        conn.setRequestProperty("User-Agent", AppInfo.SHORT + "/" + AppInfo.VERSION);
+        try (InputStream in = conn.getInputStream()) {
+            if (conn.getResponseCode() != 200) {
+                throw new IllegalStateException("HTTP " + conn.getResponseCode());
+            }
+            JsonObject json = JsonParser.parseString(
+                    new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+            return parse(json);
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    private static UpdateInfo parse(JsonObject json) {
+        String version = json.has("version") ? json.get("version").getAsString() : null;
+        String jar = json.has("jar") ? json.get("jar").getAsString() : null;
+        String sha1 = json.has("jarsha1") ? json.get("jarsha1").getAsString() : "";
+        boolean force = json.has("force") && json.get("force").getAsBoolean();
+        String notes = json.has("notes") ? json.get("notes").getAsString() : "";
+        if (version == null || jar == null || !isNewer(version)) {
+            return null;
+        }
+        return new UpdateInfo(version, jar, sha1, force, notes);
+    }
+
+    /** 语义化比较：远端 > 本地 才算有更新 */
+    static boolean isNewer(String remote) {
+        return compare(remote, AppInfo.VERSION) > 0;
+    }
+
+    static int compare(String a, String b) {
+        String[] pa = a.split("[.\\-+]");
+        String[] pb = b.split("[.\\-+]");
+        int n = Math.max(pa.length, pb.length);
+        for (int i = 0; i < n; i++) {
+            int x = i < pa.length ? parseInt(pa[i]) : 0;
+            int y = i < pb.length ? parseInt(pb[i]) : 0;
+            if (x != y) {
+                return Integer.compare(x, y);
+            }
+        }
+        return 0;
+    }
+
+    private static int parseInt(String s) {
+        try {
+            return Integer.parseInt(s.replaceAll("[^0-9]", ""));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** 下载新 jar 到 %APPDATA%/ACL/update，校验 SHA-1 */
+    public static Path download(UpdateInfo info, java.util.function.Consumer<Double> progress)
+            throws Exception {
+        Path dir = com.mclauncher.AppHome.home().resolve("update");
+        Files.createDirectories(dir);
+        Path target = dir.resolve("ACL-" + info.version() + ".jar");
+        HttpURLConnection conn = (HttpURLConnection) new URL(info.jarUrl()).openConnection();
+        conn.setConnectTimeout(15_000);
+        conn.setReadTimeout(60_000);
+        conn.setRequestProperty("User-Agent", AppInfo.SHORT + "/" + AppInfo.VERSION);
+        long total = conn.getContentLengthLong();
+        Path tmp = target.resolveSibling(target.getFileName() + ".part");
+        try (InputStream in = conn.getInputStream();
+             var out = Files.newOutputStream(tmp)) {
+            byte[] buf = new byte[64 * 1024];
+            long read = 0;
+            long lastReport = 0;
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                read += n;
+                long now = System.currentTimeMillis();
+                if (progress != null && total > 0 && now - lastReport > 80) {
+                    lastReport = now;
+                    progress.accept(Math.min(1.0, read / (double) total));
+                }
+            }
+        } finally {
+            conn.disconnect();
+        }
+        Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+        if (progress != null) {
+            progress.accept(1.0);
+        }
+        if (!info.sha1().isBlank()) {
+            String actual = sha1(target);
+            if (!actual.equalsIgnoreCase(info.sha1())) {
+                Files.deleteIfExists(target);
+                throw new IllegalStateException("SHA-1 校验失败（下载可能被截断）");
+            }
+        }
+        return target;
+    }
+
+    /** 标记待应用更新（下次启动时替换 jar） */
+    public static void markPending(Path downloaded, UpdateInfo info) throws Exception {
+        Path dir = com.mclauncher.AppHome.home().resolve("update");
+        Files.createDirectories(dir);
+        String json = "{\"version\":\"" + info.version() + "\",\"file\":\""
+                + downloaded.getFileName() + "\"}";
+        Files.writeString(dir.resolve("pending.json"), json);
+    }
+
+    /**
+     * 启动时应用待更新：把下载好的 jar 覆盖到当前运行目录的 lib 下。
+     * 只在 JVM 启动早期调用（此时旧 jar 尚未被锁定）。
+     *
+     * @return 是否发生了替换
+     */
+    public static boolean applyPending() {
+        try {
+            Path dir = com.mclauncher.AppHome.home().resolve("update");
+            Path pending = dir.resolve("pending.json");
+            if (!Files.isRegularFile(pending)) {
+                return false;
+            }
+            var json = JsonParser.parseString(Files.readString(pending)).getAsJsonObject();
+            Path jar = dir.resolve(json.get("file").getAsString());
+            if (!Files.isRegularFile(jar)) {
+                Files.deleteIfExists(pending);
+                return false;
+            }
+            Path libDir = currentLibDir();
+            if (libDir == null) {
+                return false;
+            }
+            Path old = null;
+            try (var stream = Files.list(libDir)) {
+                old = stream.filter(p -> {
+                    String n = p.getFileName().toString();
+                    return n.startsWith("ACL-") && n.endsWith(".jar");
+                }).findFirst().orElse(null);
+            }
+            if (old != null) {
+                Files.deleteIfExists(old);
+            }
+            Files.copy(jar, libDir.resolve(jar.getFileName()),
+                    StandardCopyOption.REPLACE_EXISTING);
+            Files.deleteIfExists(pending);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** 当前运行的 lib 目录（拿不到返回 null） */
+    private static Path currentLibDir() {
+        try {
+            var src = Updater.class.getProtectionDomain().getCodeSource();
+            if (src == null || src.getLocation() == null) {
+                return null;
+            }
+            Path p = Path.of(src.getLocation().toURI()).toAbsolutePath();
+            return Files.isDirectory(p) ? p : p.getParent();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static String sha1(Path file) throws Exception {
+        MessageDigest md = MessageDigest.getInstance("SHA-1");
+        try (InputStream in = Files.newInputStream(file)) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                md.update(buf, 0, n);
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (byte b : md.digest()) {
+            sb.append(String.format("%02x", b));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * 生成"等主进程退出后替换 jar 并重启"的脚本并执行。
+     * 目录分发包里真正的本体是 lib/ACL-*.jar，替换它再调用 bin 启动脚本即可。
+     */
+    public static void applyAndRestart(Path newJar, String version) throws Exception {
+        Path libDir = Path.of(Updater.class.getProtectionDomain()
+                .getCodeSource().getLocation().toURI()).getParent();
+        Path home = libDir.getParent();
+        Path updateDir = newJar.getParent();
+        boolean windows = System.getProperty("os.name").toLowerCase().contains("win");
+
+        if (windows) {
+            String bat = String.join("\r\n",
+                    "@echo off",
+                    "chcp 65001 >nul",
+                    "timeout /t 3 /nobreak >nul",
+                    "del /q \"" + libDir + "\\ACL-*.jar\" 2>nul",
+                    "copy /y \"" + newJar + "\" \"" + libDir + "\\ACL-" + version + ".jar\" >nul",
+                    "start \"\" \"" + home + "\\bin\\MinecraftLauncher.bat\"",
+                    "del \"%~f0\"");
+            Path script = updateDir.resolve("apply-update.bat");
+            Files.writeString(script, bat, StandardCharsets.UTF_8);
+            new ProcessBuilder("cmd.exe", "/c", "start", "", script.toString())
+                    .directory(updateDir.toFile()).start();
+        } else {
+            String sh = String.join("\n",
+                    "#!/bin/sh",
+                    "sleep 3",
+                    "rm -f \"" + libDir + "\"/ACL-*.jar",
+                    "cp \"" + newJar + "\" \"" + libDir + "/ACL-" + version + ".jar\"",
+                    "\"" + home + "/bin/MinecraftLauncher\" &",
+                    "rm -- \"$0\"");
+            Path script = updateDir.resolve("apply-update.sh");
+            Files.writeString(script, sh, StandardCharsets.UTF_8);
+            script.toFile().setExecutable(true);
+            new ProcessBuilder("/bin/sh", script.toString())
+                    .directory(updateDir.toFile()).start();
+        }
+        javafx.application.Platform.exit();
+    }
+
+    /** 供设置页展示：当前版本 */
+    public static List<String> summary() {
+        List<String> lines = new ArrayList<>();
+        lines.add("当前版本：" + AppInfo.VERSION);
+        return lines;
+    }
+}
