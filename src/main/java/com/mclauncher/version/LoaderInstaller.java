@@ -246,6 +246,7 @@ public final class LoaderInstaller {
                         Files.deleteIfExists(p);
                     }
                 } catch (Exception ignored) {
+                    com.mclauncher.AuditLog.write("loader", "cleanup failed: " + ignored);
                 }
             }
         } catch (IOException ignored) {

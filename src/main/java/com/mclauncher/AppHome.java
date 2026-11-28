@@ -27,7 +27,7 @@ public final class AppHome {
                         .sorted().reduce((a, b) -> a + ", " + b).orElse("(空)");
                 com.mclauncher.AuditLog.write("versions", "startup: " + list);
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 指针/写探测失败时按回退目录处理，属预期
         }
     }
 
@@ -51,7 +51,7 @@ public final class AppHome {
                 Files.createDirectories(home.resolve("cache"));
                 Files.createDirectories(home.resolve("logs"));
                 return;
-            } catch (Exception ignored) {
+            } catch (Exception ignored) {   // 指针/写探测失败时按回退目录处理，属预期
             }
         }
         // 用户在设置里指定的位置优先（启动器目录下的 acl-home.path 指针）
@@ -69,7 +69,7 @@ public final class AppHome {
                     Files.createDirectories(home.resolve("logs"));
                     return;
                 }
-            } catch (Exception ignored) {
+            } catch (Exception ignored) {   // 指针/写探测失败时按回退目录处理，属预期
             }
         }
         Path candidate = exeDir == null ? null : exeDir.resolve(DIR_NAME);
@@ -84,14 +84,14 @@ public final class AppHome {
                 Files.deleteIfExists(probe);
                 chosen = candidate;
                 portable = true;
-            } catch (Exception ignored) {
+            } catch (Exception ignored) {   // 指针/写探测失败时按回退目录处理，属预期
                 chosen = null;
             }
         }
         if (chosen == null) {
             try {
                 Files.createDirectories(fallback);
-            } catch (Exception ignored) {
+            } catch (Exception ignored) {   // 指针/写探测失败时按回退目录处理，属预期
             }
             chosen = fallback;
             portable = false;
@@ -101,7 +101,7 @@ public final class AppHome {
         try {
             Files.createDirectories(home.resolve("cache"));
             Files.createDirectories(home.resolve("logs"));
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 指针/写探测失败时按回退目录处理，属预期
         }
         migrateOldConfig(home);
     }
@@ -142,7 +142,7 @@ public final class AppHome {
                 }
                 return p.getParent();
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 指针/写探测失败时按回退目录处理，属预期
         }
         return Path.of(System.getProperty("user.dir")).toAbsolutePath();
     }
@@ -156,7 +156,7 @@ public final class AppHome {
             if (Files.isRegularFile(old) && !Files.isRegularFile(now)) {
                 Files.copy(old, now);
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 指针/写探测失败时按回退目录处理，属预期
         }
     }
 }

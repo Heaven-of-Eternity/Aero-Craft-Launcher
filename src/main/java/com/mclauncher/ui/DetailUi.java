@@ -240,7 +240,8 @@ final class DetailUi {
 
     /** 播放列表入场动画 */
     static void animateList(Region container, List<Node> cards) {
-        CardAnimator.playListEntrance(container, cards);
+        container.setOpacity(1);
+        CardAnimator.playStaggered(cards);
     }
 
     /** 简单包装：把节点列表转为 ArrayList（便于动画 API） */

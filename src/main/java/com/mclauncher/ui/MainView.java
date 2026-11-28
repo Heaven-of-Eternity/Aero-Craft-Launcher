@@ -98,7 +98,6 @@ public class MainView {
 
     private final LaunchPage launchPage;
     private final DownloadPage downloadPage;
-    private final SettingsPage settingsPage;
     private final HmclSettingsPage hmclSettingsPage;
     private final TunnelPage tunnelPage;
     private final AccountPage accountPage;
@@ -142,8 +141,8 @@ public class MainView {
         downloadPage = new DownloadPage(config, downloadManager, versionManager,
                 downloadLog, this::onVersionInstalled, this::openLoaderSelect,
                 this::openModVersions);
-        settingsPage = new SettingsPage(config, configManager, launchLog);
-        hmclSettingsPage = new HmclSettingsPage(config, configManager, settingsPage,
+        SettingsPage appearancePage = new SettingsPage(config, configManager, launchLog);
+        hmclSettingsPage = new HmclSettingsPage(config, configManager, appearancePage,
                 () -> {
                     if (launchNavRef != null) {
                         selectNav(launchNavRef);
@@ -984,7 +983,7 @@ public class MainView {
 
         actions.add(() -> selectNav(settingsNav));
         names.add("08-设置-游戏设置");
-        actions.add(() -> settingsPage.showTab(1));
+        actions.add(() -> selectNav(settingsNav));
         names.add("09-设置-主题设置");
 
         java.util.List<String> instances = versionManager.scanLocal(

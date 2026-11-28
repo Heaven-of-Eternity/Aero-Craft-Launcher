@@ -230,22 +230,6 @@ public final class CardAnimator {
     }
 
 
-    /**
-     * 整组入场：容器先 80ms 淡入，随后每张卡按可见序号 35ms 交错入场
-     * （最多累加到 8 张，第 9 张起固定 280ms），opacity 0→1 + translateY 8→0，220ms EASE_OUT。
-     * 动画句柄存于 container properties（K_ENTRY），可由 {@link #cancelListAnimations(Region)} 取消。
-     *
-     * @return 正在播放的动画（reduced 时返回 null）
-     */
-    public static Animation playListEntrance(Region container, List<? extends Node> cards) {
-        if (container != null) {
-            container.setOpacity(1.0);
-        }
-        Motion.popInRows(cards);
-        return null;
-    }
-
-
     /** 取消列表及其所有子节点的动画并复位终态（列表清空 / 再次查询 / 切源时调用） */
     public static void cancelListAnimations(Region list) {
         Animation entry = (Animation) list.getProperties().remove(K_ENTRY);

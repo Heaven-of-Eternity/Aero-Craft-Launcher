@@ -328,7 +328,7 @@ public class DownloadCenterPage extends VBox {
         for (TaskItem item : items) {
             list.getChildren().add(buildCard(item));
         }
-        CardAnimator.playListEntrance(list, new java.util.ArrayList<>(list.getChildren()));
+        CardAnimator.playStaggered(new java.util.ArrayList<>(list.getChildren()));
     }
 
     private HBox buildCard(TaskItem task) {

@@ -79,9 +79,11 @@ public final class InstanceOps {
                                 "reparent " + id + " : " + oldId + " -> " + newId);
                     }
                 } catch (Exception ignored) {
+                    com.mclauncher.AuditLog.write("instance", "reparent failed: " + ignored);
                 }
             }
         } catch (Exception ignored) {
+            com.mclauncher.AuditLog.write("instance", "rename scan failed: " + ignored);
         }
     }
 
@@ -98,6 +100,7 @@ public final class InstanceOps {
                         break;
                     }
                 } catch (Exception ignored) {
+                    com.mclauncher.AuditLog.write("instance", "reparent failed: " + ignored);
                 }
             }
         }
@@ -110,6 +113,7 @@ public final class InstanceOps {
             root.addProperty("id", newId);
             Files.writeString(versionJson, root.toString());
         } catch (Exception ignored) {
+            com.mclauncher.AuditLog.write("instance", "rename scan failed: " + ignored);
         }
         Path newJson = dir.resolve(newId + ".json");
         if (!versionJson.equals(newJson)) {

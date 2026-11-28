@@ -280,11 +280,14 @@ public final class ModpackImporter {
                                 dlOk.incrementAndGet();
                             }
                         } catch (Exception ignored) {
-                            // 单个文件失败不阻塞整体导入
+                            // 单个文件失败不阻塞整体导入，但要留痕
+                            com.mclauncher.AuditLog.write("modpack",
+                                    "download failed: " + dlUrl + " -> " + ignored);
                         }
                     }));
                 } catch (Exception ignored) {
-                    // 单个文件失败不阻塞整体导入
+                    com.mclauncher.AuditLog.write("modpack",
+                            "prepare failed: " + target + " -> " + ignored);
                 }
                 progress.step("正在下载整合包文件 " + i + "/" + total + "…",
                         0.2 + 0.7 * i / Math.max(1, total));

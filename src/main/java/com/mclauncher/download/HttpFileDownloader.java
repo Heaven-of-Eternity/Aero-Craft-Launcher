@@ -99,7 +99,7 @@ public final class HttpFileDownloader {
             for (InputStream in : activeStreams) {
                 try {
                     in.close();
-                } catch (Exception ignored) {
+                } catch (Exception ignored) {   // 关闭流/写日志/future 汇总失败，无需处理
                 }
             }
             activeStreams.clear();
@@ -229,7 +229,7 @@ public final class HttpFileDownloader {
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 关闭流/写日志/future 汇总失败，无需处理
         }
         if (!done.isEmpty()) {
             listener.onMessage("续传：已完成 " + done.size() + " / " + chunks + " 段");

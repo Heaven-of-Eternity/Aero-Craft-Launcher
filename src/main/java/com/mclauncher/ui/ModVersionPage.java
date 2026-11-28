@@ -355,7 +355,8 @@ public class ModVersionPage extends VBox {
             showDependencies(versions.get(0));
         } catch (Exception ignored) {
         }
-        CardAnimator.playListEntrance(versionList, groups);
+        versionList.setOpacity(1);
+        CardAnimator.playStaggered(groups);
     }
 
 

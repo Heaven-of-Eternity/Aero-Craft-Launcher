@@ -297,7 +297,7 @@ public class DownloadManager {
                     System.currentTimeMillis() + " " + line + System.lineSeparator(),
                     java.nio.file.StandardOpenOption.CREATE,
                     java.nio.file.StandardOpenOption.APPEND);
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 关闭流/写日志/future 汇总失败，无需处理
         }
     }
 
@@ -579,7 +579,7 @@ public class DownloadManager {
             for (Future<?> f : futures) {
                 try {
                     f.get();
-                } catch (Exception ignored) {
+                } catch (Exception ignored) {   // 关闭流/写日志/future 汇总失败，无需处理
                 }
             }
         } finally {
@@ -627,7 +627,7 @@ public class DownloadManager {
             for (Future<?> f : futures) {
                 try {
                     f.get();
-                } catch (Exception ignored) {
+                } catch (Exception ignored) {   // 关闭流/写日志/future 汇总失败，无需处理
                 }
             }
         } finally {
@@ -737,7 +737,7 @@ public class DownloadManager {
             if (raw.has("inheritsFrom")) {
                 parentJarId = raw.get("inheritsFrom").getAsString();
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 关闭流/写日志/future 汇总失败，无需处理
         }
         if (parentJarId != null
                 && Files.isRegularFile(gameDir.resolve("versions").resolve(parentJarId)

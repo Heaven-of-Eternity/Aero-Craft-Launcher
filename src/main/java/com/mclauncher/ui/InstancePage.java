@@ -779,8 +779,7 @@ public class InstancePage extends VBox {
         refresh();
         // 卡片上的勾选标记错峰浮现，给一点“进入选择”的过渡
         if (!list.getChildren().isEmpty()) {
-            CardAnimator.playListEntrance(list,
-                    new java.util.ArrayList<>(list.getChildren()));
+            CardAnimator.playStaggered(new java.util.ArrayList<>(list.getChildren()));
         }
     }
 

@@ -88,6 +88,7 @@ public class ConfigManager {
             }
         } catch (IOException e) {
             System.err.println("保存配置失败: " + e.getMessage());
+            com.mclauncher.AuditLog.write("config", "save failed: " + e);
         }
     }
 

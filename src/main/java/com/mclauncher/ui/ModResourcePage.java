@@ -777,7 +777,8 @@ public class ModResourcePage extends VBox {
         }
         // 列表入场：容器先 80ms 淡入，随后按可见序号 35ms 交错、最多累加到 8 张
         // 只揭示当前视口内的卡片；其余在滚动进入视口时逐张浮现
-        CardAnimator.playListEntrance(list, cards);
+        list.setOpacity(1);
+        CardAnimator.playStaggered(cards);
         pageLabel.setText("第 " + page + " / 共 " + totalPages() + " 页");
         boolean hasPrev = page > 1;
         boolean hasNext = page < totalPages();
