@@ -27,15 +27,8 @@ public final class JavaDownloadDialog {
 
         String[][] items = {
                 {"25", "最新 LTS，新版本游戏", "LTS"},
-                {"24", "短期版本", ""},
-                {"23", "短期版本", ""},
-                {"22", "短期版本", ""},
                 {"21", "长期支持，兼容大多数 1.17+ 版本", "推荐 LTS"},
-                {"20", "旧模组", ""},
-                {"19", "旧模组", ""},
-                {"18", "旧模组", ""},
                 {"17", "较老的模组与整合包", "LTS"},
-                {"16", "旧版本", ""},
                 {"11", "老整合包", "LTS"},
                 {"8", "1.12 及更早版本", "LTS"}};
 
@@ -79,9 +72,9 @@ public final class JavaDownloadDialog {
             rows.add(row);
             options.getChildren().add(row);
         }
-        // 默认选中 21（列表中的第 5 项）
-        rows.get(4).getStyleClass().add("selected");
-        for (var n : rows.get(4).getChildren()) {
+        // 默认选中 21（列表中第 2 项）
+        rows.get(1).getStyleClass().add("selected");
+        for (var n : rows.get(1).getChildren()) {
             if (n instanceof Label l && l.getStyleClass().contains("integrity-dot")) {
                 l.getStyleClass().remove("integrity-dot-idle");
                 l.getStyleClass().add("integrity-dot-ok");
@@ -89,7 +82,7 @@ public final class JavaDownloadDialog {
         }
         Label title = new Label("自动下载 Java");
         title.getStyleClass().add("dialog-title");
-        Label sub = new Label("从 Adoptium 下载 Temurin JDK（Windows x64，约 190 MB）");
+        Label sub = new Label("从 Azul 下载 Zulu JDK（Windows x64，约 190 MB）");
         sub.getStyleClass().add("integrity-sub");
         Region gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);

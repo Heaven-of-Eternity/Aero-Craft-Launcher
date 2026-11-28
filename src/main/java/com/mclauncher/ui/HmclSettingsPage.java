@@ -1561,6 +1561,18 @@ public final class HmclSettingsPage extends HBox {
         return "已指定";
     }
 
+    private void chooseJavaManually() {
+        var chooser = new javafx.stage.FileChooser();
+        chooser.setTitle("选择 java.exe");
+        chooser.getExtensionFilters().add(
+                new javafx.stage.FileChooser.ExtensionFilter("java.exe", "java.exe"));
+        var file = chooser.showOpenDialog(getScene() == null ? null : getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        applyJava(file.getAbsolutePath());
+    }
+
     private void loadJavasAsync() {
         if (detectingJavas || detectedJavas != null) {
             return;
