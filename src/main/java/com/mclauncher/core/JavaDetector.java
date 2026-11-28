@@ -212,6 +212,9 @@ public final class JavaDetector {
     private static void scanOtherDrives(List<JavaInfo> result, Set<String> seen) {
         Set<String> homeNames = Set.of("java", "jdk", "jre", "zulu", "jbr", "graalvm",
                 "temurin", "adoptium", "corretto", "liberica", "semeru");
+        String[] vendors = {"Java", "BellSoft", "AdoptOpenJDK", "Zulu", "Microsoft",
+                "Eclipse Foundation", "Semeru", "Eclipse Adoptium", "Amazon Corretto",
+                "JetBrains"};
         for (java.io.File rootFile : java.io.File.listRoots()) {
             Path root = rootFile.toPath();
             try {
@@ -220,7 +223,24 @@ public final class JavaDetector {
                     stream.filter(Files::isDirectory).forEach(dir -> {
                         String name = dir.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
                         boolean looksJava = homeNames.stream().anyMatch(name::contains);
+                        boolean programFiles = name.equals("program files")
+                                || name.equals("program files (x86)")
+                                || name.equals("programs");
                         addCandidate(result, seen, dir);
+                        if (programFiles) {
+                            // 非 C 盘的 Program Files 也要按厂商目录找
+                            for (String vendor : vendors) {
+                                Path vd = dir.resolve(vendor);
+                                if (!Files.isDirectory(vd)) {
+                                    continue;
+                                }
+                                try (var nested = Files.list(vd)) {
+                                    nested.filter(Files::isDirectory)
+                                            .forEach(d -> addCandidate(result, seen, d));
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        }
                         if (!looksJava) {
                             return;
                         }
