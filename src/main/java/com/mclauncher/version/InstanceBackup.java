@@ -25,8 +25,16 @@ public final class InstanceBackup {
     private InstanceBackup() {
     }
 
+    private static volatile Path rootOverride;
+
+    /** 自定义备份根目录；传 null 恢复默认的 gameDir/backups */
+    public static void setRoot(Path root) {
+        rootOverride = root;
+    }
+
     public static Path backupsDir(Path gameDir) {
-        return gameDir.resolve("backups");
+        Path root = rootOverride;
+        return root != null ? root : gameDir.resolve("backups");
     }
 
     /** 备份实例，返回 zip 路径 */

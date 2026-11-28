@@ -1438,10 +1438,10 @@ public class LaunchPage extends VBox {
                         });
                     }
                 };
-                if (config.isAutoBackup()) {
+                if (config.isAutoBackup() && config.getBackupIntervalHours() > 0) {
                     Thread autoBackup = new Thread(() -> com.mclauncher.version.AutoBackup.maybe(
-                            java.nio.file.Path.of(config.getGameDir()), version.getId(), 12,
-                            config.getAutoBackupScope()),
+                            java.nio.file.Path.of(config.getGameDir()), version.getId(),
+                            config.getBackupIntervalHours(), config.getAutoBackupScope()),
                             "auto-backup");
                     autoBackup.setDaemon(true);
                     autoBackup.start();

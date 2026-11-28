@@ -638,18 +638,6 @@ public final class HmclSettingsPage extends HBox {
                         v -> save(c -> c.setOpenLogWindow(v))),
                 switchRow("输出调试日志", null, config.isOutputDebugLog(),
                         v -> save(c -> c.setOutputDebugLog(v))),
-                switchRow("启动前自动备份", "距上次备份超过 12 小时才执行，最多保留 5 份",
-                        config.isAutoBackup(), v -> save(c -> c.setAutoBackup(v))),
-                choice("备份内容", "自动备份包含哪些内容",
-                        List.of("全部", "仅配置", "仅存档"),
-                        "saves".equals(config.getAutoBackupScope()) ? "仅存档"
-                                : "config".equals(config.getAutoBackupScope()) ? "仅配置" : "全部",
-                        v2 -> save(c -> c.setAutoBackupScope(
-                                "仅存档".equals(v2) ? "saves"
-                                        : "仅配置".equals(v2) ? "config" : "all"))),
-                switchRow("退出后自动备份", "游戏退出后立刻备份一次实例",
-                        config.isAutoBackupOnExit(),
-                        v2 -> save(c -> c.setAutoBackupOnExit(v2))),
                 switchRow("不检查游戏完整性", null, config.isSkipGameIntegrityCheck(),
                         v -> save(c -> c.setSkipGameIntegrityCheck(v))),
                 fieldRow("微软 client_id", "用于微软账号登录的应用 ID",
@@ -771,7 +759,31 @@ public final class HmclSettingsPage extends HBox {
                         choice("游戏语言", null, List.of("简体中文", "English"),
                                 "en_us".equals(config.getGameLanguage()) ? "English" : "简体中文",
                                 v -> save(c -> c.setGameLanguage(
-                                        "English".equals(v) ? "en_us" : "zh_cn"))))));
+                                        "English".equals(v) ? "en_us" : "zh_cn"))),
+                switchRow("启动前自动备份", "距上次备份超过 12 小时才执行，最多保留 5 份",
+                        config.isAutoBackup(), v -> save(c -> c.setAutoBackup(v))),
+                choice("备份内容", "自动备份包含哪些内容",
+                        List.of("全部", "仅配置", "仅存档"),
+                        "saves".equals(config.getAutoBackupScope()) ? "仅存档"
+                                : "config".equals(config.getAutoBackupScope()) ? "仅配置" : "全部",
+                        v2 -> save(c -> c.setAutoBackupScope(
+                                "仅存档".equals(v2) ? "saves"
+                                        : "仅配置".equals(v2) ? "config" : "all"))),
+                switchRow("退出后自动备份", "游戏退出后立刻备份一次实例",
+                        config.isAutoBackupOnExit(),
+                        v2 -> save(c -> c.setAutoBackupOnExit(v2))),
+                choice("备份间隔", "启动前距上次备份超过该间隔才执行",
+                        List.of("关闭", "每 6 小时", "每 12 小时", "每 24 小时", "每 48 小时"),
+                        config.getBackupIntervalHours() == 0 ? "关闭"
+                                : "每 " + config.getBackupIntervalHours() + " 小时",
+                        v2 -> save(c -> c.setBackupIntervalHours(switch (v2) {
+                            case "每 6 小时" -> 6;
+                            case "每 12 小时" -> 12;
+                            case "每 24 小时" -> 24;
+                            case "每 48 小时" -> 48;
+                            default -> 0;
+                        }))),
+                backupDirRow())));
     }
 
     private Node commandSection() {
@@ -846,10 +858,10 @@ public final class HmclSettingsPage extends HBox {
         String[][] developers = {
                 {"松间纱雾", "制作人 · 整体设计、界面实现、功能开发",
                         "https://github.com/baiqingxia123",
-                        null, null},
+                        "baiqingxia123", null},
                 {"Qi_iling", "提供思路与技术支持",
                         "https://github.com/QiLing-Yu",
-                        null, null},
+                        "QiLing-Yu", null},
         };
         String[][] thanks = {
                 {"Zkitefly", "EasyTier 公共节点与文档维护",
@@ -859,7 +871,7 @@ public final class HmclSettingsPage extends HBox {
                 {"bangbang93", "提供 BMCLAPI 下载源，欢迎赞助 BMCLAPI",
                         "https://github.com/bangbang93", "bangbang93"},
                 {"MC 百科", "提供模组中文名称与简介数据", "https://www.mcmod.cn",
-                        null, null}
+                        avatarUrl("mcmod.png"), null}
         };
         VBox devBox = new VBox(14);
         for (String[] person : developers) {
@@ -918,6 +930,57 @@ public final class HmclSettingsPage extends HBox {
     }
 
     /** 一行贡献者：圆形头像 + 名称/说明 + 主页跳转箭头 */
+    /** 已加载头像的内存缓存，避免每次进「关于」重新解码/联网 */
+    private static final java.util.Map<String, javafx.scene.image.Image> AVATAR_MEMO =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 启动后空闲时预取「关于」页头像 */
+    public static void prefetchAvatars() {
+        String[] urls = {
+                githubAvatar("baiqingxia123"), githubAvatar("QiLing-Yu"),
+                githubAvatar("zkitefly"), githubAvatar("burningtnt"),
+                githubAvatar("bangbang93"), avatarUrl("mcmod.png")};
+        Thread t = new Thread(() -> {
+            for (String url : urls) {
+                if (url == null) {
+                    continue;
+                }
+                try {
+                    java.nio.file.Path cached = avatarCacheFile(url);
+                    javafx.scene.image.Image img;
+                    if (java.nio.file.Files.isRegularFile(cached)) {
+                        img = new javafx.scene.image.Image(cached.toUri().toString(), 68, 68, true, true);
+                    } else if (url.startsWith("classpath:")) {
+                        java.nio.file.Files.createDirectories(cached.getParent());
+                        try (var in = HmclSettingsPage.class.getResourceAsStream(
+                                url.substring("classpath:".length()))) {
+                            if (in != null) {
+                                java.nio.file.Files.copy(in, cached);
+                                img = new javafx.scene.image.Image(cached.toUri().toString(), 68, 68, true, true);
+                            } else {
+                                continue;
+                            }
+                        }
+                    } else {
+                        img = new javafx.scene.image.Image(url, 68, 68, true, true, true);
+                    }
+                    if (img != null && !img.isError()) {
+                        AVATAR_MEMO.put(url, img);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }, "avatar-prefetch");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static String avatarUrl(String file) {
+        // 用 classpath 前缀，交给 loadAvatar 按输入流读取，避免 jar: URL 加载失败
+        var u = HmclSettingsPage.class.getResource("/images/avatars/" + file);
+        return u == null ? null : "classpath:/images/avatars/" + file;
+    }
+
     private Node creditRow(String name, String desc, String url, String avatarUser) {
         return creditRow(name, desc, url, avatarUser, true);
     }
@@ -938,8 +1001,10 @@ public final class HmclSettingsPage extends HBox {
         letter.getStyleClass().add("about-avatar-letter");
         avatar.getChildren().add(letter);
         if (avatarUser != null) {
-            loadAvatar(avatar, letter, avatarUser.startsWith("http") || avatarUser.startsWith("file:")
-                    ? avatarUser : githubAvatar(avatarUser));
+            boolean direct = avatarUser.startsWith("http")
+                    || avatarUser.startsWith("file:")
+                    || avatarUser.startsWith("classpath:");
+            loadAvatar(avatar, letter, direct ? avatarUser : githubAvatar(avatarUser));
         }
 
         Label nameLabel = new Label(name);
@@ -978,10 +1043,57 @@ public final class HmclSettingsPage extends HBox {
         return com.mclauncher.CachePaths.root().resolve("avatars").resolve(fileName);
     }
 
-    /** 异步加载头像，失败保留首字母占位 */
+    /** 加载头像：缓存命中立即显示，未命中走后台线程，失败保留首字母占位 */
     private void loadAvatar(javafx.scene.layout.StackPane holder, Label letter, String url) {
+        javafx.scene.image.Image memo = AVATAR_MEMO.get(url);
+        if (memo != null) {
+            showAvatar(holder, letter, memo);
+            return;
+        }
+        // 缓存优先：读几十 KB 文件，可直接在 UI 线程完成，避免"先白一下"
+        try {
+            java.nio.file.Path cached = avatarCacheFile(url);
+            if (java.nio.file.Files.isRegularFile(cached)) {
+                javafx.scene.image.Image img = new javafx.scene.image.Image(
+                        cached.toUri().toString(), 68, 68, true, true);
+                AVATAR_MEMO.put(url, img);
+                showAvatar(holder, letter, img);
+                return;   // 缓存已显示，无需再走网络，避免重复添加 ImageView
+            }
+        } catch (Exception ignored) {   // 读缓存失败不阻塞网络加载
+        }
         Thread t = new Thread(() -> {
             try {
+                if (url.startsWith("classpath:")) {
+                    // 内置头像先落到缓存文件，再走与网络头像相同的加载路径
+                    java.nio.file.Path cached = avatarCacheFile(url);
+                    java.nio.file.Files.createDirectories(cached.getParent());
+                    if (!java.nio.file.Files.isRegularFile(cached)) {
+                        try (var in = HmclSettingsPage.class.getResourceAsStream(
+                                url.substring("classpath:".length()))) {
+                            if (in == null) {
+                                return;
+                            }
+                            java.nio.file.Files.copy(in, cached);
+                        }
+                    }
+                    javafx.scene.image.Image img = new javafx.scene.image.Image(
+                            cached.toUri().toString(), 68, 68, true, true);
+                    javafx.application.Platform.runLater(() -> {
+                        javafx.scene.image.ImageView view = new javafx.scene.image.ImageView(img);
+                        view.setFitWidth(34);
+                        view.setFitHeight(34);
+                        view.setPreserveRatio(true);
+                        javafx.scene.shape.Rectangle clip =
+                                new javafx.scene.shape.Rectangle(34, 34);
+                        clip.setArcWidth(34);
+                        clip.setArcHeight(34);
+                        view.setClip(clip);
+                        letter.setVisible(false);
+                        holder.getChildren().add(view);
+                    });
+                    return;
+                }
                 java.nio.file.Path cached = avatarCacheFile(url);
                 java.nio.file.Files.createDirectories(cached.getParent());
                 javafx.scene.image.Image image;
@@ -1013,6 +1125,30 @@ public final class HmclSettingsPage extends HBox {
         }, "avatar-loader");
         t.setDaemon(true);
         t.start();
+    }
+
+    private void showAvatar(javafx.scene.layout.StackPane holder, Label letter,
+                            javafx.scene.image.Image image) {
+        if (image == null || image.isError()) {
+            return;
+        }
+        Runnable add = () -> {
+            javafx.scene.image.ImageView view = new javafx.scene.image.ImageView(image);
+            view.setFitWidth(34);
+            view.setFitHeight(34);
+            view.setPreserveRatio(true);
+            javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(34, 34);
+            clip.setArcWidth(34);
+            clip.setArcHeight(34);
+            view.setClip(clip);
+            letter.setVisible(false);
+            holder.getChildren().add(view);
+        };
+        if (javafx.application.Platform.isFxApplicationThread()) {
+            add.run();
+        } else {
+            javafx.application.Platform.runLater(add);
+        }
     }
 
     /** 把已下载的头像写入本地缓存，下次直接读盘（避免每次都等网络） */
@@ -1111,6 +1247,95 @@ public final class HmclSettingsPage extends HBox {
     /** 游戏 Java：按钮下方就地展开 HMCL 式列表（不弹菜单） */
     private final VBox javaListBox = new VBox(0);
     private boolean javaListOpen;
+
+    private Node backupDirRow() {
+        Label path = new Label(config.getBackupDir().isBlank()
+                ? "默认：游戏目录/backups" : config.getBackupDir());
+        path.getStyleClass().add("hmcl-row-desc");
+        path.setMaxWidth(360);
+        path.setTooltip(new javafx.scene.control.Tooltip(path.getText()));
+        Button pick = new Button();
+        javafx.scene.shape.SVGPath folder = new javafx.scene.shape.SVGPath();
+        folder.setContent("M 2.8 6.2 C 2.8 5.4 3.4 4.8 4.2 4.8 H 8 L 9.8 6.8 H 15.8 "
+                + "C 16.6 6.8 17.2 7.4 17.2 8.2 V 14.2 C 17.2 15 16.6 15.6 15.8 15.6 H 4.2 "
+                + "C 3.4 15.6 2.8 15 2.8 14.2 Z");
+        folder.getStyleClass().add("tool-copy-glyph");
+        pick.setGraphic(folder);
+        pick.setTooltip(new javafx.scene.control.Tooltip("选择备份目录"));
+        pick.getStyleClass().add("tool-copy");
+        pick.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        pick.setOnAction(e -> {
+            var chooser = new javafx.stage.DirectoryChooser();
+            chooser.setTitle("选择备份目录");
+            if (!config.getBackupDir().isBlank()) {
+                chooser.setInitialDirectory(new java.io.File(config.getBackupDir()));
+            }
+            var dir = chooser.showDialog(getScene() == null ? null : getScene().getWindow());
+            if (dir == null) {
+                return;
+            }
+            config.setBackupDir(dir.getAbsolutePath());
+            configManager.save(config);
+            com.mclauncher.version.InstanceBackup.setRoot(dir.toPath());
+            path.setText(dir.getAbsolutePath());
+            path.setTooltip(new javafx.scene.control.Tooltip(dir.getAbsolutePath()));
+        });
+        Button reset = new Button("恢复默认");
+        reset.getStyleClass().add("history-clear");
+        reset.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        reset.setOnAction(e -> {
+            config.setBackupDir("");
+            configManager.save(config);
+            com.mclauncher.version.InstanceBackup.setRoot(null);
+            path.setText("默认：游戏目录/backups");
+            path.setTooltip(null);
+        });
+        HBox actions = new HBox(8, reset, pick);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+        VBox control = new VBox(6, path, actions);
+        control.setAlignment(Pos.CENTER_RIGHT);
+        control.setMinWidth(220);
+        return row("备份目录", "存档与实例备份的存放位置", control);
+    }
+
+    private Node mirrorTestRow(Node mirrorBox) {
+        Button test = new Button("测速");
+        test.getStyleClass().add("history-clear");
+        Label result = new Label();
+        result.getStyleClass().add("hint");
+        test.setOnAction(e -> {
+            result.setText("测试中…");
+            Thread t = new Thread(() -> {
+                String[] names = {"ghproxy.net", "gh-proxy.com", "mirror.ghproxy.com"};
+                String[] hosts = {"https://ghproxy.net/https://github.com",
+                        "https://gh-proxy.com/https://github.com",
+                        "https://mirror.ghproxy.com/https://github.com"};
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < hosts.length; i++) {
+                    long start = System.currentTimeMillis();
+                    try {
+                        var client = java.net.http.HttpClient.newBuilder()
+                                .connectTimeout(java.time.Duration.ofSeconds(5)).build();
+                        var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(hosts[i]))
+                                .method("HEAD", java.net.http.HttpRequest.BodyPublishers.noBody())
+                                .timeout(java.time.Duration.ofSeconds(5)).build();
+                        client.send(req, java.net.http.HttpResponse.BodyHandlers.discarding());
+                        sb.append(names[i]).append(" ").append(System.currentTimeMillis() - start)
+                                .append("ms  ");
+                    } catch (Exception ex) {
+                        sb.append(names[i]).append(" 超时  ");
+                    }
+                }
+                String text = sb.toString().trim();
+                javafx.application.Platform.runLater(() -> result.setText(text));
+            }, "mirror-test");
+            t.setDaemon(true);
+            t.start();
+        });
+        HBox box = new HBox(8, mirrorBox, test, result);
+        box.setAlignment(Pos.CENTER_RIGHT);
+        return box;
+    }
 
     private Node javaRow() {
         javaValueButton = new Button(javaLabel());
@@ -1813,7 +2038,7 @@ public final class HmclSettingsPage extends HBox {
         HBox mirrorBox = new HBox(10, mirrorChoice);
         mirrorBox.setAlignment(Pos.CENTER_RIGHT);
         VBox mirrorRow = new VBox(0,
-                row("更新镜像", "GitHub 下载失败时自动切换（可选）", mirrorBox),
+                row("更新镜像", "GitHub 下载失败时自动切换（可选）", mirrorTestRow(mirrorBox)),
                 customRow);
         return new VBox(0, row("启动器更新", "检查是否有新版本可用", box), mirrorRow);
     }

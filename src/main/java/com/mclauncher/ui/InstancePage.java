@@ -449,11 +449,20 @@ public class InstancePage extends VBox {
         integrityItem.setOnAction(e -> IntegrityDialog.show(
                 getScene() == null ? null : getScene().getWindow(),
                 Paths.get(config.getGameDir()).toAbsolutePath(), v.getId()));
-        MenuItem worldBackupItem = menuItem("存档备份…",
-                "M 4 5 H 16 V 16 H 4 Z M 7 5 V 3 H 13 V 5");
-        worldBackupItem.setOnAction(e -> WorldBackupDialog.show(
-                getScene() == null ? null : getScene().getWindow(),
-                Paths.get(config.getGameDir()).toAbsolutePath(), v.getId()));
+        MenuItem manualDownloadsItem = menuItem("手动下载清单…",
+                "M 4 10 V 16 H 16 V 10 M 8 10 V 4 H 13 L 16 7 V 10");
+        manualDownloadsItem.setOnAction(e -> {
+            try {
+                ManualDownloadsDialog.show(
+                        getScene() == null ? null : getScene().getWindow(),
+                        Paths.get(config.getGameDir()).toAbsolutePath()
+                                .resolve("versions").resolve(v.getId()));
+            } catch (Throwable ex) {
+                com.mclauncher.AuditLog.write("ui", "manual downloads dialog failed: " + ex);
+                Toast.show(getScene() == null ? null : getScene().getRoot(),
+                        "打开失败：" + ex.getMessage());
+            }
+        });
         MenuItem backupItem = menuItem("备份与还原…",
                 "M 4 3 H 16 V 17 H 4 Z M 7 3 V 8 H 13 V 3 M 6 13 H 14");
         backupItem.setOnAction(e -> InstanceBackupDialog.show(
@@ -469,7 +478,7 @@ public class InstancePage extends VBox {
         deleteItem.setOnAction(e -> deleteInstance(v.getId()));
         ContextMenu menu = new ContextMenu(openItem, testItem, scriptItem, iconItem,
                 new javafx.scene.control.SeparatorMenuItem(), selectItem, renameItem, copyItem,
-                backupItem, worldBackupItem, integrityItem, exportItem,
+                backupItem, manualDownloadsItem, integrityItem, exportItem,
                 deleteItem);
         MenuFx.attach(menu);
         HoverIntent.attach(menu);

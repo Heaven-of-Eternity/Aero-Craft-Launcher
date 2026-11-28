@@ -135,11 +135,15 @@ public class LauncherConfig {
     /** 更新镜像前缀（可选），用于 GitHub 下载失败时回退 */
     private String updateMirror = "";
     /** 启动前自动备份（超过 12 小时才备份） */
-    private boolean autoBackup = true;
+    private boolean autoBackup = false;
     /** 游戏退出后自动备份 */
-    private boolean autoBackupOnExit = true;
+    private boolean autoBackupOnExit = false;
     /** 自动备份内容：all / config / saves */
     private String autoBackupScope = "all";
+
+    private int backupIntervalHours = 12;
+
+    private String backupDir = "";
     /** 允许启动器附加 Java Agent / 修改游戏 */
     private boolean allowGamePatches = false;
     /** 自动切换游戏语言 */
@@ -385,6 +389,14 @@ public class LauncherConfig {
     public String getAutoBackupScope() { return autoBackupScope == null ? "all" : autoBackupScope; }
 
     public void setAutoBackupScope(String v) { this.autoBackupScope = v; }
+
+    public int getBackupIntervalHours() { return backupIntervalHours; }
+
+    public void setBackupIntervalHours(int v) { this.backupIntervalHours = Math.max(0, v); }
+
+    public String getBackupDir() { return backupDir == null ? "" : backupDir; }
+
+    public void setBackupDir(String v) { this.backupDir = v == null ? "" : v; }
 
     public void setAutoBackupOnExit(boolean v) { this.autoBackupOnExit = v; }
     public void setHideAfterLaunch(boolean v) { this.hideAfterLaunch = v; }

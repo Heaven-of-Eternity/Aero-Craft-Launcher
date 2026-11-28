@@ -93,6 +93,24 @@ public class MainView {
     private int currentDetailSection;
     /** 导航按钮引用（截图等自动化场景需要程序化切页） */
     private Button launchNavRef;
+
+    private static volatile String pendingLaunchId;
+
+    public static void setPendingLaunch(String id) {
+        pendingLaunchId = id;
+    }
+
+    private void consumePendingLaunch() {
+        String id = pendingLaunchId;
+        if (id == null || id.isBlank()) {
+            return;
+        }
+        pendingLaunchId = null;
+        if (launchNavRef != null) {
+            selectNav(launchNavRef);
+        }
+        javafx.application.Platform.runLater(() -> launchPage.launchInstance(id));
+    }
     private Button tunnelNavRef;
     private Button instanceNavRef;
 
@@ -117,6 +135,12 @@ public class MainView {
     public MainView() {
         configManager = new ConfigManager();
         config = configManager.load();
+        HmclSettingsPage.prefetchAvatars();
+        javafx.application.Platform.runLater(this::consumePendingLaunch);
+        if (!config.getBackupDir().isBlank()) {
+            com.mclauncher.version.InstanceBackup.setRoot(
+                    java.nio.file.Path.of(config.getBackupDir()));
+        }
         // 回收站保留 30 天：启动时后台清理一次过期条目
         Thread trashCleaner = new Thread(() -> {
             try {

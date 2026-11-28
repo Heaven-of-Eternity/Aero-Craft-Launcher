@@ -11476,3 +11476,15 @@
     -fx-fill: -mc-primary;
     -fx-stroke: -mc-primary;
 }
+
+/* 关闭/更多等轻按钮的悬停改为中性灰，避免泛黄 */
+.history-clear:hover,
+.history-clear:focused {
+    -fx-background-color: rgba(0, 0, 0, 0.05);
+    -fx-text-fill: -mc-text;
+    -fx-border-color: transparent;
+}
+.instance-kebab:hover,
+.instance-kebab:focused {
+    -fx-background-color: rgba(0, 0, 0, 0.05);
+}

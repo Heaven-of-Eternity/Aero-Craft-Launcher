@@ -283,6 +283,15 @@ public final class ModpackImporter {
                             // 单个文件失败不阻塞整体导入，但要留痕
                             com.mclauncher.AuditLog.write("modpack",
                                     "download failed: " + dlUrl + " -> " + ignored);
+                            try {
+                                java.nio.file.Files.writeString(
+                                        instanceDir.resolve("manual-downloads.txt"),
+                                        dlTarget.getFileName() + "	" + dlUrl
+                                                + System.lineSeparator(),
+                                        java.nio.file.StandardOpenOption.CREATE,
+                                        java.nio.file.StandardOpenOption.APPEND);
+                            } catch (Exception ignored2) {
+                            }
                         }
                     }));
                 } catch (Exception ignored) {

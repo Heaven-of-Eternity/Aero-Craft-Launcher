@@ -138,6 +138,11 @@ public final class AppHome {
                     return p.getParent().getParent();
                 }
                 if (Files.isDirectory(p)) {
+                    // 开发/测试运行（build/classes/java/main）不要把 ACL-data 写进构建目录
+                    String path = p.toString().replace(java.io.File.separatorChar, '/');
+                    if (path.contains("/build/classes/")) {
+                        return Path.of(System.getProperty("user.dir")).toAbsolutePath();
+                    }
                     return p;
                 }
                 return p.getParent();

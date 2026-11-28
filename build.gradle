@@ -95,7 +95,15 @@ tasks.register('createCurseForgeProperties') {
     }
 }
 sourceSets.main.resources.srcDir layout.buildDirectory.dir('generated-resources')
+tasks.jar {
+    // 防止开发运行时写入 build/classes 的 ACL-data / 缓存被打进 jar
+    exclude 'ACL-data/**'
+    exclude 'launcher-cache/**'
+}
+
 tasks.named('processResources') {
+    exclude 'ACL-data/**'
+    exclude 'launcher-cache/**'
     dependsOn 'createCurseForgeProperties'
     inputs.property('aclVersion', project.version)
     doLast {
@@ -173,4 +181,33 @@ tasks.register('slimImage') {
             rename { 'run.bat' }
         }
     }
+}
+
+// 打包后检查：jar 中不得包含开发运行时产生的个人数据
+tasks.register('verifyNoPersonalData') {
+    dependsOn tasks.named('jar')
+    doLast {
+        def jarFile = tasks.named('jar').get().archiveFile.get().asFile
+        // 构建目录里残留的数据目录也会被发现（jar 排除规则会掩盖它们）
+        def bad = []
+        ['build/classes/java/main/ACL-data', 'build/resources/main/ACL-data'].each { d ->
+            if (file(d).exists()) {
+                bad << d
+            }
+        }
+        new java.util.zip.ZipFile(jarFile).withCloseable { zf ->
+            zf.entries().each { e ->
+                if (e.name.startsWith('ACL-data/') || e.name.startsWith('launcher-cache/')) {
+                    bad << e.name
+                }
+            }
+        }
+        if (!bad.isEmpty()) {
+            throw new GradleException("jar 中包含个人数据，禁止发布：\n" + bad.take(10).join('\n'))
+        }
+    }
+}
+
+tasks.named('build') {
+    dependsOn 'verifyNoPersonalData'
 }

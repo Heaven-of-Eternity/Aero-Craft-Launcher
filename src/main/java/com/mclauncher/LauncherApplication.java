@@ -182,8 +182,11 @@ public class LauncherApplication extends Application {
         }
         if (cli.showHelp) {
             System.out.println("ACL " + com.mclauncher.AppInfo.VERSION);
-            System.out.println("用法: java -jar ACL.jar [--version] [--help]");
+            System.out.println("用法: java -jar ACL.jar [--launch <实例id>] [--version] [--help]");
             return;
+        }
+        if (cli.launchId != null && !cli.launchId.isBlank()) {
+            com.mclauncher.ui.MainView.setPendingLaunch(cli.launchId);
         }
         // 便携模式：数据目录跟随启动器所在位置（HMCL 同款行为）
         com.mclauncher.AppHome.init();

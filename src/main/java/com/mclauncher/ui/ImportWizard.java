@@ -94,6 +94,18 @@ public final class ImportWizard {
         stage.initStyle(StageStyle.TRANSPARENT);
         close.setOnAction(e -> stage.close());
         confirm.setOnAction(e -> {
+            // 导入前确认加载器与版本，避免导错
+            var alert = new javafx.scene.control.Alert(
+                    javafx.scene.control.Alert.AlertType.CONFIRMATION);
+            alert.setTitle("确认导入");
+            alert.setHeaderText("将按以下信息导入，请确认加载器与版本");
+            alert.setContentText(detect(zip));
+            alert.initOwner(stage);
+            var result = alert.showAndWait();
+            if (result.isEmpty()
+                    || result.get() != javafx.scene.control.ButtonType.OK) {
+                return;
+            }
             String value = name.getText() == null ? "" : name.getText().trim();
             onConfirm.accept(value.isEmpty() ? defaultName : value);
             stage.close();

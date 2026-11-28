@@ -31,7 +31,8 @@ public final class InstanceLock {
         FileLock lock = channel.tryLock();
         if (lock == null) {
             channel.close();
-            throw new IOException("该实例正被另一个程序修改，请稍后再试");
+            throw new IOException("该实例正被另一个程序修改（锁文件：" + lockFile
+                    + "）。请先关闭其它正在操作该实例的窗口；确认没有程序占用时，可删除该 .lock 文件后重试。");
         }
         return new Handle(channel, lock);
     }
