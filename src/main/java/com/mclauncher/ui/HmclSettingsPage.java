@@ -626,6 +626,7 @@ public final class HmclSettingsPage extends HBox {
         dataActions.setAlignment(Pos.CENTER_RIGHT);
         VBox main = card("启动器设置",
                 row("文件存放位置", "账号、缓存、日志与默认游戏目录都在这里", dataActions),
+                gameDirRow(),
                 choice("启动器可见性", "游戏启动后如何处理启动器窗口",
                         List.of("游戏启动后隐藏启动器", "保持显示"),
                         config.isHideAfterLaunch() ? "游戏启动后隐藏启动器" : "保持显示",
@@ -1247,6 +1248,45 @@ public final class HmclSettingsPage extends HBox {
     /** 游戏 Java：按钮下方就地展开 HMCL 式列表（不弹菜单） */
     private final VBox javaListBox = new VBox(0);
     private boolean javaListOpen;
+
+    /** 游戏实例位置：实例、模组、存档、光影所在目录 */
+    private Node gameDirRow() {
+        Label path = new Label(config.getGameDir());
+        path.getStyleClass().add("hmcl-row-desc");
+        path.setMaxWidth(360);
+        path.setTooltip(new javafx.scene.control.Tooltip(path.getText()));
+        Button pick = new Button();
+        javafx.scene.shape.SVGPath folder = new javafx.scene.shape.SVGPath();
+        folder.setContent("M 2.8 6.2 C 2.8 5.4 3.4 4.8 4.2 4.8 H 8 L 9.8 6.8 H 15.8 "
+                + "C 16.6 6.8 17.2 7.4 17.2 8.2 V 14.2 C 17.2 15 16.6 15.6 15.8 15.6 H 4.2 "
+                + "C 3.4 15.6 2.8 15 2.8 14.2 Z");
+        folder.getStyleClass().add("tool-copy-glyph");
+        pick.setGraphic(folder);
+        pick.setTooltip(new javafx.scene.control.Tooltip("更改游戏实例位置"));
+        pick.getStyleClass().add("tool-copy");
+        pick.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        pick.setOnAction(e -> {
+            var chooser = new javafx.stage.DirectoryChooser();
+            chooser.setTitle("选择游戏实例目录");
+            java.nio.file.Path current = java.nio.file.Path.of(config.getGameDir());
+            if (java.nio.file.Files.isDirectory(current)) {
+                chooser.setInitialDirectory(current.toFile());
+            }
+            var dir = chooser.showDialog(getScene() == null ? null : getScene().getWindow());
+            if (dir == null) {
+                return;
+            }
+            config.setGameDir(dir.getAbsolutePath());
+            configManager.save(config);
+            path.setText(dir.getAbsolutePath());
+            path.setTooltip(new javafx.scene.control.Tooltip(dir.getAbsolutePath()));
+            Toast.show(getScene() == null ? null : getScene().getRoot(),
+                    "已保存，重启启动器后生效");
+        });
+        HBox control = new HBox(8, path, pick);
+        control.setAlignment(Pos.CENTER_RIGHT);
+        return row("游戏实例位置", "实例、模组、存档、光影所在的目录", control);
+    }
 
     private Node backupDirRow() {
         Label path = new Label(config.getBackupDir().isBlank()
