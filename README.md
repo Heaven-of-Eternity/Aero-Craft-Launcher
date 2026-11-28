@@ -1,5 +1,16 @@
 # ACL · Aero Craft Launcher
 
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-9C6B7A.svg)](LICENSE)
+[![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://adoptium.net/)
+[![JavaFX](https://img.shields.io/badge/JavaFX-21-5B7C99.svg)](https://openjfx.io/)
+[![Release](https://img.shields.io/github/v/release/baiqingxia123/222)](https://github.com/baiqingxia123/222/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows-6E6A65.svg)]()
+[![Stars](https://img.shields.io/github/stars/baiqingxia123/222?style=flat)](https://github.com/baiqingxia123/222)
+
+> 简洁、快速、可定制的 Minecraft: Java Edition 启动器。  
+> 基于 Java 21 + JavaFX，支持实例管理、整合包导入导出、Modrinth / CurseForge 下载、外置登录、联机隧道与自动更新。
+
+
 一个借鉴 **PCL2 / HMCL** 设计理念的 Minecraft 启动器，基于 **Java 21 + JavaFX**，分层架构。界面为悬浮岛式深色侧栏 + 奶白暖色主题。
 
 纯 Java 桌面程序，**不打包 exe**：对方装一个 JDK 21 就能跑，源码也能直接改。
