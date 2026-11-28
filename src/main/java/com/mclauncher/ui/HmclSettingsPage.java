@@ -1710,8 +1710,17 @@ public final class HmclSettingsPage extends HBox {
                             ConfirmDialog.show(this, "更新已就绪",
                                     "新版本 " + info.version()
                                             + " 已下载完成，重启启动器后生效。",
-                                    "立即重启", false,
-                                    () -> com.mclauncher.Restart.restart());
+                                    "立即重启", false, () -> {
+                                        // 给旧 jar 的静默清理留时间，避免重启后仍加载旧版本
+                                        new Thread(() -> {
+                                            try {
+                                                Thread.sleep(7000);
+                                            } catch (InterruptedException ignored) {
+                                            }
+                                            javafx.application.Platform.runLater(
+                                                    com.mclauncher.Restart::restart);
+                                        }, "update-restart").start();
+                                    });
                         });
                     } catch (Exception ex) {
                         throw new RuntimeException(ex);

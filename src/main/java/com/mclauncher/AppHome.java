@@ -40,6 +40,20 @@ public final class AppHome {
             return;
         }
         Path exeDir = resolveExeDir();
+        // 显式指定的数据目录优先（自动化测试 / 多实例调试）
+        String explicit = System.getProperty("acl.home");
+        if (explicit != null && !explicit.isBlank()) {
+            try {
+                Path customDir = Path.of(explicit);
+                Files.createDirectories(customDir);
+                home = customDir;
+                portable = true;
+                Files.createDirectories(home.resolve("cache"));
+                Files.createDirectories(home.resolve("logs"));
+                return;
+            } catch (Exception ignored) {
+            }
+        }
         // 用户在设置里指定的位置优先（启动器目录下的 acl-home.path 指针）
         Path pointer = exeDir == null ? null : exeDir.resolve("acl-home.path");
         if (pointer != null && Files.isRegularFile(pointer)) {

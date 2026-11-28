@@ -231,10 +231,10 @@ public final class Updater {
         }
     }
 
-    /** 延迟删除 lib 下除 keep 之外的旧 ACL-*.jar：等待当前 JVM 退出释放文件锁 */
+    /** 延迟删除 lib 下除 keep 之外的旧 ACL-*.jar：用 VBS 静默执行，不弹控制台 */
     private static void scheduleDeleteStaleJars(Path libDir, Path keep) {
         try {
-            StringBuilder cmd = new StringBuilder("timeout /t 5 /nobreak >nul");
+            java.util.List<String> victims = new java.util.ArrayList<>();
             try (var stream = Files.list(libDir)) {
                 for (Path p : stream.toList()) {
                     String n = p.getFileName().toString();
@@ -244,18 +244,31 @@ public final class Updater {
                     if (keep != null && n.equals(keep.getFileName().toString())) {
                         continue;
                     }
-                    cmd.append(" & del /f /q \"").append(p.toAbsolutePath()).append("\"");
+                    victims.add(p.toAbsolutePath().toString());
                 }
             }
-            if (cmd.indexOf("del") < 0) {
+            if (victims.isEmpty()) {
                 return;
             }
-            new ProcessBuilder("cmd", "/c", cmd.toString())
+            StringBuilder vbs = new StringBuilder();
+            vbs.append("WScript.Sleep 5000\r\n");
+            vbs.append("On Error Resume Next\r\n");
+            vbs.append("Set fso = CreateObject(\"Scripting.FileSystemObject\")\r\n");
+            for (String v : victims) {
+                vbs.append("fso.DeleteFile \"").append(v.replace("\"", "\"\"")).append("\", True\r\n");
+            }
+            Path updateDir = com.mclauncher.AppHome.home().resolve("update");
+            Files.createDirectories(updateDir);
+            Path script = updateDir.resolve("cleanup-"
+                    + System.currentTimeMillis() + ".vbs");
+            Files.writeString(script, vbs.toString());
+            new ProcessBuilder("wscript.exe", "//B", script.toString())
                     .redirectErrorStream(true)
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                     .start();
-            AuditLog.write("update", "scheduled stale jar cleanup in " + libDir);
-        } catch (Exception ignored) {
+            AuditLog.write("update", "scheduled silent cleanup: " + victims);
+        } catch (Exception e) {
+            AuditLog.write("update", "schedule cleanup failed: " + e);
         }
     }
 
