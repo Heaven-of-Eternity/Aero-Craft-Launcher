@@ -174,6 +174,13 @@ public final class Updater {
                     Path libDir = currentLibDir();
                     if (libDir != null) {
                         Path target = libDir.resolve(jar.getFileName());
+                        Path running = runningJar();
+                        if (running != null && running.getFileName().equals(target.getFileName())) {
+                            // 已经在运行这个版本：只需清掉待更新标记
+                            Files.deleteIfExists(pending);
+                            Files.deleteIfExists(jar);
+                            return true;
+                        }
                         Files.copy(jar, target, StandardCopyOption.REPLACE_EXISTING);
                         // 运行中的旧 jar 在 Windows 上删不掉：交给退出后的后台命令清理
                         scheduleDeleteStaleJars(libDir, target);
