@@ -89,9 +89,63 @@ public final class JavaDetector {
         addMinecraftRuntimes(result, seen);
         addFromPath(result, seen);
         addFromRegistry(result, seen);
+        scanKnownLauncherRuntimes(result, seen);
         scanOtherDrives(result, seen);
         result.sort(Comparator.comparingInt(JavaInfo::majorVersion).reversed());
         return result;
+    }
+
+    /** PCL / HMCL 的 Java 下载目录、各启动器自带运行时 */
+    private static void scanKnownLauncherRuntimes(List<JavaInfo> result, Set<String> seen) {
+        String appData = System.getenv("APPDATA");
+        String localAppData = System.getenv("LOCALAPPDATA");
+        String userHome = System.getProperty("user.home");
+        String pf86 = System.getenv("ProgramFiles(x86)");
+        java.util.List<java.nio.file.Path> roots = new java.util.ArrayList<>();
+        if (appData != null) {
+            roots.add(java.nio.file.Path.of(appData, ".minecraft", "runtime"));
+            roots.add(java.nio.file.Path.of(appData, ".hmcl", "java"));
+            roots.add(java.nio.file.Path.of(appData, ".hmcl"));
+            roots.add(java.nio.file.Path.of(appData, "ATLauncher", "runtimes", "minecraft"));
+            roots.add(java.nio.file.Path.of(appData, "ModrinthApp", "meta", "java_versions"));
+            roots.add(java.nio.file.Path.of(appData, "PrismLauncher", "java"));
+        }
+        roots.add(java.nio.file.Path.of(userHome, "curseforge", "minecraft", "Install", "runtime"));
+        roots.add(java.nio.file.Path.of(userHome, ".jdks"));
+        roots.add(java.nio.file.Path.of(userHome, ".sdkman", "candidates", "java"));
+        roots.add(java.nio.file.Path.of(userHome, "Documents", "Curse", "Minecraft", "Install", "runtime"));
+        if (localAppData != null) {
+            roots.add(java.nio.file.Path.of(localAppData, ".ftba", "bin", "runtime"));
+            roots.add(java.nio.file.Path.of(localAppData, "Packages",
+                    "Microsoft.4297127D64EC6_8wekyb3d8bbwe", "LocalCache", "Local", "runtime"));
+        }
+        if (pf86 != null) {
+            roots.add(java.nio.file.Path.of(pf86, "Minecraft Launcher", "runtime"));
+            roots.add(java.nio.file.Path.of(pf86, "Minecraft", "runtime"));
+        }
+        for (java.nio.file.Path root : roots) {
+            searchJavaExeTree(result, seen, root, 4);
+        }
+    }
+
+    /** 限定深度的 java.exe 递归搜索 */
+    private static void searchJavaExeTree(List<JavaInfo> result, Set<String> seen, Path root, int depth) {
+        if (!Files.isDirectory(root)) {
+            return;
+        }
+        try (var walk = Files.walk(root, depth)) {
+            walk.filter(p -> p.getFileName() != null
+                            && "java.exe".equalsIgnoreCase(p.getFileName().toString()))
+                    .filter(Files::isRegularFile)
+                    .limit(50)
+                    .forEach(exe -> {
+                        Path home = exe.getParent() != null ? exe.getParent().getParent() : null;
+                        if (home != null) {
+                            addCandidate(result, seen, home);
+                        }
+                    });
+        } catch (Exception ignored) {
+        }
     }
 
     /** Program Files / Program Files(x86)（环境变量指向哪个盘就用哪个） */
