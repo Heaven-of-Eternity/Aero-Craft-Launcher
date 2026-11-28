@@ -11281,3 +11281,33 @@
 .settings-preset > .arrow-button > .arrow {
     -fx-background-color: #A39C93;
 }
+
+/* 校验与修复对话框 */
+.integrity-panel {
+    -fx-background-color: #FAF8F5;
+    -fx-background-radius: 12;
+    -fx-padding: 12 14 12 14;
+}
+.integrity-dot {
+    -fx-min-width: 8px;
+    -fx-min-height: 8px;
+    -fx-pref-width: 8px;
+    -fx-pref-height: 8px;
+    -fx-background-radius: 999;
+    -fx-background-color: #C9C3BB;
+}
+.integrity-dot-ok { -fx-background-color: #6BA47D; }
+.integrity-dot-bad { -fx-background-color: #C0705F; }
+.integrity-status {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -mc-text;
+}
+.integrity-detail {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: #8A837A;
+}
+.integrity-sub {
+    -fx-font-size: 11px;
+    -fx-text-fill: #A8A29B;
+}

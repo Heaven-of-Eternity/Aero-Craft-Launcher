@@ -11,6 +11,16 @@ public final class AutoBackup {
     private AutoBackup() {
     }
 
+    /** 强制备份（退出游戏后调用），不做时间判断 */
+    public static void force(Path gameDir, String instanceId) {
+        try {
+            Path zip = InstanceBackup.create(gameDir, instanceId);
+            com.mclauncher.AuditLog.write("backup", "exit backup -> " + zip.getFileName());
+        } catch (Exception e) {
+            com.mclauncher.AuditLog.write("backup", "exit backup failed: " + e.getMessage());
+        }
+    }
+
     public static void maybe(Path gameDir, String instanceId, int intervalHours) {
         try {
             List<Path> backups = InstanceBackup.list(gameDir, instanceId);

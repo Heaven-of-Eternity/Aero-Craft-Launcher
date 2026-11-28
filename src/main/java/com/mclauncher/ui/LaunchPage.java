@@ -94,6 +94,8 @@ public class LaunchPage extends VBox {
     private com.mclauncher.ui.MiningOverlay mining;
     private final Button stopBtn = new Button("⏸");
     private final Button menuBtn = new Button("☰");
+    /** 仅本次启动生效的临时覆盖（不写盘） */
+    private volatile TempLaunchDialog.Options tempLaunchOptions;
     private final Label statusLabel = new Label();
     private final Label tipLabel = new Label();
     // 右侧状态栏：实例信息 + 快捷操作 + 最近日志
@@ -1152,6 +1154,16 @@ public class LaunchPage extends VBox {
         instanceMenu = menu;
         javafx.scene.control.MenuItem launchItem = item("启动此实例",
                 "M 4 3 L 16 10 L 4 17 Z", this::startGame);
+        javafx.scene.control.MenuItem tempItem = item("临时启动参数…",
+                "M 4 6 H 16 M 4 10 H 16 M 4 14 H 10", () -> TempLaunchDialog.show(
+                        getScene() == null ? null : getScene().getWindow(),
+                        currentVersion == null ? "" : currentVersion.getId(),
+                        options -> {
+                            tempLaunchOptions = options;
+                            statusLabel.setText(options.isEmpty()
+                                    ? "已清除临时参数"
+                                    : "已设置临时参数（仅本次）");
+                        }));
         javafx.scene.control.MenuItem modsItem = item("模组管理",
                 "M 3 3 H 7 V 7 H 3 Z M 9 3 H 13 V 7 H 9 Z M 3 9 H 7 V 13 H 3 Z "
                         + "M 9 9 H 13 V 13 H 9 Z", () -> openSection(0));
@@ -1432,17 +1444,35 @@ public class LaunchPage extends VBox {
                     autoBackup.setDaemon(true);
                     autoBackup.start();
                 }
+                var tempOptions = tempLaunchOptions;
+                com.mclauncher.version.InstanceSettingsApplier.Snapshot tempSnapshot = null;
+                if (tempOptions != null && !tempOptions.isEmpty()) {
+                    tempSnapshot = com.mclauncher.version.InstanceSettingsApplier.apply(config,
+                            TempLaunchDialog.toSettings(tempOptions));
+                }
                 engine.launch(config, version, auth, authlibServer, sink, () ->
                         Platform.runLater(() -> {
                             startBtn.setDisable(false);
                             stopBtn.setDisable(true);
                             statusLabel.setText("");
+                            if (config.isAutoBackupOnExit()) {
+                                Thread exitBackup = new Thread(() ->
+                                        com.mclauncher.version.AutoBackup.force(
+                                                java.nio.file.Path.of(config.getGameDir()),
+                                                version.getId()), "exit-backup");
+                                exitBackup.setDaemon(true);
+                                exitBackup.start();
+                            }
                             if (config.isHideAfterLaunch() && getScene() != null
                                     && getScene().getWindow() instanceof javafx.stage.Stage stage) {
                                 stage.show();
                                 stage.toFront();
                             }
                         }));
+                if (tempSnapshot != null) {
+                    tempSnapshot.restore(config);
+                    tempLaunchOptions = null;   // 只生效一次
+                }
                 Platform.runLater(() -> statusLabel.setText("游戏启动中..."));
                 // 兜底：异常情况下最多展示 120 秒，避免过场永远挡着
                 javafx.animation.PauseTransition guard =

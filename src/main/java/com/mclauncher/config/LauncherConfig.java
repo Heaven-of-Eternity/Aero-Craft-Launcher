@@ -134,6 +134,8 @@ public class LauncherConfig {
     private boolean hideAfterLaunch = true;
     /** 启动前自动备份（超过 12 小时才备份） */
     private boolean autoBackup = true;
+    /** 游戏退出后自动备份 */
+    private boolean autoBackupOnExit = true;
     /** 允许启动器附加 Java Agent / 修改游戏 */
     private boolean allowGamePatches = false;
     /** 自动切换游戏语言 */
@@ -369,6 +371,10 @@ public class LauncherConfig {
     public boolean isAutoBackup() { return autoBackup; }
 
     public void setAutoBackup(boolean v) { this.autoBackup = v; }
+
+    public boolean isAutoBackupOnExit() { return autoBackupOnExit; }
+
+    public void setAutoBackupOnExit(boolean v) { this.autoBackupOnExit = v; }
     public void setHideAfterLaunch(boolean v) { this.hideAfterLaunch = v; }
     public boolean isAllowGamePatches() { return allowGamePatches; }
     public void setAllowGamePatches(boolean v) { this.allowGamePatches = v; }
