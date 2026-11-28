@@ -1,77 +1,59 @@
-# ACL · Aero Craft Launcher
+# ACL
 
-用 Java 21 + JavaFX 写的 Minecraft: Java Edition 启动器，主要面向 Windows。
+一个自己写着用的 Minecraft 启动器，Java 21 + JavaFX，只在 Windows 上验证过。
 
-## 功能
+写它主要是想按自己的习惯组织界面：左边切换页面，实例、下载、联机各管各的，不去弹一堆向导。功能上参考了 HMCL 和 PCL 的用法，界面是另外做的。
 
-- 实例：创建、复制、重命名、删除、整合包导入与导出
-- 下载：游戏版本、加载器（Fabric / Quilt / Forge / NeoForge）、模组、整合包、资源包、光影、数据包
-- 下载源：Modrinth、CurseForge（免 Key 镜像）
-- 账号：微软、Mojang、离线、authlib 外置登录
-- 联机：FRP 隧道、陶瓦联机（Terracotta）
-- 维护：实例备份、存档备份、完整性校验、崩溃转储、日志
-- 更新：启动器自更新（带镜像回退）
+目前能做的事：
 
-## 运行要求
+- 装游戏版本和加载器（Fabric / Quilt / Forge / NeoForge）
+- 从 Modrinth、CurseForge 装模组、整合包、资源包、光影、数据包
+- 导入导出整合包，备份实例和单个存档
+- 微软账号、离线账号、皮肤站（authlib）登录
+- 开 FRP 隧道，或者用陶瓦联机
 
-- Windows 10 / 11
-- JDK 21（游戏本身可用其它版本，启动器需要 21）
+## 运行
 
-## 运行源码
+需要 JDK 21。
 
 ```bat
 git clone https://github.com/baiqingxia123/222.git
 cd 222
-run.bat
+gradlew run
 ```
 
-`run.bat` 等价于 `gradlew run`。首次运行需要联网下载依赖。
+第一次要联网下依赖。
 
-## 构建
+打包成目录：
 
 ```bat
 build.bat
 ```
 
-产物在 `build\install\MinecraftLauncher\`：
+产物在 `build\install\MinecraftLauncher\`，拷走就能用，不需要 Gradle。
 
-```
-bin\MinecraftLauncher.bat
-lib\                      应用 jar 与全部依赖
-```
-
-把整个目录拷走即可运行，不需要 Gradle。
-
-精简运行时（jlink）：
+想要自带 Java 的版本：
 
 ```bat
 gradlew slimImage
 ```
 
-产物在 `build\slim\`，自带 JRE，对方无需安装 Java。
+在 `build\slim\`。
 
-## 数据目录
+## 数据
 
-默认在启动器同级的 `ACL-data`（便携模式），包含：
+默认放在启动器旁边的 `ACL-data`，里面是配置、日志、缓存和 `minecraft` 游戏目录。账号令牌和 CurseForge Key 写盘前会加密，日志里的 token 会被替换成 `***`。
 
-```
-ACL-data\
-├── acl-config.json     设置与账号
-├── logs\               审计与崩溃日志
-├── cache\              网络缓存
-└── minecraft\          游戏目录
-```
+不想用便携目录，可以用 `-Dacl.home=路径` 指定。
 
-账号令牌与 CurseForge Key 在写盘前会加密；审计日志会过滤 accessToken / JWT。
+## 已知问题
 
-上述目录与 `build\`、`dist\` 都不会提交到仓库。
+- 只在 Windows 11 上试过，其它系统没验证；
+- GitHub 的下载地址在部分网络下会断，更新和下载可能要重试；
+- 界面还有不少地方没打磨，遇到难看的直接提。
 
-## 许可证
+## 许可
 
 GPL-3.0，见 [LICENSE](LICENSE)。
 
-## 第三方
-
-见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
-
-其中陶瓦联机（Terracotta，AGPL-3.0）由启动器下载官方发行包、以独立进程运行并通过其 HTTP API 交互，未修改其二进制。
+用到的第三方项目、数据和陶瓦联机的许可说明在 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
