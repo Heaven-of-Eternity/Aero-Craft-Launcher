@@ -1,5 +1,6 @@
 package com.mclauncher.download;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.CountDownLatch;
@@ -17,6 +18,9 @@ class DownloadCenterRetryTest {
             javafx.application.Platform.startup(() -> { });
         } catch (IllegalStateException alreadyStarted) {
             // 已启动
+        } catch (Throwable noFx) {
+            // CI 无图形环境：Platform.startup 会抛 UnsupportedOperationException
+            Assumptions.assumeTrue(false, "当前环境无法启动 JavaFX（headless）");
         }
         AtomicInteger attempts = new AtomicInteger();
         CountDownLatch done = new CountDownLatch(1);

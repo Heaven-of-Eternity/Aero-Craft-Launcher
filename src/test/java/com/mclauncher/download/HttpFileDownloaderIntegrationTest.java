@@ -1,13 +1,15 @@
 package com.mclauncher.download;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** 真实 CDN 下载一条小文件，验证 UA + Range 分段链路可用 */
+/** 真实 CDN 下载一条小文件，验证 UA + Range 分段链路可用（CI 里默认跳过） */
+@EnabledIfEnvironmentVariable(named = "ACL_NET_TESTS", matches = "1")
 class HttpFileDownloaderIntegrationTest {
 
     @Test
