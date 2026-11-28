@@ -348,7 +348,7 @@ public class InstanceDetailPage extends HBox {
                 for (Path d2 : new ArrayList<>(folderSelected)) {
                     try {
                         com.mclauncher.version.LocalTrash.deleteForcefully(d2);
-                    } catch (Exception ignored) {
+                    } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                     }
                 }
                 folderSelected.clear();
@@ -587,10 +587,10 @@ public class InstanceDetailPage extends HBox {
                                 label += "（缺前置：" + String.join("、", missing) + "）";
                             }
                         }
-                    } catch (Exception ignored) {
+                    } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                     }
                     titles.add(label);
-                } catch (Exception ignored) {
+                } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                 }
             }
             int total = updates.size();
@@ -636,7 +636,7 @@ public class InstanceDetailPage extends HBox {
                                                     }
                                                 }
                                             }
-                                        } catch (Exception ignored) {
+                                        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                                         }
                                     });
                                 } catch (Throwable ex) {
@@ -1129,7 +1129,7 @@ public class InstanceDetailPage extends HBox {
             clip.setArcHeight(14);
             view.setClip(clip);
             box.getChildren().setAll(view);
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
@@ -1242,7 +1242,7 @@ public class InstanceDetailPage extends HBox {
     private void markFailed(Path cache) {
         try {
             Files.writeString(cache.resolveSibling(cache.getFileName() + ".none"), "1");
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
@@ -1311,7 +1311,7 @@ public class InstanceDetailPage extends HBox {
                     return cached;
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
         return null;
     }
@@ -1455,7 +1455,7 @@ public class InstanceDetailPage extends HBox {
                     try {
                         com.mclauncher.version.LocalTrash.deleteForcefully(f);
                         n++;
-                    } catch (Exception ignored) {
+                    } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                     }
                 }
                 com.mclauncher.AuditLog.write("files", "batch delete " + n);
@@ -1587,11 +1587,11 @@ public class InstanceDetailPage extends HBox {
                         try {
                             icon = new javafx.scene.image.Image(
                                     new java.io.ByteArrayInputStream(meta.icon()), 40, 40, true, true);
-                        } catch (Exception ignored) {
+                        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                         }
                     }
                     items.add(new ModItem(f, meta, icon));
-                } catch (Exception ignored) {
+                } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                     items.add(new ModItem(f, null, null));
                 }
             }
@@ -1818,7 +1818,7 @@ public class InstanceDetailPage extends HBox {
                 rows.getChildren().add(row);
                 modRows.add(row);
                 added.add(row);
-            } catch (Exception ignored) {
+            } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
             }
         }
         // 与资源包/光影列表保持同一套入场动画

@@ -478,7 +478,7 @@ public final class HmclSettingsPage extends HBox {
                             java.nio.charset.StandardCharsets.UTF_8);
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
         return "download.bin";
     }
@@ -520,7 +520,7 @@ public final class HmclSettingsPage extends HBox {
         try {
             java.nio.file.Files.createDirectories(dir);
             java.awt.Desktop.getDesktop().open(dir.toFile());
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
@@ -529,7 +529,7 @@ public final class HmclSettingsPage extends HBox {
             for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
                 java.nio.file.Files.deleteIfExists(p);
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
@@ -1008,7 +1008,7 @@ public final class HmclSettingsPage extends HBox {
                     letter.setVisible(false);
                     holder.getChildren().add(view);
                 });
-            } catch (Exception ignored) {
+            } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
             }
         }, "avatar-loader");
         t.setDaemon(true);
@@ -1029,7 +1029,7 @@ public final class HmclSettingsPage extends HBox {
                 }
             }
             javax.imageio.ImageIO.write(buffered, "png", target.toFile());
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
@@ -1038,7 +1038,7 @@ public final class HmclSettingsPage extends HBox {
             if (java.awt.Desktop.isDesktopSupported()) {
                 java.awt.Desktop.getDesktop().browse(java.net.URI.create(url));
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
@@ -1432,7 +1432,7 @@ public final class HmclSettingsPage extends HBox {
             long total = os.getTotalMemorySize();
             totalGb = total / 1073741824.0;
             usedGb = (total - os.getFreeMemorySize()) / 1073741824.0;
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
         Label left = new Label(String.format("已使用 %.1f GiB / 总内存 %.1f GiB", usedGb, totalGb));
         left.getStyleClass().add("hmcl-row-desc");
@@ -1587,7 +1587,7 @@ public final class HmclSettingsPage extends HBox {
         try {
             int value = Integer.parseInt(text.trim());
             save(factory.apply(value));
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
@@ -1968,7 +1968,7 @@ public final class HmclSettingsPage extends HBox {
                 new Thread(() -> {
                     try {
                         java.awt.Desktop.getDesktop().open(zip.getParent().toFile());
-                    } catch (Exception ignored) {
+                    } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                     }
                 }).start();
                 com.mclauncher.ui.Toast.show(this, "诊断包已导出：" + zip.getFileName());
@@ -2105,7 +2105,7 @@ public final class HmclSettingsPage extends HBox {
                     java.nio.file.Files.deleteIfExists(path);
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
@@ -2193,7 +2193,7 @@ public final class HmclSettingsPage extends HBox {
             String palette = com.mclauncher.ui.ThemeManager.palette(
                     javafx.scene.paint.Color.web(config.getAccentHex()));
             root.setStyle(palette);
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
         stage.setScene(scene);
         PopupFx.showAndWait(stage, root);
@@ -2350,7 +2350,7 @@ public final class HmclSettingsPage extends HBox {
                 }
             }
             java.awt.Desktop.getDesktop().open(out.getParent().toFile());
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
@@ -2361,7 +2361,7 @@ public final class HmclSettingsPage extends HBox {
                     .toAbsolutePath().resolve("logs");
             java.nio.file.Files.createDirectories(logs);
             java.awt.Desktop.getDesktop().open(logs.toFile());
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 

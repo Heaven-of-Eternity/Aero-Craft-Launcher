@@ -622,7 +622,7 @@ public class LaunchPage extends VBox {
                     java.nio.charset.StandardCharsets.UTF_8,
                     java.nio.file.StandardOpenOption.CREATE,
                     java.nio.file.StandardOpenOption.APPEND);
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
@@ -631,7 +631,7 @@ public class LaunchPage extends VBox {
         try {
             Files.createDirectories(dir);
             new ProcessBuilder("explorer.exe", dir.toAbsolutePath().toString()).start();
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
@@ -809,7 +809,7 @@ public class LaunchPage extends VBox {
                     mc = root.get("inheritsFrom").getAsString();
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
         final String mcVersion = mc;
         statusLabel.setText("准备安装 OptiFine（" + mcVersion + "）…");
@@ -843,7 +843,7 @@ public class LaunchPage extends VBox {
         // 否则动画会一直转、看起来像还在启动
         try {
             mining.cancel();
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
         startBtn.setDisable(false);
         stopBtn.setDisable(true);
@@ -892,7 +892,7 @@ public class LaunchPage extends VBox {
             try {
                 Path dir = Files.isDirectory(target) ? target : target.getParent();
                 java.awt.Desktop.getDesktop().open(dir.toFile());
-            } catch (Exception ignored) {
+            } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
             }
         });
         // 文字被其它消息替换后，自动恢复普通样式
@@ -941,7 +941,7 @@ public class LaunchPage extends VBox {
             var cfg = new com.mclauncher.config.ConfigManager().load();
             scene.getRoot().setStyle(com.mclauncher.ui.ThemeManager.palette(
                     javafx.scene.paint.Color.web(cfg.getAccentHex())));
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
         stage.setScene(scene);
         stage.show();
@@ -978,7 +978,7 @@ public class LaunchPage extends VBox {
                     Thread.sleep(250);
                 } catch (InterruptedException e) {
                     running = false;
-                } catch (Exception ignored) {
+                } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                     try {
                         Thread.sleep(400);
                     } catch (InterruptedException e) {
@@ -1119,7 +1119,7 @@ public class LaunchPage extends VBox {
                     mc = root.get("inheritsFrom").getAsString();
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
 
         Label name = new Label(InstanceLabels.title(Paths.get(config.getGameDir()), v.getId()));
@@ -1697,10 +1697,10 @@ public class LaunchPage extends VBox {
                             && parentId.equals(root.get("inheritsFrom").getAsString())) {
                         return false;
                     }
-                } catch (Exception ignored) {
+                } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
         return true;
     }

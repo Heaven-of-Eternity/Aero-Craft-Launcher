@@ -105,7 +105,7 @@ public final class ModpackExportWizard {
                     jvmField.setText(o.get("jvmArgs").getAsString());
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
 
         Runnable[] step = new Runnable[1];
@@ -154,7 +154,7 @@ public final class ModpackExportWizard {
             String palette = com.mclauncher.ui.ThemeManager.palette(
                     javafx.scene.paint.Color.web(cfg.getAccentHex()));
             root.setStyle(palette);
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
         javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
         clip.setArcWidth(28);
@@ -308,7 +308,7 @@ public final class ModpackExportWizard {
                     count++;
                     try {
                         total += Files.size(instanceDir.resolve(e.getKey()));
-                    } catch (Exception ignored) {
+                    } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                     }
                 }
             }
@@ -322,7 +322,7 @@ public final class ModpackExportWizard {
             for (String rel : files) {
                 try {
                     dirSize += Files.size(instanceDir.resolve(rel));
-                } catch (Exception ignored) {
+                } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                 }
             }
             VBox filesBox = new VBox(0);
@@ -385,7 +385,7 @@ public final class ModpackExportWizard {
                 long size = 0;
                 try {
                     size = Files.size(instanceDir.resolve(rel));
-                } catch (Exception ignored) {
+                } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                 }
                 Label sizeLabel = new Label(formatSize(size));
                 sizeLabel.getStyleClass().add("mpw-item-size");
@@ -418,7 +418,7 @@ public final class ModpackExportWizard {
             long size = 0;
             try {
                 size = Files.size(instanceDir.resolve(rel));
-            } catch (Exception ignored) {
+            } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
             }
             Label sizeLabel = new Label(formatSize(size));
             sizeLabel.getStyleClass().add("mpw-item-size");
@@ -509,7 +509,7 @@ public final class ModpackExportWizard {
                 String rel = instanceDir.relativize(p).toString().replace((char) 92, '/');
                 selection.put(rel, true);
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
@@ -531,11 +531,11 @@ public final class ModpackExportWizard {
                 if (Files.isRegularFile(p)) {
                     try {
                         total += Files.size(p);
-                    } catch (Exception ignored) {
+                    } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
         return total;
     }
@@ -623,7 +623,7 @@ public final class ModpackExportWizard {
                     long size = 0;
                     try {
                         size = Files.size(target);
-                    } catch (Exception ignored) {
+                    } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                     }
                     ConfirmDialog.info(null, "已导出",
                             "整合包已保存到 " + target + "\n大小：" + formatSize(size));
@@ -667,7 +667,7 @@ public final class ModpackExportWizard {
             } catch (Exception ex) {
                 try {
                     Files.deleteIfExists(target);
-                } catch (Exception ignored) {
+                } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
                 }
                 if (onError != null) {
                     onError.accept(ex);
@@ -826,7 +826,7 @@ public final class ModpackExportWizard {
             java.nio.file.Path f = presetFile();
             java.nio.file.Files.createDirectories(f.getParent());
             java.nio.file.Files.writeString(f, o.toString());
-        } catch (Exception ignored) {
+        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
         }
     }
 
