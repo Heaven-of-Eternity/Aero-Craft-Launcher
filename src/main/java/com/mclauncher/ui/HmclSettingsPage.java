@@ -1276,16 +1276,53 @@ public final class HmclSettingsPage extends HBox {
             if (dir == null) {
                 return;
             }
-            config.setGameDir(dir.getAbsolutePath());
+            java.nio.file.Path oldDir = java.nio.file.Path.of(config.getGameDir());
+            java.nio.file.Path newDir = dir.toPath();
+            config.setGameDir(newDir.toAbsolutePath().toString());
             configManager.save(config);
-            path.setText(dir.getAbsolutePath());
-            path.setTooltip(new javafx.scene.control.Tooltip(dir.getAbsolutePath()));
-            Toast.show(getScene() == null ? null : getScene().getRoot(),
-                    "已保存，重启启动器后生效");
+            path.setText(newDir.toAbsolutePath().toString());
+            path.setTooltip(new javafx.scene.control.Tooltip(newDir.toAbsolutePath().toString()));
+            if (java.nio.file.Files.isDirectory(oldDir) && !oldDir.equals(newDir)) {
+                ConfirmDialog.show(getScene() == null ? null : getScene().getRoot(),
+                        "迁移现有文件？",
+                        "新目录：" + newDir + "\n\n是否把旧目录里的实例、模组和存档迁移过去？",
+                        "迁移", false, () -> migrateGameDir(oldDir, newDir));
+            } else {
+                Toast.show(getScene() == null ? null : getScene().getRoot(),
+                        "已保存，重启启动器后生效");
+            }
         });
         HBox control = new HBox(8, path, pick);
         control.setAlignment(Pos.CENTER_RIGHT);
         return row("游戏实例位置", "实例、模组、存档、光影所在的目录", control);
+    }
+
+    /** 后台迁移游戏目录（robocopy /MOVE），完成后提示重启 */
+    private void migrateGameDir(java.nio.file.Path from, java.nio.file.Path to) {
+        Toast.show(getScene() == null ? null : getScene().getRoot(), "开始迁移…");
+        Thread t = new Thread(() -> {
+            try {
+                java.nio.file.Files.createDirectories(to);
+                Process p = new ProcessBuilder("cmd.exe", "/c", "robocopy",
+                        from.toString(), to.toString(), "/E", "/MOVE", "/R:1", "/W:1")
+                        .redirectErrorStream(true).start();
+                int code = p.waitFor();
+                String msg = code >= 0 && code < 8
+                        ? "迁移完成，重启启动器后生效"
+                        : "迁移失败（robocopy 退出码 " + code + "）";
+                com.mclauncher.AuditLog.write("migrate", "gameDir " + from + " -> " + to
+                        + " code=" + code);
+                javafx.application.Platform.runLater(() -> Toast.show(
+                        getScene() == null ? null : getScene().getRoot(), msg));
+            } catch (Exception ex) {
+                com.mclauncher.AuditLog.write("migrate", "failed: " + ex);
+                javafx.application.Platform.runLater(() -> Toast.show(
+                        getScene() == null ? null : getScene().getRoot(),
+                        "迁移失败：" + ex.getMessage()));
+            }
+        }, "game-dir-migrate");
+        t.setDaemon(true);
+        t.start();
     }
 
     private Node backupDirRow() {
