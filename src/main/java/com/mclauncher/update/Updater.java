@@ -41,7 +41,8 @@ public final class Updater {
     }
 
     /** 远端版本信息 */
-    public record UpdateInfo(String version, String jarUrl, String sha1, boolean force, String notes) {
+    public record UpdateInfo(String version, String jarUrl, String sha1, boolean force,
+                             String notes, java.util.List<String> mirrors) {
     }
 
     private Updater() {
@@ -79,7 +80,15 @@ public final class Updater {
         if (version == null || jar == null || !isNewer(version)) {
             return null;
         }
-        return new UpdateInfo(version, jar, sha1, force, notes);
+        java.util.List<String> mirrors = new java.util.ArrayList<>();
+        if (json.has("mirrors") && json.get("mirrors").isJsonArray()) {
+            for (var el : json.getAsJsonArray("mirrors")) {
+                if (el.isJsonPrimitive() && !el.getAsString().isBlank()) {
+                    mirrors.add(el.getAsString());
+                }
+            }
+        }
+        return new UpdateInfo(version, jar, sha1, force, notes, mirrors);
     }
 
     /** 语义化比较：远端 > 本地 才算有更新 */
@@ -109,16 +118,59 @@ public final class Updater {
         }
     }
 
-    /** 下载新 jar 到 %APPDATA%/ACL/update，校验 SHA-1 */
+    /** 下载新 jar 到 %APPDATA%/ACL/update，校验 SHA-1；失败自动换镜像重试 */
     public static Path download(UpdateInfo info, java.util.function.Consumer<Double> progress)
             throws Exception {
+        java.util.List<String> urls = new java.util.ArrayList<>();
+        urls.add(info.jarUrl());
+        if (info.mirrors() != null) {
+            urls.addAll(info.mirrors());
+        }
         Path dir = com.mclauncher.AppHome.home().resolve("update");
         Files.createDirectories(dir);
         Path target = dir.resolve("ACL-" + info.version() + ".jar");
-        HttpURLConnection conn = (HttpURLConnection) new URL(info.jarUrl()).openConnection();
-        conn.setConnectTimeout(15_000);
-        conn.setReadTimeout(60_000);
+        Exception last = null;
+        for (String url : urls) {
+            for (int attempt = 1; attempt <= 2; attempt++) {
+                try {
+                    downloadOnce(url, target, progress);
+                    if (!info.sha1().isBlank()) {
+                        String actual = sha1(target);
+                        if (!actual.equalsIgnoreCase(info.sha1())) {
+                            Files.deleteIfExists(target);
+                            throw new IllegalStateException("SHA-1 校验失败："
+                                    + url + "（可能被截断）");
+                        }
+                    }
+                    return target;
+                } catch (Exception ex) {
+                    last = ex;
+                    AuditLog.write("update", "download failed (" + attempt + "/2) "
+                            + url + ": " + ex.getMessage());
+                    Files.deleteIfExists(target);
+                    try {
+                        Thread.sleep(800L * attempt);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException("下载失败（已重试主地址与镜像）："
+                + (last == null ? "未知错误" : last.getMessage()), last);
+    }
+
+    private static void downloadOnce(String url, Path target,
+                                     java.util.function.Consumer<Double> progress)
+            throws Exception {
+        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        conn.setConnectTimeout(10_000);
+        conn.setReadTimeout(30_000);
         conn.setRequestProperty("User-Agent", AppInfo.SHORT + "/" + AppInfo.VERSION);
+        conn.setInstanceFollowRedirects(true);
+        int code = conn.getResponseCode();
+        if (code / 100 != 2) {
+            throw new IllegalStateException("HTTP " + code);
+        }
         long total = conn.getContentLengthLong();
         Path tmp = target.resolveSibling(target.getFileName() + ".part");
         try (InputStream in = conn.getInputStream();
@@ -143,14 +195,6 @@ public final class Updater {
         if (progress != null) {
             progress.accept(1.0);
         }
-        if (!info.sha1().isBlank()) {
-            String actual = sha1(target);
-            if (!actual.equalsIgnoreCase(info.sha1())) {
-                Files.deleteIfExists(target);
-                throw new IllegalStateException("SHA-1 校验失败（下载可能被截断）");
-            }
-        }
-        return target;
     }
 
     /** 标记待应用更新（下次启动时替换 jar） */

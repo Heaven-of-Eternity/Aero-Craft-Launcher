@@ -638,6 +638,8 @@ public final class HmclSettingsPage extends HBox {
                         v -> save(c -> c.setOpenLogWindow(v))),
                 switchRow("输出调试日志", null, config.isOutputDebugLog(),
                         v -> save(c -> c.setOutputDebugLog(v))),
+                switchRow("启动前自动备份", "距上次备份超过 12 小时才执行，最多保留 5 份",
+                        config.isAutoBackup(), v -> save(c -> c.setAutoBackup(v))),
                 switchRow("不检查游戏完整性", null, config.isSkipGameIntegrityCheck(),
                         v -> save(c -> c.setSkipGameIntegrityCheck(v))),
                 fieldRow("微软 client_id", "用于微软账号登录的应用 ID",

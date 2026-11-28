@@ -389,6 +389,11 @@ public class InstancePage extends VBox {
         MenuItem copyItem = menuItem("复制",
                 "M 7 4 H 16 V 13 M 4 7 H 13 V 16 H 4 Z");
         copyItem.setOnAction(e -> copyInstance(v.getId()));
+        MenuItem integrityItem = menuItem("校验与修复…",
+                "M 10 3 L 17 6 V 11 C 17 14.5 13.8 16.8 10 17.5 C 6.2 16.8 3 14.5 3 11 V 6 Z M 7 10.2 L 9.3 12.5 L 13.2 8");
+        integrityItem.setOnAction(e -> IntegrityDialog.show(
+                getScene() == null ? null : getScene().getWindow(),
+                Paths.get(config.getGameDir()).toAbsolutePath(), v.getId()));
         MenuItem backupItem = menuItem("备份与还原…",
                 "M 4 3 H 16 V 17 H 4 Z M 7 3 V 8 H 13 V 3 M 6 13 H 14");
         backupItem.setOnAction(e -> InstanceBackupDialog.show(
@@ -404,7 +409,7 @@ public class InstancePage extends VBox {
         deleteItem.setOnAction(e -> deleteInstance(v.getId()));
         ContextMenu menu = new ContextMenu(openItem, testItem, scriptItem, iconItem,
                 new javafx.scene.control.SeparatorMenuItem(), selectItem, renameItem, copyItem,
-                backupItem, exportItem,
+                backupItem, integrityItem, exportItem,
                 deleteItem);
         MenuFx.attach(menu);
         HoverIntent.attach(menu);
