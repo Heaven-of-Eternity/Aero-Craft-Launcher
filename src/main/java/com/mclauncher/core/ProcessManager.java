@@ -47,7 +47,16 @@ public class ProcessManager {
      */
     public void launchWithExitCode(List<String> command, Consumer<String> outputConsumer,
                                    Consumer<Integer> onExitCode) {
-        ProcessBuilder pb = new ProcessBuilder(command);
+        List<String> cmd = new java.util.ArrayList<>(command);
+        // JVM 原生崩溃（jvm.dll）默认不一定留下日志；显式指定 ErrorFile 方便定位
+        if (workDir != null && !cmd.isEmpty()) {
+            String errorFile = "-XX:ErrorFile="
+                    + workDir.resolve("hs_err_pid%p.log").toAbsolutePath();
+            if (!cmd.contains(errorFile)) {
+                cmd.add(1, errorFile);
+            }
+        }
+        ProcessBuilder pb = new ProcessBuilder(cmd);
         pb.redirectErrorStream(true);
         // 游戏工作目录固定到 .minecraft：否则会继承启动器的 bin 目录，
         // 把 logs/latest.log 写进安装包，导致后续构建无法覆盖文件
