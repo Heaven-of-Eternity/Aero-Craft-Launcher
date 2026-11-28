@@ -33,6 +33,13 @@ import java.util.List;
  */
 public final class Updater {
 
+    /** 最近一次 applyPending 写入的 jar（供重启时显式指定） */
+    private static volatile Path lastApplied;
+
+    public static Path getLastApplied() {
+        return lastApplied;
+    }
+
     /** 远端版本信息 */
     public record UpdateInfo(String version, String jarUrl, String sha1, boolean force, String notes) {
     }
@@ -185,6 +192,9 @@ public final class Updater {
                         // 运行中的旧 jar 在 Windows 上删不掉：交给退出后的后台命令清理
                         scheduleDeleteStaleJars(libDir, target);
                         Files.deleteIfExists(pending);
+                        lastApplied = target;
+                        Files.writeString(dir.resolve("next.txt"),
+                                target.getFileName().toString());
                         AuditLog.write("update", "pending applied -> " + target.getFileName());
                         return true;
                     }
@@ -302,51 +312,4 @@ public final class Updater {
         return sb.toString();
     }
 
-    /**
-     * 生成"等主进程退出后替换 jar 并重启"的脚本并执行。
-     * 目录分发包里真正的本体是 lib/ACL-*.jar，替换它再调用 bin 启动脚本即可。
-     */
-    public static void applyAndRestart(Path newJar, String version) throws Exception {
-        Path libDir = Path.of(Updater.class.getProtectionDomain()
-                .getCodeSource().getLocation().toURI()).getParent();
-        Path home = libDir.getParent();
-        Path updateDir = newJar.getParent();
-        boolean windows = System.getProperty("os.name").toLowerCase().contains("win");
-
-        if (windows) {
-            String bat = String.join("\r\n",
-                    "@echo off",
-                    "chcp 65001 >nul",
-                    "timeout /t 3 /nobreak >nul",
-                    "del /q \"" + libDir + "\\ACL-*.jar\" 2>nul",
-                    "copy /y \"" + newJar + "\" \"" + libDir + "\\ACL-" + version + ".jar\" >nul",
-                    "start \"\" \"" + home + "\\bin\\MinecraftLauncher.bat\"",
-                    "del \"%~f0\"");
-            Path script = updateDir.resolve("apply-update.bat");
-            Files.writeString(script, bat, StandardCharsets.UTF_8);
-            new ProcessBuilder("cmd.exe", "/c", "start", "", script.toString())
-                    .directory(updateDir.toFile()).start();
-        } else {
-            String sh = String.join("\n",
-                    "#!/bin/sh",
-                    "sleep 3",
-                    "rm -f \"" + libDir + "\"/ACL-*.jar",
-                    "cp \"" + newJar + "\" \"" + libDir + "/ACL-" + version + ".jar\"",
-                    "\"" + home + "/bin/MinecraftLauncher\" &",
-                    "rm -- \"$0\"");
-            Path script = updateDir.resolve("apply-update.sh");
-            Files.writeString(script, sh, StandardCharsets.UTF_8);
-            script.toFile().setExecutable(true);
-            new ProcessBuilder("/bin/sh", script.toString())
-                    .directory(updateDir.toFile()).start();
-        }
-        javafx.application.Platform.exit();
-    }
-
-    /** 供设置页展示：当前版本 */
-    public static List<String> summary() {
-        List<String> lines = new ArrayList<>();
-        lines.add("当前版本：" + AppInfo.VERSION);
-        return lines;
-    }
 }

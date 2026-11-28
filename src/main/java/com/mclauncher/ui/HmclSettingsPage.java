@@ -1705,6 +1705,9 @@ public final class HmclSettingsPage extends HBox {
                         var jar = com.mclauncher.update.Updater.download(info,
                                 p -> task.progressProperty().set(p));
                         com.mclauncher.update.Updater.markPending(jar, info);
+                        com.mclauncher.update.Updater.applyPending();
+                        com.mclauncher.Restart.preferJar(
+                                com.mclauncher.update.Updater.getLastApplied());
                         javafx.application.Platform.runLater(() -> {
                             version.setText("已下载 " + info.version() + "，重启生效");
                             ConfirmDialog.show(this, "更新已就绪",

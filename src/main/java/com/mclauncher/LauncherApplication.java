@@ -176,6 +176,11 @@ public class LauncherApplication extends Application {
     public static void main(String[] args) {
         // 便携模式：数据目录跟随启动器所在位置（HMCL 同款行为）
         com.mclauncher.AppHome.init();
+        // 更新落地后的自举切换：必须在加载界面/其它类之前
+        if (com.mclauncher.Bootstrap.switchToPendingJar()) {
+            System.exit(0);
+            return;
+        }
         try {
             String gd = new com.mclauncher.config.ConfigManager().load().getGameDir();
             com.mclauncher.AppHome.snapshotVersions(gd);
@@ -310,7 +315,21 @@ public class LauncherApplication extends Application {
                 });
                 javafx.application.Platform.runLater(() -> {
                     try {
-                        com.mclauncher.update.Updater.applyAndRestart(jar, info.version());
+                        com.mclauncher.update.Updater.markPending(jar, info);
+                        com.mclauncher.update.Updater.applyPending();
+                        com.mclauncher.Restart.preferJar(
+                                com.mclauncher.update.Updater.getLastApplied());
+                        hint.setText("更新就绪，正在重启…");
+                        Thread restart = new Thread(() -> {
+                            try {
+                                Thread.sleep(7000);
+                            } catch (InterruptedException ignored) {
+                            }
+                            javafx.application.Platform.runLater(
+                                    com.mclauncher.Restart::restart);
+                        }, "update-restart");
+                        restart.setDaemon(true);
+                        restart.start();
                     } catch (Exception ex) {
                         hint.setText("更新失败：" + ex.getMessage());
                     }
@@ -337,7 +356,23 @@ public class LauncherApplication extends Application {
                 java.nio.file.Path jar = com.mclauncher.update.Updater.download(info, x -> { });
                 javafx.application.Platform.runLater(() -> {
                     try {
-                        com.mclauncher.update.Updater.applyAndRestart(jar, info.version());
+                        com.mclauncher.update.Updater.markPending(jar, info);
+                        com.mclauncher.update.Updater.applyPending();
+                        com.mclauncher.Restart.preferJar(
+                                com.mclauncher.update.Updater.getLastApplied());
+                        com.mclauncher.ui.Toast.show(
+                                stage.getScene() == null ? null : stage.getScene().getRoot(),
+                                "更新已就绪，正在重启…");
+                        Thread restart = new Thread(() -> {
+                            try {
+                                Thread.sleep(7000);
+                            } catch (InterruptedException ignored) {
+                            }
+                            javafx.application.Platform.runLater(
+                                    com.mclauncher.Restart::restart);
+                        }, "update-restart");
+                        restart.setDaemon(true);
+                        restart.start();
                     } catch (Exception ex) {
                         new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR,
                                 "更新失败：" + ex.getMessage()).showAndWait();
