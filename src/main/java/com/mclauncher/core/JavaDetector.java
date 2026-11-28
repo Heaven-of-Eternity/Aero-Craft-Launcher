@@ -85,11 +85,70 @@ public final class JavaDetector {
             } catch (IOException ignored) {
             }
         }
+        addProgramFiles(result, seen);
+        addMinecraftRuntimes(result, seen);
         addFromPath(result, seen);
         addFromRegistry(result, seen);
         scanOtherDrives(result, seen);
         result.sort(Comparator.comparingInt(JavaInfo::majorVersion).reversed());
         return result;
+    }
+
+    /** Program Files / Program Files(x86)（环境变量指向哪个盘就用哪个） */
+    private static void addProgramFiles(List<JavaInfo> result, Set<String> seen) {
+        String[] envs = {"ProgramFiles", "ProgramFiles(x86)"};
+        String[] vendors = {"Java", "BellSoft", "AdoptOpenJDK", "Zulu", "Microsoft",
+                "Eclipse Foundation", "Semeru", "Eclipse Adoptium", "Amazon Corretto",
+                "JetBrains"};
+        for (String env : envs) {
+            String base = System.getenv(env);
+            if (base == null || base.isBlank()) {
+                continue;
+            }
+            for (String vendor : vendors) {
+                Path dir = Path.of(base, vendor);
+                if (!Files.isDirectory(dir)) {
+                    continue;
+                }
+                try (var stream = Files.list(dir)) {
+                    stream.filter(Files::isDirectory)
+                            .forEach(d -> addCandidate(result, seen, d));
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    /** 官方启动器自带的运行时（MS Store / Minecraft Launcher / 用户 .jdks） */
+    private static void addMinecraftRuntimes(List<JavaInfo> result, Set<String> seen) {
+        String localAppData = System.getenv("localappdata");
+        if (localAppData != null) {
+            addRuntimeTree(result, seen, Path.of(localAppData,
+                    "Packages", "Microsoft.4297127D64EC6_8wekyb3d8bbwe",
+                    "LocalCache", "Local", "runtime"));
+        }
+        String pf86 = System.getenv("ProgramFiles(x86)");
+        if (pf86 != null) {
+            addRuntimeTree(result, seen, Path.of(pf86, "Minecraft Launcher", "runtime"));
+        }
+        addRuntimeTree(result, seen,
+                Path.of(System.getProperty("user.home"), ".jdks"));
+    }
+
+    private static void addRuntimeTree(List<JavaInfo> result, Set<String> seen, Path root) {
+        if (!Files.isDirectory(root)) {
+            return;
+        }
+        try (var stream = Files.list(root)) {
+            stream.filter(Files::isDirectory).forEach(dir -> {
+                addCandidate(result, seen, dir);
+                try (var nested = Files.list(dir)) {
+                    nested.filter(Files::isDirectory).forEach(d -> addCandidate(result, seen, d));
+                } catch (Exception ignored) {
+                }
+            });
+        } catch (Exception ignored) {
+        }
     }
 
     /** 从 PATH 中的 java.exe 反推 JAVA_HOME */
