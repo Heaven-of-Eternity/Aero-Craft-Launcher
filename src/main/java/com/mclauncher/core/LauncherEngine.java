@@ -471,16 +471,24 @@ public class LauncherEngine {
 
     /** 找到主版本 >= needed 的 Java（取满足条件里最旧的一个，避免过新） */
     private static JavaDetector.JavaInfo resolveJavaAtLeast(int needed) {
-        JavaDetector.JavaInfo best = null;
+        java.util.List<JavaDetector.JavaInfo> candidates = new java.util.ArrayList<>();
         for (JavaDetector.JavaInfo info : JavaDetector.detectAll()) {
-            if (info.majorVersion() < needed) {
-                continue;
-            }
-            if (best == null || info.majorVersion() < best.majorVersion()) {
-                best = info;
+            if (info.majorVersion() >= needed) {
+                candidates.add(info);
             }
         }
-        return best;
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        // 同主版本优先非 Zulu：实测 Zulu 25.0.4 与 MC 26.3 会在 jvm.dll 原生崩溃
+        candidates.sort(java.util.Comparator
+                .comparingInt(JavaDetector.JavaInfo::majorVersion)
+                .thenComparingInt(info -> isZulu(info.path()) ? 1 : 0));
+        return candidates.get(0);
+    }
+
+    private static boolean isZulu(String path) {
+        return path != null && path.toLowerCase(java.util.Locale.ROOT).contains("zulu");
     }
 
     /** 找到一个 Java 21：先问探测器，再扫常见安装目录（Zulu/JDK/Zulu-21 等） */
