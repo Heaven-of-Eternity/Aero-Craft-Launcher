@@ -1660,11 +1660,63 @@ public final class HmclSettingsPage extends HBox {
         Button check = new Button("检查更新");
         check.getStyleClass().add("detail-action");
         check.setOnAction(e -> {
-            version.setText("已是最新版本（" + com.mclauncher.AppInfo.VERSION + "）");
+            String url = config.getUpdateUrl();
+            if (url == null || url.isBlank()) {
+                version.setText("未配置更新地址（updateUrl）");
+                return;
+            }
+            check.setDisable(true);
+            version.setText("正在检查…");
+            new Thread(() -> {
+                try {
+                    var info = com.mclauncher.update.Updater.check(url);
+                    javafx.application.Platform.runLater(() -> {
+                        check.setDisable(false);
+                        if (info == null) {
+                            version.setText("已是最新版本（"
+                                    + com.mclauncher.AppInfo.VERSION + "）");
+                            return;
+                        }
+                        version.setText("发现新版本 " + info.version());
+                        ConfirmDialog.show(this, "发现新版本 " + info.version(),
+                                (info.notes().isBlank() ? "是否下载并安装？" : info.notes()
+                                        + "\n\n是否下载并安装？"),
+                                "下载并安装", false, () -> downloadUpdate(info, version));
+                    });
+                } catch (Exception ex) {
+                    javafx.application.Platform.runLater(() -> {
+                        check.setDisable(false);
+                        version.setText("检查失败：" + ex.getMessage());
+                    });
+                }
+            }, "update-check").start();
         });
         HBox box = new HBox(10, version, check);
         box.setAlignment(Pos.CENTER_RIGHT);
         return row("启动器更新", "检查是否有新版本可用", box);
+    }
+
+    /** 下载更新 → 标记待应用 → 询问重启 */
+    private void downloadUpdate(com.mclauncher.update.Updater.UpdateInfo info, Label version) {
+        version.setText("正在下载 " + info.version() + "…");
+        com.mclauncher.download.DownloadCenter.start("启动器更新 " + info.version(),
+                "准备下载…", task -> {
+                    try {
+                        var jar = com.mclauncher.update.Updater.download(info,
+                                p -> task.progressProperty().set(p));
+                        com.mclauncher.update.Updater.markPending(jar, info);
+                        javafx.application.Platform.runLater(() -> {
+                            version.setText("已下载 " + info.version() + "，重启生效");
+                            ConfirmDialog.show(this, "更新已就绪",
+                                    "新版本 " + info.version()
+                                            + " 已下载完成，重启启动器后生效。",
+                                    "立即重启", false,
+                                    () -> com.mclauncher.Restart.restart());
+                        });
+                    } catch (Exception ex) {
+                        throw new RuntimeException(ex);
+                    }
+                });
     }
 
     /** 下载源 / 缓存 / 线程 / 代理 */
