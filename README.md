@@ -1,8 +1,6 @@
 # ACL
 
-一个自己写着用的 Minecraft 启动器，Java 21 + JavaFX，只在 Windows 上验证过。
-
-写它主要是想按自己的习惯组织界面：左边切换页面，实例、下载、联机各管各的，不去弹一堆向导。功能上参考了 HMCL 和 PCL 的用法，界面是另外做的。
+Minecraft Java 版启动器，用 Java 21 和 JavaFX 开发，目前只在 Windows 上测试过。
 
 目前能做的事：
 
