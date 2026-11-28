@@ -85,8 +85,97 @@ public final class JavaDetector {
             } catch (IOException ignored) {
             }
         }
+        addFromPath(result, seen);
+        addFromRegistry(result, seen);
+        scanOtherDrives(result, seen);
         result.sort(Comparator.comparingInt(JavaInfo::majorVersion).reversed());
         return result;
+    }
+
+    /** 从 PATH 中的 java.exe 反推 JAVA_HOME */
+    private static void addFromPath(List<JavaInfo> result, Set<String> seen) {
+        String path = System.getenv("PATH");
+        if (path == null || path.isBlank()) {
+            return;
+        }
+        for (String part : path.split(java.io.File.pathSeparator)) {
+            if (part.isBlank()) {
+                continue;
+            }
+            try {
+                Path exe = Path.of(part.trim()).resolve("java.exe");
+                if (Files.isRegularFile(exe)) {
+                    Path home = exe.getParent() != null ? exe.getParent().getParent() : null;
+                    if (home != null) {
+                        addCandidate(result, seen, home);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /** 从注册表读取 JavaSoft 安装路径（非 C 盘安装通常只在这里登记） */
+    private static void addFromRegistry(List<JavaInfo> result, Set<String> seen) {
+        String[][] queries = {
+                {"reg", "query", "HKLM\\SOFTWARE\\JavaSoft\\JDK", "/s", "/v", "JavaHome"},
+                {"reg", "query", "HKLM\\SOFTWARE\\JavaSoft\\Java Runtime Environment",
+                        "/s", "/v", "JavaHome"},
+                {"reg", "query", "HKLM\\SOFTWARE\\Eclipse Adoptium\\JDK", "/s", "/v", "Path"}
+        };
+        for (String[] cmd : queries) {
+            try {
+                Process process = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+                try (var reader = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(process.getInputStream()))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        int idx = line.toLowerCase(java.util.Locale.ROOT).indexOf("javaHome");
+                        if (idx < 0) {
+                            idx = line.toLowerCase(java.util.Locale.ROOT).indexOf("path");
+                        }
+                        if (idx < 0) {
+                            continue;
+                        }
+                        String value = line.substring(line.indexOf("REG_SZ") + 6).trim();
+                        if (!value.isBlank()) {
+                            addCandidate(result, seen, Path.of(value));
+                        }
+                    }
+                }
+                process.waitFor(3, TimeUnit.SECONDS);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /** 扫其它磁盘：D:\Java\jdk-21、D:\Zulu\zulu-21 这类安装 */
+    private static void scanOtherDrives(List<JavaInfo> result, Set<String> seen) {
+        Set<String> homeNames = Set.of("java", "jdk", "jre", "zulu", "jbr", "graalvm",
+                "temurin", "adoptium", "corretto", "liberica", "semeru");
+        for (java.io.File rootFile : java.io.File.listRoots()) {
+            Path root = rootFile.toPath();
+            try {
+                addCandidate(result, seen, root);
+                try (var stream = Files.list(root)) {
+                    stream.filter(Files::isDirectory).forEach(dir -> {
+                        String name = dir.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+                        boolean looksJava = homeNames.stream().anyMatch(name::contains);
+                        addCandidate(result, seen, dir);
+                        if (!looksJava) {
+                            return;
+                        }
+                        try (var nested = Files.list(dir)) {
+                            nested.filter(Files::isDirectory)
+                                    .limit(30)
+                                    .forEach(d -> addCandidate(result, seen, d));
+                        } catch (Exception ignored) {
+                        }
+                    });
+                }
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     /** 推荐 Java：优先 21，其次最高版本 */
