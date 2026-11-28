@@ -113,32 +113,69 @@ public final class LoaderInstaller {
      * 其次整合包元信息，最后从实例名里提取（如 "1.21.8-fabric" → 1.21.8）。
      */
     public static String resolveMinecraftVersion(Path gameDir, String instanceId) {
-        Path dir = gameDir.resolve("versions").resolve(instanceId);
-        Path json = dir.resolve(instanceId + ".json");
-        if (Files.isRegularFile(json)) {
+        // 沿 inheritsFrom 链往上找真正的 Minecraft 版本（跳过 fabric-loader-… 这类加载器 id）
+        String cur = instanceId;
+        for (int depth = 0; depth < 8; depth++) {
+            Path dir = gameDir.resolve("versions").resolve(cur);
+            Path json = dir.resolve(cur + ".json");
+            if (!Files.isRegularFile(json)) {
+                break;
+            }
             try {
                 var root = com.google.gson.JsonParser.parseString(
                         Files.readString(json)).getAsJsonObject();
                 if (root.has("inheritsFrom")) {
-                    return root.get("inheritsFrom").getAsString();
-                }
-                if (root.has("id")) {
-                    String id = root.get("id").getAsString();
-                    var m = java.util.regex.Pattern.compile("(\\d+\\.\\d+(\\.\\d+)?)")
-                            .matcher(id);
-                    if (m.find()) {
-                        return m.group(1);
+                    String parent = root.get("inheritsFrom").getAsString();
+                    if (isMinecraftVersion(parent)) {
+                        return parent;
                     }
+                    cur = parent;
+                    continue;
                 }
+                String id = root.has("id") ? root.get("id").getAsString() : cur;
+                if (isMinecraftVersion(id)) {
+                    return id;
+                }
+                break;
             } catch (Exception ignored) {
+                break;
             }
         }
-        var info = com.mclauncher.mod.ModpackImporter.readInfo(dir, instanceId);
+        var info = com.mclauncher.mod.ModpackImporter.readInfo(
+                gameDir.resolve("versions").resolve(instanceId), instanceId);
         if (info != null && info.minecraftVersion() != null && !info.minecraftVersion().isBlank()) {
             return info.minecraftVersion();
         }
-        var m = java.util.regex.Pattern.compile("(\\d+\\.\\d+(\\.\\d+)?)").matcher(instanceId);
-        return m.find() ? m.group(1) : "";
+        String guess = mcFromText(instanceId);
+        return guess;
+    }
+
+    /** 从任意文本里取形如 1.21.8 的版本号（按非数字/点分段，取最后一段） */
+    private static String mcFromText(String text) {
+        if (text == null) {
+            return "";
+        }
+        StringBuilder cur = new StringBuilder();
+        String best = "";
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if ((c >= '0' && c <= '9') || c == '.') {
+                cur.append(c);
+            } else {
+                if (cur.indexOf(".") > 0) {
+                    best = cur.toString();
+                }
+                cur.setLength(0);
+            }
+        }
+        if (cur.indexOf(".") > 0) {
+            best = cur.toString();
+        }
+        return best;
+    }
+
+    private static boolean isMinecraftVersion(String id) {
+        return !mcFromText(id).isEmpty() && mcFromText(id).equals(id);
     }
 
     /**

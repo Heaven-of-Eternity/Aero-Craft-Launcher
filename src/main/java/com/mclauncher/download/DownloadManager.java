@@ -620,7 +620,7 @@ public class DownloadManager {
                     }
                     int d = done.incrementAndGet();
                     listener.onProgress(label + " 下载进度 " + d + "/" + files.size()
-                            + (failed.size() > 0 ? "（失败 " + failed.size() + "）" : ""),
+                            + (failed.size() > 0 ? "（待重试 " + failed.size() + "）" : ""),
                             files.size() > 0 ? d * 100 / files.size() : 100);
                 }));
             }
@@ -638,25 +638,35 @@ public class DownloadManager {
             throw new IOException(label + " 已取消");
         }
 
-        // 单项重试一轮
-        if (!failed.isEmpty()) {
+        // 失败文件多轮重试（网络抖动时第一轮失败很常见）
+        for (int round = 1; round <= 3 && !failed.isEmpty(); round++) {
             List<DownloadFile> stillFailed = new ArrayList<>();
-            for (DownloadFile f : failed) {
+            int total = failed.size();
+            int idx = 0;
+            for (DownloadFile f : new ArrayList<>(failed)) {
                 if (cancelRequested) {
                     throw new IOException(label + " 已取消");
                 }
+                idx++;
+                listener.onProgress(label + " 重试第 " + round + "/3 轮 " + idx + "/" + total, 100);
                 try {
                     downloadFile(f.candidates(), f.target(), f.sha1(), f.size());
                 } catch (Exception ex) {
                     stillFailed.add(f);
                 }
+                try {
+                    Thread.sleep(120);
+                } catch (InterruptedException ignored) {
+                }
             }
-            if (!stillFailed.isEmpty()) {
-                listener.onProgress(label + " 完成：成功 "
-                        + (files.size() - stillFailed.size()) + " / 失败 "
-                        + stillFailed.size(), 100);
-                throw new IOException(label + " 仍有 " + stillFailed.size() + " 个文件下载失败");
-            }
+            failed.clear();
+            failed.addAll(stillFailed);
+        }
+        if (!failed.isEmpty()) {
+            listener.onProgress(label + " 完成：成功 "
+                    + (files.size() - failed.size()) + " / 失败 "
+                    + failed.size(), 100);
+            throw new IOException(label + " 仍有 " + failed.size() + " 个文件下载失败");
         }
         listener.onProgress(label + " 完成", 100);
     }

@@ -443,8 +443,8 @@ public class DownloadCenterPage extends VBox {
         detail.setManaged(false);
         detail.setOnMouseClicked(e -> {
             String text = task.errorDetail();
-            com.mclauncher.ui.ConfirmDialog.info(detail,
-                    "下载失败详情", text.isBlank() ? "无详细信息" : text);
+            String summary = task.subtitleProperty().get();
+            ErrorDetailsDialog.show(detail, "下载失败", summary, text);
         });
         Button action = new Button();
         action.getStyleClass().add("dl-task-cancel");

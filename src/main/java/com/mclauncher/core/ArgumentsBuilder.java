@@ -264,8 +264,17 @@ public class ArgumentsBuilder {
         // 快速进入世界（HMCL 同款）：1.20+ 用 --quickPlaySingleplayer <世界文件夹名>
         String quickPlay = config.getQuickPlayTarget();
         if (quickPlay != null && !quickPlay.isBlank()) {
-            args.add("--quickPlaySingleplayer");
-            args.add(quickPlay);
+            // 实例隔离：只有该实例的 saves/ 下确实存在这个世界时才快速进入，否则游戏会报
+            // "无法找到具有指定标识符的世界"
+            Path world = gameDir.resolve("versions").resolve(version.getId())
+                    .resolve("saves").resolve(quickPlay);
+            if (Files.isDirectory(world)) {
+                args.add("--quickPlaySingleplayer");
+                args.add(quickPlay);
+            } else {
+                com.mclauncher.AuditLog.write("launch",
+                        "skip quickPlay（实例里没有世界）: " + quickPlay);
+            }
         }
         // NeoForge：patched 客户端 jar 必须放进模块路径（-p），否则 FML 会认为缺 jar
         String vidLower2 = version.getId().toLowerCase(java.util.Locale.ROOT);
@@ -385,7 +394,12 @@ public class ArgumentsBuilder {
         }
         // 关键依赖统一取磁盘最高版本：安装器写进 json 的版本往往偏旧
         // （Forge 26.3 写 gson 2.10.1，而游戏需要 2.11+ 才有 Strictness 类）
-        upgradeCriticalLibraries(regular, libsRoot);
+        // 只在 Forge/NeoForge 上升级关键库；Fabric 必须用加载器指定的 ASM，
+        // 否则 Mixin 遇到大方法会抛 ASM LimitExceededException（Xaero 地图等）
+        boolean forgeLike = version.getId().toLowerCase(java.util.Locale.ROOT).contains("forge");
+        if (forgeLike) {
+            upgradeCriticalLibraries(regular, libsRoot);
+        }
         // 旧的 gson 专用逻辑保留作兜底（若无更高版本）
         if (version.getId().toLowerCase(java.util.Locale.ROOT).contains("forge")) {
             Path gsonDir = libsRoot.resolve("com/google/code/gson/gson");
@@ -478,7 +492,9 @@ public class ArgumentsBuilder {
                 continue;
             }
             String abs = newest.toAbsolutePath().toString();
-            boolean had = regular.removeIf(p2 -> p2.contains(rel.replace('/', java.io.File.separatorChar)));
+            // 必须按完整路径段匹配，否则 "asm" 会误删 "asm-tree/asm-commons"
+            String needle = "/" + rel + "/";
+            boolean had = regular.removeIf(p2 -> p2.replace(java.io.File.separatorChar, '/').contains(needle));
             if (had) {
                 regular.add(abs);
             }

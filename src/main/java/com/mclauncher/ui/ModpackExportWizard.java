@@ -141,7 +141,8 @@ public final class ModpackExportWizard {
 
         stage.initStyle(javafx.stage.StageStyle.TRANSPARENT);
         ThemeManager.applyTo(root);
-        Scene scene = new Scene(root, 620, 500);
+        double screenH = javafx.stage.Screen.getPrimary().getVisualBounds().getHeight();
+        Scene scene = new Scene(root, 620, Math.min(560, screenH * 0.82));
         scene.setFill(javafx.scene.paint.Color.TRANSPARENT);
         var css = ModpackExportWizard.class.getResource("/styles/theme.css");
         if (css != null) {
@@ -259,17 +260,19 @@ public final class ModpackExportWizard {
         HBox.setHgrow(gap, Priority.ALWAYS);
         HBox footer = new HBox(8, back, gap, next);
         footer.setAlignment(Pos.CENTER_LEFT);
-        javafx.scene.layout.VBox top = new javafx.scene.layout.VBox(12, title, grid, descTitle);
+        footer.setPadding(new Insets(12, 0, 0, 0));
+
+        desc.setPrefHeight(90);
+        javafx.scene.layout.VBox form = new javafx.scene.layout.VBox(12,
+                title, grid, descTitle, desc);
+        javafx.scene.control.ScrollPane scroll =
+                new javafx.scene.control.ScrollPane(form);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.getStyleClass().add("inst-scroll");
         javafx.scene.layout.BorderPane pane = new javafx.scene.layout.BorderPane();
-        pane.setTop(top);
-        desc.setMaxHeight(Double.MAX_VALUE);
-        desc.setMaxWidth(Double.MAX_VALUE);
-        javafx.scene.layout.VBox growBox = new javafx.scene.layout.VBox(desc);
-        javafx.scene.layout.VBox.setVgrow(desc, Priority.ALWAYS);
-        growBox.setFillWidth(true);
-        pane.setCenter(growBox);
+        pane.setCenter(scroll);
         pane.setBottom(footer);
-        javafx.scene.layout.BorderPane.setMargin(desc, new Insets(6, 0, 12, 0));
         return pane;
     }
 
@@ -715,14 +718,6 @@ public final class ModpackExportWizard {
                         + esc(description) + "\""
                         + (isBlank(extras.get("url")) ? "" : ",\"url\":\""
                                 + esc(extras.get("url")) + "\"")
-                        + (isBlank(extras.get("minMemory")) ? "" : ",\"minMemory\":"
-                                + parseIntOrZero(extras.get("minMemory")))
-                        + (isBlank(extras.get("javaVersions")) ? "" : ",\"javaVersions\":\""
-                                + esc(extras.get("javaVersions")) + "\"")
-                        + (isBlank(extras.get("launchArgs")) ? "" : ",\"launchArguments\":\""
-                                + esc(extras.get("launchArgs")) + "\"")
-                        + (isBlank(extras.get("jvmArgs")) ? "" : ",\"javaArguments\":\""
-                                + esc(extras.get("jvmArgs")) + "\"")
                         + ",\"files\":[],\"overrides\":\"overrides\""
                         + ",\"minecraft\":{\"version\":\"" + esc(meta.mcVersion())
                         + "\",\"modLoaders\":[" + loaders + "]}}";
@@ -737,19 +732,31 @@ public final class ModpackExportWizard {
                         + esc(meta.loaderVersion()) + "\""
                         + (isBlank(extras.get("url")) ? "" : ",\"url\":\""
                                 + esc(extras.get("url")) + "\"")
-                        + (isBlank(extras.get("minMemory")) ? "" : ",\"minMemory\":"
-                                + parseIntOrZero(extras.get("minMemory")))
-                        + (isBlank(extras.get("javaVersions")) ? "" : ",\"javaVersions\":\""
-                                + esc(extras.get("javaVersions")) + "\"")
-                        + (isBlank(extras.get("launchArgs")) ? "" : ",\"launchArguments\":\""
-                                + esc(extras.get("launchArgs")) + "\"")
-                        + (isBlank(extras.get("jvmArgs")) ? "" : ",\"javaArguments\":\""
-                                + esc(extras.get("jvmArgs")) + "\"")
                         + "}";
             }
         }
         zip.putNextEntry(new ZipEntry(fileName));
         zip.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        zip.closeEntry();
+        // 启动器无关的完整元信息：其它启动器不认识时可直接忽略
+        String aclMeta = "{\"format\":1,\"name\":\"" + esc(name) + "\",\"version\":\""
+                + esc(version) + "\",\"author\":\"" + esc(author) + "\",\"description\":\""
+                + esc(description) + "\",\"minecraft\":\"" + esc(meta.mcVersion())
+                + "\",\"loader\":\"" + esc(meta.loader()) + "\",\"loaderVersion\":\""
+                + esc(meta.loaderVersion()) + "\""
+                + (isBlank(extras.get("url")) ? "" : ",\"url\":\""
+                        + esc(extras.get("url")) + "\"")
+                + (isBlank(extras.get("minMemory")) ? "" : ",\"minMemory\":"
+                        + parseIntOrZero(extras.get("minMemory")))
+                + (isBlank(extras.get("javaVersions")) ? "" : ",\"javaVersions\":\""
+                        + esc(extras.get("javaVersions")) + "\"")
+                + (isBlank(extras.get("launchArgs")) ? "" : ",\"launchArguments\":\""
+                        + esc(extras.get("launchArgs")) + "\"")
+                + (isBlank(extras.get("jvmArgs")) ? "" : ",\"javaArguments\":\""
+                        + esc(extras.get("jvmArgs")) + "\"")
+                + ",\"createdAt\":\"" + java.time.LocalDateTime.now() + "\"}";
+        zip.putNextEntry(new ZipEntry("acl-pack.json"));
+        zip.write(aclMeta.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         zip.closeEntry();
         if ("curseforge".equals(type)) {
             // 再写一份 MCBBS 清单，老版本 HMCL 只认 mcbbs.packmeta
@@ -776,7 +783,21 @@ public final class ModpackExportWizard {
             zip.closeEntry();
         }
         if ("multimc".equals(type)) {
-            String cfg = "InstanceType=OneSix\nname=" + esc(name) + "\n";
+            StringBuilder cfgBuilder = new StringBuilder(
+                    "InstanceType=OneSix\nname=" + esc(name) + "\n");
+            if (!isBlank(extras.get("minMemory"))) {
+                int mem = parseIntOrZero(extras.get("minMemory"));
+                if (mem > 0) {
+                    cfgBuilder.append("OverrideMemory=true\n")
+                            .append("MinMemAlloc=").append(Math.min(1024, mem)).append('\n')
+                            .append("MaxMemAlloc=").append(mem).append('\n');
+                }
+            }
+            if (!isBlank(extras.get("jvmArgs"))) {
+                cfgBuilder.append("OverrideJavaArgs=true\n")
+                        .append("JvmArgs=").append(extras.get("jvmArgs")).append('\n');
+            }
+            String cfg = cfgBuilder.toString();
             zip.putNextEntry(new ZipEntry("instance.cfg"));
             zip.write(cfg.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             zip.closeEntry();

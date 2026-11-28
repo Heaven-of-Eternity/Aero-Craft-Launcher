@@ -464,7 +464,6 @@ public class DownloadPage extends VBox {
         versionList.getChildren().clear();
         cards.clear();
         progressLabel.setText("显示 " + shown.size() + " / " + allVersions.size() + " 个版本");
-        popListOnce();
         fillCards(shown, 0, generation);
     }
 
@@ -491,11 +490,19 @@ public class DownloadPage extends VBox {
         java.util.List<javafx.scene.Node> batch = new java.util.ArrayList<>();
         for (int i = from; i < to; i++) {
             HBox card = buildCard(shown.get(i));
+            if (!com.mclauncher.ui.CardAnimator.isReducedMotion()) {
+                card.setOpacity(0);
+                card.setTranslateY(9);
+            }
             cards.add(card);
             versionList.getChildren().add(card);
             batch.add(card);
         }
-        // 本批立刻入场：不等全部渲染完再播，否则用户会"先看到卡片、过一会才动"
+
+        // 全部卡片构建完后统一播放一次入场，避免每批各自从 0 开始错峰导致"整块闪出"
+        if (to >= shown.size()) {
+            CardAnimator.playStaggered(new java.util.ArrayList<>(cards));
+        }
         if (to < shown.size()) {
             // 用 1ms 定时器而不是 runLater：给输入/滚动留出真正的一帧
             javafx.animation.PauseTransition next = new javafx.animation.PauseTransition(

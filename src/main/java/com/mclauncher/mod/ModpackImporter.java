@@ -65,6 +65,16 @@ public final class ModpackImporter {
         if (baseName.isEmpty()) {
             baseName = "modpack";
         }
+        String packSha1 = sha1Of(zipFile);
+        // 同一个整合包重复导入时复用现有实例，不再新建
+        Path existing = findByPackSha1(gameDir, packSha1);
+        if (existing != null) {
+            String id = existing.getFileName().toString();
+            var meta = readInfo(existing);
+            return new Result(id, existing, meta.getOrDefault("name", id),
+                    meta.getOrDefault("minecraft", ""), meta.getOrDefault("loader", ""), 0,
+                    "该整合包已导入过，复用现有实例");
+        }
         // 实例目录：versions/<名字>，重名时加后缀
         Path versions = gameDir.resolve("versions");
         Files.createDirectories(versions);
@@ -74,9 +84,16 @@ public final class ModpackImporter {
             instanceId = baseName + "-" + n++;
         }
         Path instanceDir = versions.resolve(instanceId);
+        // 先验证压缩包，避免失败后留下空实例目录
+        try (ZipFile probe = openZip(zipFile)) {
+            rejectServerPack(probe);
+        } catch (IOException ex) {
+            throw ex;
+        }
         Files.createDirectories(instanceDir);
 
-        try (ZipFile zip = new ZipFile(zipFile.toFile())) {
+        Result result;
+        try (ZipFile zip = openZip(zipFile)) {
             extractIcon(zip, instanceDir);
             progress.step("正在读取整合包…", 0.05);
             ZipEntry mrpack = zip.getEntry("modrinth.index.json");
@@ -85,21 +102,67 @@ public final class ModpackImporter {
             ZipEntry serverJson = zip.getEntry("server.json");
             ZipEntry mmc = zip.getEntry("mmc-pack.json");
             if (mrpack != null) {
-                return importModrinth(zip, mrpack, instanceDir, instanceId, progress);
+                result = importModrinth(zip, mrpack, instanceDir, instanceId, progress);
+                appendHash(instanceDir, packSha1);
+                return result;
             }
             if (cfManifest != null) {
-                return importCurseForge(zip, cfManifest, instanceDir, instanceId, progress);
+                result = importCurseForge(zip, cfManifest, instanceDir, instanceId, progress);
+                appendHash(instanceDir, packSha1);
+                return result;
             }
             if (mcbbs != null) {
-                return importMcbbs(zip, mcbbs, instanceDir, instanceId, progress);
+                result = importMcbbs(zip, mcbbs, instanceDir, instanceId, progress);
+                appendHash(instanceDir, packSha1);
+                return result;
             }
             if (serverJson != null) {
-                return importMcbbs(zip, serverJson, instanceDir, instanceId, progress);
+                result = importMcbbs(zip, serverJson, instanceDir, instanceId, progress);
+                appendHash(instanceDir, packSha1);
+                return result;
             }
             if (mmc != null) {
-                return importMultiMc(zip, mmc, instanceDir, instanceId, progress);
+                result = importMultiMc(zip, mmc, instanceDir, instanceId, progress);
+                appendHash(instanceDir, packSha1);
+                return result;
             }
-            return importPlain(zip, instanceDir, instanceId, progress);
+            result = importPlain(zip, instanceDir, instanceId, progress);
+            appendHash(instanceDir, packSha1);
+            return result;
+        } catch (IOException ex) {
+            try (var stream = Files.list(instanceDir)) {
+                if (stream.findAny().isEmpty()) {
+                    Files.deleteIfExists(instanceDir);
+                }
+            } catch (Exception ignored) {
+            }
+            throw ex;
+        }
+    }
+
+    /** 服务端包（有 eula/server.properties/服务端 jar）不能当客户端实例导入 */
+    private static void rejectServerPack(ZipFile zip) throws IOException {
+        boolean eula = zip.getEntry("eula.txt") != null;
+        boolean props = zip.getEntry("server.properties") != null;
+        boolean serverJar = zip.getEntry("fabric-server-launch.jar") != null
+                || zip.getEntry("server.jar") != null;
+        if (eula && props || serverJar) {
+            throw new IOException("这是服务端整合包，不能作为客户端实例导入");
+        }
+    }
+
+    /** 打开 zip：优先 UTF-8，失败后用 GBK / Latin-1 兼容旧压缩工具 */
+    public static ZipFile openZip(Path zipFile) throws IOException {
+        try {
+            return new ZipFile(zipFile.toFile());
+        } catch (java.util.zip.ZipException first) {
+            for (String charset : new String[]{"GBK", "ISO-8859-1"}) {
+                try {
+                    return new ZipFile(zipFile.toFile(), java.nio.charset.Charset.forName(charset));
+                } catch (Exception ignored) {
+                }
+            }
+            throw first;
         }
     }
 
@@ -358,6 +421,30 @@ public final class ModpackImporter {
                 loader.isBlank() ? "已导入，但清单未声明加载器，请在下载页安装" : loaderNote);
     }
 
+    /** 若所有条目都在同一个顶层目录下，返回该目录前缀（带 /），否则空串 */
+    private static String singleRootPrefix(ZipFile zip) {
+        String root = null;
+        var entries = zip.entries();
+        while (entries.hasMoreElements()) {
+            ZipEntry e = entries.nextElement();
+            String name = e.getName();
+            if (name.isEmpty()) {
+                continue;
+            }
+            int slash = name.indexOf('/');
+            if (slash <= 0) {
+                return "";
+            }
+            String top = name.substring(0, slash);
+            if (root == null) {
+                root = top;
+            } else if (!root.equals(top)) {
+                return "";
+            }
+        }
+        return root == null ? "" : root + "/";
+    }
+
     /* ---------------- MultiMC（mmc-pack.json + .minecraft/） ---------------- */
     private static Result importMultiMc(ZipFile zip, ZipEntry manifest, Path instanceDir,
                                         String instanceId, Progress progress) throws IOException {
@@ -454,7 +541,8 @@ public final class ModpackImporter {
     private static Result importPlain(ZipFile zip, Path instanceDir, String instanceId,
                                       Progress progress) throws IOException {
         progress.step("正在解压整合包…", 0.2);
-        int copied = extractDir(zip, "", instanceDir);
+        String prefix = singleRootPrefix(zip);
+        int copied = extractDir(zip, prefix, instanceDir);
         writeInfo(instanceDir, instanceId, "", "");
         progress.step("完成", 1.0);
         return new Result(instanceId, instanceDir, instanceId, "", "", copied,
@@ -512,12 +600,88 @@ public final class ModpackImporter {
                     loaderVersion == null || loaderVersion.isBlank() ? null : loaderVersion,
                     (msg, pct) -> progress.step("安装加载器：" + msg, 0.86 + 0.1 * Math.max(0, pct)));
             com.mclauncher.version.LoaderInstaller.bindToInstance(gameDir, instanceId, result);
+            // 实例 json 指向加载器版本，避免加载器目录在实例列表里单独露出来
+            Path instDir = gameDir.resolve("versions").resolve(instanceId);
+            Path instJson = instDir.resolve(instanceId + ".json");
+            var root = new com.google.gson.JsonObject();
+            root.addProperty("id", instanceId);
+            root.addProperty("inheritsFrom", result.versionId());
+            Files.writeString(instJson, root.toString());
             progress.step("加载器已安装并绑定", 1.0);
             return "加载器 " + loader + " " + loaderVersion + " 已自动安装并绑定到实例";
         } catch (Exception e) {
             progress.step("加载器安装失败：" + e.getMessage(), 1.0);
             return "加载器安装失败：" + e.getMessage() + "，可在下载页手动安装";
         }
+    }
+
+    static String sha1Of(Path file) {
+        try (var in = Files.newInputStream(file)) {
+            var md = java.security.MessageDigest.getInstance("SHA-1");
+            byte[] buf = new byte[1 << 16];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                md.update(buf, 0, n);
+            }
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest()) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    static java.util.Map<String, String> readInfo(Path instanceDir) {
+        java.util.Map<String, String> map = new java.util.LinkedHashMap<>();
+        Path f = instanceDir.resolve("acl-modpack.txt");
+        if (!Files.isRegularFile(f)) {
+            return map;
+        }
+        try {
+            for (String line : Files.readAllLines(f)) {
+                int eq = line.indexOf('=');
+                if (eq > 0) {
+                    map.put(line.substring(0, eq), line.substring(eq + 1));
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return map;
+    }
+
+    static void appendHash(Path instanceDir, String sha1) {
+        if (sha1 == null || sha1.isBlank()) {
+            return;
+        }
+        try {
+            Path f = instanceDir.resolve("acl-modpack.txt");
+            String text = Files.isRegularFile(f) ? Files.readString(f) : "";
+            if (!text.contains("packsha1=")) {
+                Files.writeString(f, text + "packsha1=" + sha1 + "\n");
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    static Path findByPackSha1(Path gameDir, String sha1) {
+        if (sha1 == null || sha1.isBlank()) {
+            return null;
+        }
+        Path versions = gameDir.resolve("versions");
+        if (!Files.isDirectory(versions)) {
+            return null;
+        }
+        try (var stream = Files.list(versions)) {
+            for (Path dir : stream.filter(Files::isDirectory).toList()) {
+                if (sha1.equals(readInfo(dir).get("packsha1"))) {
+                    return dir;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     /** 实例目录 → 游戏根目录（实例位于 <gameDir>/versions/<id>） */
@@ -563,6 +727,14 @@ public final class ModpackImporter {
         sb.append("name=").append(name).append('\n');
         sb.append("minecraft=").append(mc == null ? "" : mc).append('\n');
         sb.append("loader=").append(loader == null ? "" : loader).append('\n');
+        String id = instanceDir.getFileName().toString();
+        Path json = instanceDir.resolve(id + ".json");
+        if (!Files.isRegularFile(json) && mc != null && !mc.isBlank()) {
+            var root = new com.google.gson.JsonObject();
+            root.addProperty("id", id);
+            root.addProperty("inheritsFrom", mc);
+            Files.writeString(json, root.toString());
+        }
         Files.writeString(instanceDir.resolve("acl-modpack.txt"), sb.toString(),
                 StandardCharsets.UTF_8);
     }

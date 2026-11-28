@@ -44,9 +44,18 @@ public final class ImportWizard {
         TextField name = new TextField(base);
         name.getStyleClass().add("mt-input");
 
+        Button confirm = new Button("开始导入");
+        confirm.getStyleClass().add("btn-primary");
+
         Thread detect = new Thread(() -> {
             String info = detect(zip);
-            javafx.application.Platform.runLater(() -> detected.setText(info));
+            javafx.application.Platform.runLater(() -> {
+                detected.setText(info);
+                if (info.startsWith("服务端")) {
+                    confirm.setDisable(true);
+                    confirm.setText("无法导入");
+                }
+            });
         }, "import-detect");
         detect.setDaemon(true);
         detect.start();
@@ -68,8 +77,6 @@ public final class ImportWizard {
         VBox form = new VBox(8, file, detected, nameLabel, name);
         form.getStyleClass().add("integrity-panel");
 
-        Button confirm = new Button("开始导入");
-        confirm.getStyleClass().add("btn-primary");
         Region actionGap = new Region();
         HBox.setHgrow(actionGap, Priority.ALWAYS);
         HBox actions = new HBox(8, actionGap, confirm);
@@ -105,7 +112,11 @@ public final class ImportWizard {
     }
 
     private static String detect(Path zip) {
-        try (ZipFile zf = new ZipFile(zip.toFile())) {
+        try (ZipFile zf = com.mclauncher.mod.ModpackImporter.openZip(zip)) {
+            if (zf.getEntry("eula.txt") != null && zf.getEntry("server.properties") != null
+                    || zf.getEntry("fabric-server-launch.jar") != null) {
+                return "服务端整合包 · 不能作为客户端实例导入";
+            }
             ZipEntry mcbbs = zf.getEntry("mcbbs.packmeta");
             if (mcbbs != null) {
                 var o = com.google.gson.JsonParser.parseString(read(zf, mcbbs)).getAsJsonObject();
@@ -144,7 +155,7 @@ public final class ImportWizard {
             }
             return "未识别清单，将按普通压缩包解压";
         } catch (Exception e) {
-            return "识别失败：" + e.getMessage();
+            return "无法读取压缩包（可能已损坏或未下载完整）：" + e.getMessage();
         }
     }
 

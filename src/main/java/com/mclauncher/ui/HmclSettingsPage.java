@@ -843,13 +843,15 @@ public final class HmclSettingsPage extends HBox {
         hero.setAlignment(Pos.CENTER_LEFT);
 
         // 头像、名称、说明、主页链接
-        String[][] people = {
+        String[][] developers = {
                 {"松间纱雾", "制作人 · 整体设计、界面实现、功能开发",
                         "https://github.com/baiqingxia123",
-                        "file:///G:/deepseek/xm/avatars/shasong.png", null},
+                        null, null},
                 {"Qi_iling", "提供思路与技术支持",
                         "https://github.com/QiLing-Yu",
-                        "file:///G:/deepseek/xm/avatars/qi_iling.png", null},
+                        null, null},
+        };
+        String[][] thanks = {
                 {"Zkitefly", "EasyTier 公共节点与文档维护",
                         "https://github.com/zkitefly", "zkitefly"},
                 {"burningtnt", "陶瓦联机（Terracotta）作者",
@@ -857,14 +859,18 @@ public final class HmclSettingsPage extends HBox {
                 {"bangbang93", "提供 BMCLAPI 下载源，欢迎赞助 BMCLAPI",
                         "https://github.com/bangbang93", "bangbang93"},
                 {"MC 百科", "提供模组中文名称与简介数据", "https://www.mcmod.cn",
-                        "file:///G:/deepseek/xm/avatars/mcmod.png", null},
-                {"HMCL 开发组", "产品形态与交互参考", "https://github.com/HMCL-dev/HMCL", "HMCL-dev"},
-                {"PCL2", "启动器交互范式参考", "https://github.com/Hex-Dragon/PCL2", "Hex-Dragon"}
+                        null, null}
         };
-        VBox credits = new VBox(14);
-        for (String[] person : people) {
+        VBox devBox = new VBox(14);
+        for (String[] person : developers) {
             String glyph = person.length > 4 ? person[4] : null;
-            credits.getChildren().add(creditRow(person[0], person[1], person[2], person[3],
+            devBox.getChildren().add(creditRow(person[0], person[1], person[2], person[3],
+                    true, glyph));
+        }
+        VBox thanksBox = new VBox(14);
+        for (String[] person : thanks) {
+            String glyph = person.length > 4 ? person[4] : null;
+            thanksBox.getChildren().add(creditRow(person[0], person[1], person[2], person[3],
                     true, glyph));
         }
 
@@ -899,7 +905,8 @@ public final class HmclSettingsPage extends HBox {
         }
 
         VBox body = new VBox(0, hero,
-                sectionLabel("贡献者名单"), credits,
+                sectionLabel("开发"), devBox,
+                sectionLabel("特别感谢"), thanksBox,
                 sectionLabel("开源项目"), projectsBox);
         VBox aboutCard = card("关于", body);
         // 关于页去掉标题下方的分隔线，品牌区直接与标题留白衔接
@@ -933,16 +940,6 @@ public final class HmclSettingsPage extends HBox {
         if (avatarUser != null) {
             loadAvatar(avatar, letter, avatarUser.startsWith("http") || avatarUser.startsWith("file:")
                     ? avatarUser : githubAvatar(avatarUser));
-        } else {
-            // 无 GitHub 头像时用通用连线图标，避免只剩一个字母
-            javafx.scene.shape.SVGPath glyph = new javafx.scene.shape.SVGPath();
-            glyph.setContent(glyphPath != null ? glyphPath
-                    : "M 5 9 A 2.2 2.2 0 1 0 5 4.6 A 2.2 2.2 0 1 0 5 9 Z "
-                    + "M 13 13.4 A 2.2 2.2 0 1 0 13 9 A 2.2 2.2 0 1 0 13 13.4 Z "
-                    + "M 6.9 6.8 L 11.2 10.2");
-            glyph.getStyleClass().add("about-avatar-glyph");
-            letter.setVisible(false);
-            avatar.getChildren().add(glyph);
         }
 
         Label nameLabel = new Label(name);
@@ -1108,6 +1105,8 @@ public final class HmclSettingsPage extends HBox {
     private boolean detectingJavas;
     private Button javaValueButton;
     private javafx.scene.shape.SVGPath javaChevron;
+    private Button javaDownloadBtn;
+    private Button javaManagerBtn;
 
     /** 游戏 Java：按钮下方就地展开 HMCL 式列表（不弹菜单） */
     private final VBox javaListBox = new VBox(0);
@@ -1129,11 +1128,35 @@ public final class HmclSettingsPage extends HBox {
         javaListBox.setManaged(false);
         buildJavaListItems();
 
+        Button javaManager = new Button("管理 Java…");
+        javaManagerBtn = javaManager;
+        javaManager.getStyleClass().add("history-clear");
+        javaManager.setOnAction(e -> JavaManagerDialog.show(
+                getScene() == null ? null : getScene().getWindow(), config, configManager));
+        Button javaDownload = new Button("下载 Java…");
+        javaDownloadBtn = javaDownload;
+        javaDownload.getStyleClass().add("history-clear");
+        javaDownload.setOnAction(e -> JavaSetup.prompt(
+                getScene() == null ? null : getScene().getWindow(), config, configManager,
+                path -> {
+                    loadJavasAsync();
+                    javaValueButton.setText(javaLabel());
+                }));
         HBox head = (HBox) row("游戏 Java", "选择游戏使用的 Java 运行时", javaValueButton);
         VBox.setMargin(javaListBox, new Insets(6, 0, 0, 0));
+
         VBox wrapper = new VBox(0, head, javaListBox);
         loadJavasAsync();
         return wrapper;
+    }
+
+    private Node javaActionsRow(Button download, Button manager) {
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        HBox row = new HBox(10, download, manager, gap);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("hmcl-java-actions");
+        return row;
     }
 
     private void toggleJavaList() {
@@ -1149,6 +1172,21 @@ public final class HmclSettingsPage extends HBox {
     /** 构建/刷新就地展开的 Java 列表 */
     private void buildJavaListItems() {
         javaListBox.getChildren().clear();
+        // 操作行在列表重建后仍保留
+        if (javaDownloadBtn == null) {
+            javaDownloadBtn = new Button("下载 Java…");
+            javaDownloadBtn.getStyleClass().add("history-clear");
+            javaDownloadBtn.setOnAction(e -> JavaSetup.prompt(
+                    getScene() == null ? null : getScene().getWindow(), config, configManager,
+                    path2 -> {
+                        loadJavasAsync();
+                        javaValueButton.setText(javaLabel());
+                    }));
+            javaManagerBtn = new Button("管理 Java…");
+            javaManagerBtn.getStyleClass().add("history-clear");
+            javaManagerBtn.setOnAction(e -> JavaManagerDialog.show(
+                    getScene() == null ? null : getScene().getWindow(), config, configManager));
+        }
         String current = config.getGameJavaPath();
         javaListBox.getChildren().add(javaOption("自动选择合适的 Java", "",
                 current == null || current.isBlank(), () -> applyJava(""), false));
@@ -1165,7 +1203,10 @@ public final class HmclSettingsPage extends HBox {
                         info.path().equalsIgnoreCase(current), () -> applyJava(info.path()), false));
             }
         }
-        javaListBox.getChildren().add(javaOption("自定义", "", false, this::pickJava, false));
+        javaListBox.getChildren().add(javaOption("自定义", "", false, this::pickJava, false));        javaDownloadBtn.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        javaManagerBtn.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        javaListBox.getChildren().add(javaActionsRow(javaDownloadBtn, javaManagerBtn));
+
     }
 
     /** 列表行：圆点 + 名称 + 右侧路径；自定义行右侧显示选择按钮 */
@@ -1698,22 +1739,83 @@ public final class HmclSettingsPage extends HBox {
         HBox box = new HBox(10, version, check);
         box.setAlignment(Pos.CENTER_RIGHT);
 
-        javafx.scene.control.TextField mirror = new javafx.scene.control.TextField(
-                config.getUpdateMirror() == null ? "" : config.getUpdateMirror());
-        mirror.setPromptText("可选，例如 https://mirror.example.com/acl/");
-        mirror.getStyleClass().add("dialog-field");
-        mirror.setPrefWidth(260);
-        mirror.focusedProperty().addListener((o, a, focused) -> {
+        String[][] mirrorPresets = {
+                {"不使用镜像", ""},
+                {"ghproxy.net", "https://ghproxy.net/{url}"},
+                {"gh-proxy.com", "https://gh-proxy.com/{url}"},
+                {"mirror.ghproxy.com", "https://mirror.ghproxy.com/{url}"}};
+        String current = config.getUpdateMirror() == null ? "" : config.getUpdateMirror().trim();
+        String currentLabel = "自定义…";
+        for (String[] p : mirrorPresets) {
+            if (p[1].equals(current)) {
+                currentLabel = p[0];
+                break;
+            }
+        }
+        javafx.scene.control.ComboBox<String> mirrorChoice = new javafx.scene.control.ComboBox<>();
+        for (String[] p : mirrorPresets) {
+            mirrorChoice.getItems().add(p[0]);
+        }
+        mirrorChoice.getItems().add("自定义…");
+        mirrorChoice.setValue(current.isEmpty() ? "不使用镜像" : currentLabel);
+        mirrorChoice.setPrefWidth(170);
+        mirrorChoice.getStyleClass().add("hmcl-choice-combo");
+
+        javafx.scene.control.TextField mirrorCustom = new javafx.scene.control.TextField(current);
+        mirrorCustom.setPromptText("https://镜像域名/{url}");
+        mirrorCustom.getStyleClass().add("dialog-field");
+        mirrorCustom.setMaxWidth(Double.MAX_VALUE);
+        javafx.scene.layout.HBox customRow = new javafx.scene.layout.HBox(mirrorCustom);
+        javafx.scene.layout.HBox.setHgrow(mirrorCustom, Priority.ALWAYS);
+        customRow.setPadding(new Insets(4, 0, 0, 0));
+        boolean custom = "自定义…".equals(currentLabel);
+        customRow.setVisible(custom);
+        customRow.setManaged(custom);
+
+        mirrorChoice.valueProperty().addListener((o, a, sel) -> {
+            if (sel == null) {
+                return;
+            }
+            if ("自定义…".equals(sel)) {
+                customRow.setVisible(true);
+                customRow.setManaged(true);
+                mirrorCustom.requestFocus();
+                return;
+            }
+            String value = "";
+            for (String[] p : mirrorPresets) {
+                if (p[0].equals(sel)) {
+                    value = p[1];
+                    break;
+                }
+            }
+            final String chosen = value;
+            save(c -> c.setUpdateMirror(chosen));
+            com.mclauncher.update.Updater.setMirrorBase(chosen);
+            customRow.setVisible(false);
+            customRow.setManaged(false);
+        });
+        Runnable commitCustom = () -> {
+            if (!"自定义…".equals(mirrorChoice.getValue())) {
+                return;
+            }
+            String v = mirrorCustom.getText() == null ? "" : mirrorCustom.getText().trim();
+            save(c -> c.setUpdateMirror(v));
+            com.mclauncher.update.Updater.setMirrorBase(v);
+        };
+        mirrorCustom.setOnAction(e -> commitCustom.run());
+        mirrorCustom.focusedProperty().addListener((o, a, focused) -> {
             if (!focused) {
-                String v = mirror.getText() == null ? "" : mirror.getText().trim();
-                save(c -> c.setUpdateMirror(v));
-                com.mclauncher.update.Updater.setMirrorBase(v);
+                commitCustom.run();
             }
         });
-        HBox mirrorBox = new HBox(10, mirror);
+
+        HBox mirrorBox = new HBox(10, mirrorChoice);
         mirrorBox.setAlignment(Pos.CENTER_RIGHT);
-        return new VBox(0, row("启动器更新", "检查是否有新版本可用", box),
-                row("更新镜像", "GitHub 下载失败时的回退前缀（可选）", mirrorBox));
+        VBox mirrorRow = new VBox(0,
+                row("更新镜像", "GitHub 下载失败时自动切换（可选）", mirrorBox),
+                customRow);
+        return new VBox(0, row("启动器更新", "检查是否有新版本可用", box), mirrorRow);
     }
 
     /** 下载更新 → 标记待应用 → 询问重启 */

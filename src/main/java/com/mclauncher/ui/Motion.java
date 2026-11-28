@@ -135,6 +135,32 @@ public final class Motion {
     }
 
     /** 入场：12px 上移 + 淡入 + 模糊收敛。 */
+    /** 页面入场：内容立即可见，只做极短的位置回落，避免"白屏半秒" */
+    public static void pageEnter(Node node) {
+        if (node == null) {
+            return;
+        }
+        if (reduced()) {
+            node.setOpacity(1);
+            node.setTranslateY(0);
+            return;
+        }
+        node.setEffect(null);
+        node.setOpacity(1);
+        node.setTranslateY(6);
+        stop(node, "motion-page");
+        javafx.beans.property.DoubleProperty progress =
+                new javafx.beans.property.SimpleDoubleProperty(0);
+        progress.addListener((o, a, b) -> {
+            node.setTranslateY(6 * (1 - b.doubleValue()));
+        });
+        Timeline timeline = new Timeline(new KeyFrame(
+                javafx.util.Duration.millis(140),
+                new KeyValue(progress, 1, EASE_OUT)));
+        node.getProperties().put("motion-page", timeline);
+        timeline.play();
+    }
+
     public static void fadeInUp(Node node) {
         if (node == null) {
             return;

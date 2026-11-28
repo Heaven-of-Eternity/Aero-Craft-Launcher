@@ -613,7 +613,7 @@ public class LoaderVersionPage extends VBox {
         try {
             accent = javafx.scene.paint.Color.web(config.getAccentHex());
         } catch (Exception ex) {
-            accent = javafx.scene.paint.Color.web("#E8A548");
+            accent = javafx.scene.paint.Color.web(ThemeManager.accentHex());
         }
         final int r = (int) Math.round(accent.getRed() * 255);
         final int g = (int) Math.round(accent.getGreen() * 255);

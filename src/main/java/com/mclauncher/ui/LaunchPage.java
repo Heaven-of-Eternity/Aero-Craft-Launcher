@@ -330,7 +330,7 @@ public class LaunchPage extends VBox {
         }
         javafx.scene.shape.SVGPath flag = new javafx.scene.shape.SVGPath();
         flag.setContent("M 4 2 L 4 18 M 4 3 L 14 3 L 14 10 L 4 10 Z");
-        flag.setStyle("-fx-fill: #FFFFFF; -fx-stroke: #B9BEC4; -fx-stroke-width: 1.4;");
+        flag.getStyleClass().add("flag-icon");
         Label tip = new Label("投降");
         tip.setStyle("-fx-font-size: 11px; -fx-text-fill: #9A948A;");
         VBox box = new VBox(2, flag, tip);
@@ -547,9 +547,8 @@ public class LaunchPage extends VBox {
         title.getStyleClass().add("rail-title");
 
         // 呼吸灯：琥珀圆点 + 外环，2s 一呼一吸（减少动效时不闪）
-        Circle halo = new Circle(11, javafx.scene.paint.Color.web("#E8A548"));
-        halo.setOpacity(0.18);
-        heartDot.setStyle("-fx-fill: #E8A548;");
+        Circle halo = new Circle(11, javafx.scene.paint.Color.rgb(0, 0, 0, 0.06));
+        heartDot.getStyleClass().add("accent-fill");
         StackPane dial = new StackPane(halo, heartDot);
         dial.setMinSize(24, 24);
         dial.setPrefSize(24, 24);
@@ -1023,7 +1022,7 @@ public class LaunchPage extends VBox {
         }
         stage.setTitle("游戏日志");
         javafx.scene.layout.StackPane root = new javafx.scene.layout.StackPane(log);
-        root.setStyle("-fx-background-color: #FBF8F2;");
+        root.getStyleClass().add("surface-soft");
         root.setPadding(new javafx.geometry.Insets(12));
         javafx.scene.Scene scene = new javafx.scene.Scene(root, 860, 520);
         scene.getStylesheets().add(

@@ -259,7 +259,7 @@
 }
 
 .version-card:selected {
-    -fx-background-color: #E8F0F8;          /* 极淡灰蓝 */
+    -fx-background-color: -mc-primary-tint;          /* 极淡灰蓝 */
     -fx-border-color: #A8CBEB;
     -fx-border-width: 1;
 }
@@ -690,8 +690,8 @@
 }
 
 .list-view .list-cell:selected {
-    -fx-background-color: #E8F0F8;
-    -fx-text-fill: #335C81;
+    -fx-background-color: -mc-primary-tint;
+    -fx-text-fill: -mc-primary-deep;
 }
 
 /* ---------------- 滚动容器：全局 viewport 透明，确保灰底真实可见 ---------------- */
@@ -927,7 +927,7 @@
 }
 
 .instance-card.selected {
-    -fx-background-color: #E8F0F8;          /* 极淡灰蓝选中底 */
+    -fx-background-color: -mc-primary-tint;          /* 极淡灰蓝选中底 */
     -fx-border-color: #A8CBEB;              /* 蓝色细边框 */
 }
 
@@ -1112,7 +1112,7 @@
 .dl-card-selected {
     -fx-border-color: #A8CBEB;
     -fx-border-width: 2;
-    -fx-background-color: #E8F0F8;
+    -fx-background-color: -mc-primary-tint;
 }
 
 /* 选择页右下角"开始下载"大按钮 */
@@ -1490,8 +1490,8 @@
     -fx-effect: null;
 }
 .list-view .list-cell:selected {
-    -fx-background-color: #E8F0F8;
-    -fx-text-fill: #335C81;
+    -fx-background-color: -mc-primary-tint;
+    -fx-text-fill: -mc-primary-deep;
 }
 
 /* ---- 5. 项目专用类恢复：保持既有设计，不被上文通用规则覆盖 ---- */
@@ -3906,7 +3906,7 @@
 }
 
 .version-card:selected {
-    -fx-background-color: #E8F0F8;          /* 极淡灰蓝 */
+    -fx-background-color: -mc-primary-tint;          /* 极淡灰蓝 */
     -fx-border-color: #A8CBEB;
     -fx-border-width: 1;
 }
@@ -4337,8 +4337,8 @@
 }
 
 .list-view .list-cell:selected {
-    -fx-background-color: #E8F0F8;
-    -fx-text-fill: #335C81;
+    -fx-background-color: -mc-primary-tint;
+    -fx-text-fill: -mc-primary-deep;
 }
 
 /* ---------------- 滚动容器：全局 viewport 透明，确保灰底真实可见 ---------------- */
@@ -4574,7 +4574,7 @@
 }
 
 .instance-card.selected {
-    -fx-background-color: #E8F0F8;          /* 极淡灰蓝选中底 */
+    -fx-background-color: -mc-primary-tint;          /* 极淡灰蓝选中底 */
     -fx-border-color: #A8CBEB;              /* 蓝色细边框 */
 }
 
@@ -4759,7 +4759,7 @@
 .dl-card-selected {
     -fx-border-color: #A8CBEB;
     -fx-border-width: 2;
-    -fx-background-color: #E8F0F8;
+    -fx-background-color: -mc-primary-tint;
 }
 
 /* 选择页右下角"开始下载"大按钮 */
@@ -5137,8 +5137,8 @@
     -fx-effect: null;
 }
 .list-view .list-cell:selected {
-    -fx-background-color: #E8F0F8;
-    -fx-text-fill: #335C81;
+    -fx-background-color: -mc-primary-tint;
+    -fx-text-fill: -mc-primary-deep;
 }
 
 /* ---- 5. 项目专用类恢复：保持既有设计，不被上文通用规则覆盖 ---- */
@@ -7566,7 +7566,7 @@
     -fx-background-radius: 10;
 }
 .account-list .list-cell:selected {
-    -fx-background-color: #FBF1E0;
+    -fx-background-color: -mc-primary-tint;
 }
 .account-list .list-cell:selected .acct-name {
     -fx-text-fill: -mc-text;
@@ -7575,7 +7575,7 @@
 /* 账号列表选中态：暖色底替代系统蓝 */
 .list-view .list-cell:filled:selected,
 .list-view .list-cell:filled:selected:hover {
-    -fx-background-color: #FBF1E0;
+    -fx-background-color: -mc-primary-tint;
 }
 .list-view .list-cell:filled:hover {
     -fx-background-color: #F7F2E8;
@@ -7643,7 +7643,7 @@
 }
 .list-view .list-cell:filled:selected,
 .list-view .list-cell:filled:selected:hover {
-    -fx-background-color: #FBF1E0;
+    -fx-background-color: -mc-primary-tint;
     -fx-background-radius: 10;
     -fx-background-insets: 2 6 2 6;
 }
@@ -7811,15 +7811,15 @@
 
 /* 账号页右侧预览台：一块安静的面板，只让模型成为焦点 */
 .acct-preview {
-    -fx-background-color: #FFFFFF;
+    -fx-background-color: -mc-surface;
     -fx-background-radius: 20;
-    -fx-border-color: #EFE7D8;
+    -fx-border-color: -mc-border;
     -fx-border-radius: 20;
     -fx-padding: 14 14 14 14;
     -fx-effect: dropshadow(gaussian, rgba(33,31,28,0.06), 16, 0, 0, 5);
 }
 .preview-stage {
-    -fx-background-color: linear-gradient(to bottom, #FDFBF6, #F4EEE2);
+    -fx-background-color: linear-gradient(to bottom, -mc-surface, -mc-primary-tint);
     -fx-background-radius: 18;
     -fx-border-color: transparent;
 }
@@ -11352,4 +11352,127 @@
     -fx-background-color: -mc-primary;
     -fx-background-radius: 3;
     -fx-opacity: 0.45;
+}
+
+.error-stack {
+    -fx-font-family: "Consolas", "Cascadia Mono", monospace;
+    -fx-font-size: 10.5px;
+    -fx-text-fill: #6E6A65;
+}
+
+/* 通用语义色（替代内联硬编码颜色） */
+.text-danger { -fx-text-fill: #C0483D; }
+.text-strong { -fx-text-fill: -mc-text; -fx-font-size: 13px; }
+.accent-text { -fx-text-fill: -mc-primary; }
+.accent-fill { -fx-fill: -mc-primary; }
+.surface-soft { -fx-background-color: -mc-surface; }
+.flag-icon { -fx-fill: #FFFFFF; -fx-stroke: #B9BEC4; -fx-stroke-width: 1.4; }
+
+/* 设置页下拉选择：与右侧控件同一节奏，避免默认灰块 */
+.hmcl-choice-combo {
+    -fx-background-color: -mc-surface;
+    -fx-background-radius: 8;
+    -fx-border-color: #E8E3DB;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 1 4 1 6;
+    -fx-font-size: 12px;
+}
+.hmcl-choice-combo:hover {
+    -fx-border-color: -mc-primary;
+}
+.hmcl-choice-combo > .arrow-button > .arrow {
+    -fx-background-color: #A39C93;
+}
+.hmcl-choice-combo .list-cell {
+    -fx-text-fill: -mc-text;
+    -fx-padding: 2 4 2 4;
+}
+
+/* 下拉值按钮：去描边，改为浅底 + 主题色文字 */
+.hmcl-choice {
+    -fx-border-width: 0;
+    -fx-border-color: transparent;
+    -fx-background-color: transparent;
+    -fx-text-fill: -mc-primary;
+}
+.hmcl-choice:hover {
+    -fx-background-color: #F1EBE2;
+}
+.settings-preset {
+    -fx-border-width: 0;
+    -fx-border-color: transparent;
+    -fx-background-color: transparent;
+    -fx-text-fill: -mc-primary;
+}
+.settings-preset:hover {
+    -fx-background-color: #F1EBE2;
+    -fx-text-fill: -mc-primary;
+}
+
+/* 下拉值按钮：无描边、无黄底，只保留主题色文字 */
+.hmcl-choice {
+    -fx-border-width: 0;
+    -fx-background-color: transparent;
+    -fx-text-fill: -mc-primary;
+}
+.hmcl-choice:hover {
+    -fx-background-color: rgba(0, 0, 0, 0.04);
+}
+.settings-preset {
+    -fx-border-width: 0;
+    -fx-background-color: transparent;
+    -fx-text-fill: -mc-primary;
+}
+.settings-preset:hover {
+    -fx-background-color: rgba(0, 0, 0, 0.04);
+    -fx-text-fill: -mc-primary;
+}
+
+/* 筛选胶囊：去掉灰色描边与投影 */
+.filter-btn {
+    -fx-border-width: 0;
+    -fx-border-color: transparent;
+    -fx-effect: null;
+    -fx-background-insets: 0;
+}
+.filter-btn:hover,
+.filter-btn:pressed,
+.filter-btn:focused {
+    -fx-border-width: 0;
+    -fx-border-color: transparent;
+    -fx-effect: null;
+    -fx-background-insets: 0;
+}
+.filter-btn.active {
+    -fx-text-fill: #FFFFFF;
+}
+
+/* 下载页分类标签：选中态更明确 */
+.cat-tab {
+    -fx-text-fill: #6E6A65;
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+}
+.cat-tab:hover {
+    -fx-background-color: rgba(0, 0, 0, 0.05);
+    -fx-text-fill: -mc-text;
+}
+.cat-tab.active {
+    -fx-background-color: -mc-primary;
+    -fx-text-fill: #FFFFFF;
+    -fx-border-width: 0;
+}
+
+/* 分类标签选中：与侧栏一致（浅色胶囊 + 主题色文字） */
+.cat-tab.active {
+    -fx-background-color: -mc-primary-tint;
+    -fx-text-fill: -mc-primary-deep;
+}
+/* 侧栏选中项文字/图标跟随主题色 */
+.nav-button.selected,
+.nav-button.selected .nav-icon {
+    -fx-text-fill: -mc-primary-deep;
+    -fx-fill: -mc-primary;
+    -fx-stroke: -mc-primary;
 }

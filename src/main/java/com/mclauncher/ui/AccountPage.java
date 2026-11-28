@@ -591,7 +591,7 @@ public class AccountPage extends VBox {
         button.getStyleClass().add("acct-icon-btn");
 
         javafx.scene.layout.Pane copy = copyGlyph("#8A8275");
-        javafx.scene.layout.Pane check = checkGlyph("#E8A548");
+        javafx.scene.layout.Pane check = checkGlyph(ThemeManager.accentHex());
         check.setVisible(false);
         check.setOpacity(0);
         javafx.scene.layout.StackPane holder = new javafx.scene.layout.StackPane(copy, check);

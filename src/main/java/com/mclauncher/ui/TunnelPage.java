@@ -317,8 +317,8 @@ public class TunnelPage extends javafx.scene.layout.StackPane {
             }
         });
         box.setOnMouseEntered(e -> {
-            icon.setStroke(javafx.scene.paint.Color.web("#E8A548"));
-            label.setStyle("-fx-text-fill: #E8A548;");
+            icon.setStroke(javafx.scene.paint.Color.web(ThemeManager.accentHex()));
+            label.getStyleClass().add("accent-text");
         });
         box.setOnMouseExited(e -> {
             icon.setStroke(javafx.scene.paint.Color.web("#9A948A"));

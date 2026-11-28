@@ -20,6 +20,33 @@ public final class JavaDownloader {
 
     /** 查询某个大版本的最新 JDK 安装包地址 */
     public static String packageUrl(int major) throws Exception {
+        // 优先 Azul Zulu（用户指定），失败再回退 Adoptium
+        try {
+            String zulu = "https://api.azul.com/metadata/v1/zulu/packages/?java_version="
+                    + major + "&os=windows&arch=x64&java_package_type=jdk"
+                    + "&archive_type=zip&latest=true&release_status=ga"
+                    + "&availability_types=CA&page_size=1";
+            HttpClient zc = HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofSeconds(10))
+                    .followRedirects(HttpClient.Redirect.NORMAL).build();
+            HttpResponse<String> zr = zc.send(HttpRequest.newBuilder(URI.create(zulu))
+                            .timeout(Duration.ofSeconds(20))
+                            .header("User-Agent", "ACL/1.0.0").GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            if (zr.statusCode() / 100 == 2) {
+                var arr = com.google.gson.JsonParser.parseString(zr.body()).getAsJsonArray();
+                if (!arr.isEmpty()) {
+                    String url = arr.get(0).getAsJsonObject().has("download_url")
+                            ? arr.get(0).getAsJsonObject().get("download_url").getAsString()
+                            : "";
+                    if (!url.isBlank()) {
+                        com.mclauncher.AuditLog.write("java", "zulu package " + major + " -> " + url);
+                        return url;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
         String api = "https://api.adoptium.net/v3/assets/latest/" + major
                 + "/hotspot?os=windows&architecture=x64&image_type=jdk";
         HttpClient client = HttpClient.newBuilder()

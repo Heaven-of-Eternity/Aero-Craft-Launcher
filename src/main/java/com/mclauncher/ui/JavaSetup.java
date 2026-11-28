@@ -17,10 +17,7 @@ public final class JavaSetup {
 
     public static void prompt(javafx.stage.Window owner, LauncherConfig config,
                               ConfigManager configManager, java.util.function.Consumer<String> onDone) {
-        ListPromptDialog.show(owner, "自动下载 Java",
-                "从 Adoptium 下载 Temurin JDK（Windows x64）",
-                List.of("21", "17", "25"), choice -> {
-                    int major = Integer.parseInt(choice);
+        JavaDownloadDialog.show(owner, major -> {
                     DownloadCenter.start("Java " + major, "准备下载…", task -> {
                         try {
                             var exe = JavaDownloader.install(major, task);
@@ -37,7 +34,7 @@ public final class JavaSetup {
                             throw new RuntimeException(ex);
                         }
                     });
-                });
+        });
     }
 
     /** 给启动失败提示用：下载完成后顺便刷新设置页里的 Java 列表 */

@@ -134,8 +134,16 @@ public final class Updater {
             urls.addAll(info.mirrors());
         }
         if (mirrorBase != null && !mirrorBase.isBlank()) {
-            String base = mirrorBase.endsWith("/") ? mirrorBase : mirrorBase + "/";
-            urls.add(base + info.jarUrl().substring(info.jarUrl().lastIndexOf('/') + 1));
+            String m = mirrorBase.trim();
+            String full;
+            if (m.contains("{url}")) {
+                full = m.replace("{url}", info.jarUrl());
+            } else if (m.endsWith("/")) {
+                full = m + info.jarUrl().substring(info.jarUrl().lastIndexOf('/') + 1);
+            } else {
+                full = m + info.jarUrl();
+            }
+            urls.add(full);
         }
         Path dir = com.mclauncher.AppHome.home().resolve("update");
         Files.createDirectories(dir);

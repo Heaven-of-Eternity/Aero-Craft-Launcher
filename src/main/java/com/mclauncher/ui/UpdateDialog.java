@@ -87,6 +87,7 @@ public final class UpdateDialog {
         StackPane root = new StackPane(card);
         root.getStyleClass().add("ms-code-root");
         root.setPadding(new Insets(16));
+        ThemeManager.applyTo(root);
         javafx.scene.Scene scene = new javafx.scene.Scene(root);
         scene.setFill(Color.TRANSPARENT);
         scene.getStylesheets().add(

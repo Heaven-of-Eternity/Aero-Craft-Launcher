@@ -172,25 +172,34 @@ public class LauncherEngine {
         }
     }
 
-    /** 实例 json 的 inheritsFrom 指向的原版 jar（没有则返回 null） */
+    /** 沿 inheritsFrom 链向上找客户端 jar（实例 → 加载器 → 原版） */
     private static Path resolveParentJar(Path gameDir, Path versionDir, String versionId) {
-        Path json = versionDir.resolve(versionId + ".json");
-        if (!Files.isRegularFile(json)) {
-            return null;
-        }
-        try {
-            var root = com.google.gson.JsonParser.parseString(
-                    Files.readString(json)).getAsJsonObject();
-            if (!root.has("inheritsFrom")) {
+        Path dir = versionDir;
+        String id = versionId;
+        for (int depth = 0; depth < 8; depth++) {
+            Path json = dir.resolve(id + ".json");
+            if (!Files.isRegularFile(json)) {
                 return null;
             }
-            String parent = root.get("inheritsFrom").getAsString();
-            Path parentDir = gameDir.resolve("versions").resolve(parent);
-            Path parentJar = parentDir.resolve(parent + ".jar");
-            return Files.isRegularFile(parentJar) ? parentJar : null;
-        } catch (Exception ignored) {
-            return null;
+            try {
+                var root = com.google.gson.JsonParser.parseString(
+                        Files.readString(json)).getAsJsonObject();
+                if (!root.has("inheritsFrom")) {
+                    return null;
+                }
+                String parent = root.get("inheritsFrom").getAsString();
+                Path parentDir = gameDir.resolve("versions").resolve(parent);
+                Path parentJar = parentDir.resolve(parent + ".jar");
+                if (Files.isRegularFile(parentJar)) {
+                    return parentJar;
+                }
+                dir = parentDir;
+                id = parent;
+            } catch (Exception ignored) {
+                return null;
+            }
         }
+        return null;
     }
 
     /** authlib-injector：缺失时下载到 .minecraft/authlib-injector.jar */

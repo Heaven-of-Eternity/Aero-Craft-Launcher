@@ -157,7 +157,7 @@ public class InstancePage extends VBox {
         });
         Button deleteChecked = new Button("删除所选");
         deleteChecked.getStyleClass().add("tunnel-action");
-        deleteChecked.setStyle("-fx-text-fill: #C0483D;");
+        deleteChecked.getStyleClass().add("text-danger");
         deleteChecked.setOnAction(e -> deleteCheckedInstances());
         Button cancelManage = new Button("取消");
         cancelManage.getStyleClass().add("tunnel-action");
@@ -246,12 +246,25 @@ public class InstancePage extends VBox {
                 if (cards.isEmpty()) {
                     list.getChildren().add(new Label("本地暂无实例，请到「下载」页安装版本。"));
                 } else {
+                    // 插入前先隐藏，避免"先看到卡片、随后才开始动画"
+                    if (!CardAnimator.isReducedMotion()) {
+                        for (javafx.scene.Node card : cards) {
+                            card.setOpacity(0);
+                            card.setTranslateY(9);
+                        }
+                    }
                     list.getChildren().addAll(cards);
                 }
                 if (instanceScroll != null) {
                     instanceScroll.setVvalue(0);
                 }
-                CardAnimator.playStaggered(new java.util.ArrayList<>(list.getChildren()));
+                // 与资源包列表一致：内容到位后再播放入场；等页面切换动画先完成，
+                // 避免两种动画叠加导致"看不出动画"
+                javafx.animation.PauseTransition delay =
+                        new javafx.animation.PauseTransition(javafx.util.Duration.millis(60));
+                delay.setOnFinished(e -> CardAnimator.playStaggered(
+                        new java.util.ArrayList<>(list.getChildren())));
+                delay.play();
                 statusLabel.setText("");
                 } finally {
                     refreshing = false;
@@ -309,14 +322,56 @@ public class InstancePage extends VBox {
     }
 
     /** 删除实例后，把只因它存在的原版底包一并移入回收站 */
-    private void trashOrphanParent(Path gameDir, Path versionDir, String id) {
-        String parent = inheritedParentOf(versionDir, id);
-        if (parent == null) {
-            return;
+    /** 记录 实例 → 加载器 → 原版 的继承链 */
+    private java.util.List<String> collectChain(Path versionDir, String id) {
+        java.util.List<String> chain = new java.util.ArrayList<>();
+        Path dir = versionDir;
+        String cur = id;
+        for (int depth = 0; depth < 8; depth++) {
+            String parent = inheritedParentOf(dir, cur);
+            if (parent == null) {
+                break;
+            }
+            chain.add(parent);
+            dir = Path.of(dir.getParent() == null ? "" : dir.getParent().toString())
+                    .resolve(parent);
+            cur = parent;
         }
-        if (onlyUsedByInstance(gameDir, parent, id)) {
-            com.mclauncher.version.LocalTrash.moveToTrash(gameDir,
-                    gameDir.resolve("versions").resolve(parent));
+        return chain;
+    }
+
+    /** 按链清理无人引用的父版本 */
+    private void trashOrphanChain(Path gameDir, java.util.List<String> chain) {
+        for (String parent : chain) {
+            if (!onlyUsedByInstance(gameDir, parent, "")) {
+                continue;
+            }
+            Path parentDir = gameDir.resolve("versions").resolve(parent);
+            if (java.nio.file.Files.isDirectory(parentDir)) {
+                com.mclauncher.version.LocalTrash.moveToTrash(gameDir, parentDir);
+                com.mclauncher.AuditLog.write("instance", "orphan trashed: " + parent);
+            }
+        }
+    }
+
+    private void trashOrphanParent(Path gameDir, Path versionDir, String id) {
+        // 沿继承链一路清理：实例 → 加载器 → 原版底包
+        Path dir = versionDir;
+        String cur = id;
+        for (int depth = 0; depth < 8; depth++) {
+            String parent = inheritedParentOf(dir, cur);
+            if (parent == null) {
+                return;
+            }
+            Path parentDir = gameDir.resolve("versions").resolve(parent);
+            if (!onlyUsedByInstance(gameDir, parent, cur)) {
+                return;
+            }
+            com.mclauncher.version.LocalTrash.moveToTrash(gameDir, parentDir);
+            com.mclauncher.AuditLog.write("instance",
+                    "orphan parent trashed: " + parent + " (from " + cur + ")");
+            dir = parentDir;
+            cur = parent;
         }
     }
 
@@ -394,6 +449,11 @@ public class InstancePage extends VBox {
         integrityItem.setOnAction(e -> IntegrityDialog.show(
                 getScene() == null ? null : getScene().getWindow(),
                 Paths.get(config.getGameDir()).toAbsolutePath(), v.getId()));
+        MenuItem worldBackupItem = menuItem("存档备份…",
+                "M 4 5 H 16 V 16 H 4 Z M 7 5 V 3 H 13 V 5");
+        worldBackupItem.setOnAction(e -> WorldBackupDialog.show(
+                getScene() == null ? null : getScene().getWindow(),
+                Paths.get(config.getGameDir()).toAbsolutePath(), v.getId()));
         MenuItem backupItem = menuItem("备份与还原…",
                 "M 4 3 H 16 V 17 H 4 Z M 7 3 V 8 H 13 V 3 M 6 13 H 14");
         backupItem.setOnAction(e -> InstanceBackupDialog.show(
@@ -409,7 +469,7 @@ public class InstancePage extends VBox {
         deleteItem.setOnAction(e -> deleteInstance(v.getId()));
         ContextMenu menu = new ContextMenu(openItem, testItem, scriptItem, iconItem,
                 new javafx.scene.control.SeparatorMenuItem(), selectItem, renameItem, copyItem,
-                backupItem, integrityItem, exportItem,
+                backupItem, worldBackupItem, integrityItem, exportItem,
                 deleteItem);
         MenuFx.attach(menu);
         HoverIntent.attach(menu);
@@ -772,8 +832,14 @@ public class InstancePage extends VBox {
 
     /** 更新批量管理计数 */
     private void updateManageCount() {
-        if (manageCount != null) {
-            manageCount.setText(checked.isEmpty() ? "未选择实例" : "已选择 " + checked.size() + " 个");
+        if (manageCount == null) {
+            return;
+        }
+        String text = checked.isEmpty() ? "未选择实例" : "已选择 " + checked.size() + " 个";
+        if (javafx.application.Platform.isFxApplicationThread()) {
+            manageCount.setText(text);
+        } else {
+            javafx.application.Platform.runLater(() -> manageCount.setText(text));
         }
     }
 
@@ -918,9 +984,11 @@ public class InstancePage extends VBox {
                         + "，删除后它们将无法启动。";
         ConfirmDialog.show(this, "删除实例 " + id, message,
                 "删除", true, () -> {
+            // 必须在删除前记录继承链，删完目录就读不到 json 了
+            java.util.List<String> chain = collectChain(versionDir, id);
             Path trashed = com.mclauncher.version.LocalTrash.moveToTrash(gameDir, versionDir);
             if (trashed != null || versionManager.deleteLocal(gameDir, id)) {
-                trashOrphanParent(gameDir, versionDir, id);
+                trashOrphanChain(gameDir, chain);
                 if (id.equals(config.getLastVersion())) {
                     config.setLastVersion("");
                     configManager.save(config);

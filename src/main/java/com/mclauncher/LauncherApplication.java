@@ -175,6 +175,16 @@ public class LauncherApplication extends Application {
     }
 
     public static void main(String[] args) {
+        var cli = com.mclauncher.CliArgs.parse(args);
+        if (cli.showVersion) {
+            System.out.println("ACL " + com.mclauncher.AppInfo.VERSION);
+            return;
+        }
+        if (cli.showHelp) {
+            System.out.println("ACL " + com.mclauncher.AppInfo.VERSION);
+            System.out.println("用法: java -jar ACL.jar [--version] [--help]");
+            return;
+        }
         // 便携模式：数据目录跟随启动器所在位置（HMCL 同款行为）
         com.mclauncher.AppHome.init();
         // 更新落地后的自举切换：必须在加载界面/其它类之前

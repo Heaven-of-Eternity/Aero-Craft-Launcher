@@ -242,11 +242,9 @@ public final class Animator {
             return;
         }
         // 先置为"未入场"状态再挂载：否则第一帧可能先以全不透明度画出来，随后才开始动画
-        if (!com.mclauncher.ui.CardAnimator.isReducedMotion()) {
-            newNode.setOpacity(0);
-            newNode.setTranslateY(9);
-            newNode.setEffect(null);
-        }
+        // 内容立即可见，只保留 6px 的位置回落；不再从透明度 0 淡入
+        newNode.setOpacity(1);
+        newNode.setEffect(null);
         pane.getChildren().clear();
         pane.getChildren().add(newNode);
         // 先强制完成一次 CSS + 布局，保证动画第一帧就已有内容
@@ -262,7 +260,7 @@ public final class Animator {
         bumpGeneration(newNode);
         // 规范：可打断的过渡（新页面开始时旧动画被顶替），快起轻收
         long started = System.nanoTime();
-        Motion.fadeInUp(newNode);
+        Motion.pageEnter(newNode);
         // 性能探针：切换耗时可查 acl-cache/ui-timing.log
         if (Boolean.getBoolean("acl.ui.timing")) {
             try {

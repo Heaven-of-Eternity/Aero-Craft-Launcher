@@ -167,7 +167,7 @@ public class SettingsPage extends VBox {
         Label hl = new Label("高度");
         hl.getStyleClass().add("field-label");
         heightField.setPrefWidth(80);
-        fullscreenCheck.setStyle("-fx-text-fill: #33415A; -fx-font-size: 13px;");
+        fullscreenCheck.getStyleClass().add("text-strong");
         HBox winRow = new HBox(8, wl, widthField, hl, heightField);
         winRow.setMinHeight(36);
         winRow.setAlignment(Pos.CENTER_LEFT);
@@ -387,7 +387,7 @@ public class SettingsPage extends VBox {
 
         javafx.scene.control.CheckBox isoSwitch = new javafx.scene.control.CheckBox("启用版本隔离");
         isoSwitch.setSelected(config.isVersionIsolation());
-        isoSwitch.setStyle("-fx-text-fill: #33415A; -fx-font-size: 13px;");
+        isoSwitch.getStyleClass().add("text-strong");
         isoSwitch.setOnAction(e -> {
             boolean on = isoSwitch.isSelected();
             config.setVersionIsolation(on);

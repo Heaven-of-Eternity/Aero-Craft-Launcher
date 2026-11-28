@@ -67,6 +67,9 @@ public class InstanceDetailPage extends HBox {
     private java.util.List<ModItem> modItemsCache = java.util.List.of();
     /** 首屏最多渲染多少行，其余点「显示更多」按需追加 */
     private static final int MOD_RENDER_CAP = 120;
+    /** 滚动到底自动加载下一批（与「显示更多」按钮共用） */
+    private Runnable modLoadMore;
+    private boolean modAutoLoading;
 
     private final String instanceId;
     private final int initialSection;
@@ -703,6 +706,16 @@ public class InstanceDetailPage extends HBox {
                 tip("无法启动：启动器上下文未就绪");
             }
         });
+        javafx.scene.control.MenuItem backupWorld = item("备份此世界",
+                "M 4 5 H 16 V 16 H 4 Z M 7 5 V 3 H 13 V 5", () -> {
+                    try {
+                        var zip = com.mclauncher.version.WorldBackup.backup(gameDir, instanceId,
+                                saveDir.getFileName().toString());
+                        tip("已备份：" + zip.getFileName());
+                    } catch (Exception ex) {
+                        tip("备份失败：" + ex.getMessage());
+                    }
+                });
         javafx.scene.control.MenuItem script = item("生成启动脚本",
                 () -> generateLaunchScript(saveDir));
         javafx.scene.control.MenuItem manage = item("管理此世界", "M 3 15 L 12 6 L 14 8 L 5 17 L 2.5 17.5 Z M 10.5 4.5 L 13.5 7.5", () -> {
@@ -755,7 +768,8 @@ public class InstanceDetailPage extends HBox {
         javafx.scene.control.MenuItem copy = item("复制此世界", "M 6 6 H 14 V 15 H 6 Z M 4 12 H 3 V 3 H 11 V 4", () -> copyWorld(saveDir));
         javafx.scene.control.MenuItem folder = item("世界文件夹", "M 2.5 5 H 7 L 8.5 7 H 15.5 V 14.5 H 2.5 Z", () -> openFolder(saveDir));
 
-        menu.getItems().addAll(enter, script, new javafx.scene.control.SeparatorMenuItem(), manage,
+        menu.getItems().addAll(enter, script, backupWorld,
+                new javafx.scene.control.SeparatorMenuItem(), manage,
                 new javafx.scene.control.SeparatorMenuItem(), seed, fortress, nether, endCity,
                 new javafx.scene.control.SeparatorMenuItem(), export, del, copy,
                 new javafx.scene.control.SeparatorMenuItem(), folder);
@@ -966,6 +980,7 @@ public class InstanceDetailPage extends HBox {
         javafx.scene.layout.StackPane root = new javafx.scene.layout.StackPane(card);
         root.getStyleClass().add("ms-code-root");
         root.setPadding(new Insets(16));
+        ThemeManager.applyTo(root);
         javafx.scene.Scene scene = new javafx.scene.Scene(root);
         scene.setFill(javafx.scene.paint.Color.TRANSPARENT);
         scene.getStylesheets().add(
@@ -1692,7 +1707,24 @@ public class InstanceDetailPage extends HBox {
         }
 
         installModDrop(box, modsDir);
-        return scroll(box);
+        ScrollPane sectionScroll = scroll(box);
+        sectionScroll.vvalueProperty().addListener((o, a, b) -> {
+            if (b != null && b.doubleValue() > 0.92 && modLoadMore != null && !modAutoLoading) {
+                modAutoLoading = true;
+                javafx.application.Platform.runLater(() -> {
+                    Runnable next = modLoadMore;
+                    modLoadMore = null;
+                    try {
+                        if (next != null) {
+                            next.run();
+                        }
+                    } finally {
+                        modAutoLoading = false;
+                    }
+                });
+            }
+        });
+        return sectionScroll;
     }
 
     /** 选中状态变化：只更新样式与底部按钮，不重建列表（避免闪烁） */
@@ -1776,6 +1808,7 @@ public class InstanceDetailPage extends HBox {
     /** 每帧插入一小批模组行；全部插入后播放入场动画 */
     /** 分批渲染：首屏最多 MOD_RENDER_CAP 行，其余通过「显示更多」追加 */
     private void renderModRows(VBox rows, List<Node> modRows, List<ModItem> items, int start) {
+        modLoadMore = null;
         int end = Math.min(items.size(), start + MOD_RENDER_CAP);
         List<Node> added = new ArrayList<>();
         for (int i = start; i < end; i++) {
@@ -1788,15 +1821,20 @@ public class InstanceDetailPage extends HBox {
             } catch (Exception ignored) {
             }
         }
-        CardAnimator.playListEntrance(rows, added);
+        // 与资源包/光影列表保持同一套入场动画
+        CardAnimator.playStaggered(added);
         int remaining = items.size() - end;
         if (remaining > 0) {
             Button more = new Button("显示更多（还有 " + remaining + " 个）");
             more.getStyleClass().add("history-clear");
-            more.setOnAction(e -> {
-                rows.getChildren().remove(more);
-                renderModRows(rows, modRows, items, end);
-            });
+            Runnable loadNext = () -> {
+                if (rows.getChildren().contains(more)) {
+                    rows.getChildren().remove(more);
+                    renderModRows(rows, modRows, items, end);
+                }
+            };
+            more.setOnAction(e -> loadNext.run());
+            modLoadMore = loadNext;
             rows.getChildren().add(more);
         }
     }

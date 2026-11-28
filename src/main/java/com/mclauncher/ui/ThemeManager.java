@@ -76,6 +76,12 @@ public final class ThemeManager {
         }
     }
 
+    /** 当前主题色（用于代码里必须用 Color 的场景） */
+    public static String accentHex() {
+        String a = lastConfig == null ? null : lastConfig.getAccentHex();
+        return a == null || a.isBlank() ? "#E8A548" : a;
+    }
+
     public static javafx.stage.Stage stage() {
         return stage;
     }

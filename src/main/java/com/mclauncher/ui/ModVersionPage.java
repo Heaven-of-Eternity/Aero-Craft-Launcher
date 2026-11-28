@@ -1159,6 +1159,7 @@ public class ModVersionPage extends VBox {
         javafx.scene.layout.StackPane root = new javafx.scene.layout.StackPane(card);
         root.getStyleClass().add("ms-code-root");
         root.setPadding(new javafx.geometry.Insets(16));
+        ThemeManager.applyTo(root);
         javafx.scene.Scene scene = new javafx.scene.Scene(root);
         scene.setFill(javafx.scene.paint.Color.TRANSPARENT);
         scene.getStylesheets().add(

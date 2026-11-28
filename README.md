@@ -189,3 +189,27 @@ UI (ui/)  →  LauncherEngine / Manager 门面  →  version · download · conf
 - 版本：1.0.0
 - 运行环境：Java 21 + JavaFX 21.0.4
 - 依赖：Gson、Jackson Databind、TwelveMonkeys WebP
+
+---
+
+## 许可证
+
+本项目以 **GNU General Public License v3.0** 发布，全文见 [LICENSE](LICENSE)。
+你可以自由使用、修改、再分发，但衍生作品需以同一许可证开源，并提供源码。
+
+## 第三方与致谢
+
+完整的第三方组件、许可证与数据来源见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+
+特别说明：
+
+- **陶瓦联机（Terracotta）**：以未修改的官方 Release 由启动器下载并在独立进程中运行，
+  通过其 HTTP API 交互；界面已标注作者 burningtnt。依据其 AGPL-3.0 例外条款使用。
+- **HMCL / PCL2 / BlockHelm / Axolotl**：仅作为产品形态与交互参考，未复制其源代码。
+- **BMCLAPI / MCIM / MC 百科**：下载镜像与中文元数据来源。
+
+## 数据与隐私
+
+- 账号令牌、CurseForge Key 在写入配置前使用机器绑定的 AES-GCM 加密；
+- 审计日志会对 `accessToken`、JWT、Bearer 等敏感字段脱敏；
+- `ACL-data/`、`build/`、`dist/` 等运行数据不会提交到仓库（见 `.gitignore`）。

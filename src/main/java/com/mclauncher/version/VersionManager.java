@@ -39,6 +39,9 @@ public class VersionManager {
         java.util.List<Path> dirs = new java.util.ArrayList<>();
         try (var stream = Files.list(versionsDir)) {
             for (Path dir : stream.filter(Files::isDirectory).toList()) {
+                if (dir.getFileName().toString().startsWith(".")) {
+                    continue;   // .acl-locks / .trash 等内部目录
+                }
                 dirs.add(dir);
                 String id = dir.getFileName().toString();
                 Path json = dir.resolve(id + ".json");
