@@ -1,7 +1,10 @@
 {
-  "version": "1.0.1",
-  "jar": "https://github.com/YOUR_NAME/ACL/releases/download/v1.0.1/ACL-1.0.1.jar",
-  "jarsha1": "把 ACL-1.0.1.jar 的 SHA-1 填在这里（工作流会自动生成）",
+  "version": "1.0.3",
+  "jar": "https://github.com/baiqingxia123/222/releases/download/v1.0.3/ACL-1.0.3.jar",
+  "jarsha1": "发布时由工作流生成",
+  "mirrors": [
+    "https://ghproxy.net/{url}"
+  ],
   "force": false,
-  "notes": "本次更新内容：修复若干问题"
+  "notes": "更新说明"
 }
