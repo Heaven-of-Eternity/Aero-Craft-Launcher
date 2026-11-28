@@ -1,0 +1,158 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Collections.Generic;
+using Microsoft.Win32;
+
+static class AclLauncher
+{
+    static List<string> Candidates()
+    {
+        var list = new List<string>();
+        foreach (var env in new[] { "JAVA_HOME", "JDK_HOME" })
+        {
+            var v = Environment.GetEnvironmentVariable(env);
+            if (!string.IsNullOrWhiteSpace(v)) list.Add(Path.Combine(v.Trim('"'), "bin", "javaw.exe"));
+        }
+        var path = Environment.GetEnvironmentVariable("PATH") ?? "";
+        foreach (var p in path.Split(';'))
+        {
+            if (string.IsNullOrWhiteSpace(p)) continue;
+            try { list.Add(Path.Combine(p.Trim(), "javaw.exe")); } catch { }
+        }
+        foreach (var key in new[] {
+            @"SOFTWARE\JavaSoft\JDK", @"SOFTWARE\JavaSoft\Java Development Kit",
+            @"SOFTWARE\JavaSoft\JRE", @"SOFTWARE\JavaSoft\Java Runtime Environment" })
+        {
+            try
+            {
+                using (var root = Registry.LocalMachine.OpenSubKey(key))
+                {
+                    if (root == null) continue;
+                    foreach (var sub in root.GetSubKeyNames())
+                    {
+                        using (var k = root.OpenSubKey(sub))
+                        {
+                            var home = k == null ? null : k.GetValue("JavaHome") as string;
+                            if (!string.IsNullOrWhiteSpace(home)) list.Add(Path.Combine(home, "bin", "javaw.exe"));
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+        var vendors = new[] { "Java", "Zulu", "Eclipse Adoptium", "Amazon Corretto",
+            "Microsoft", "BellSoft", "Semeru", "Eclipse Foundation" };
+        var roots = new List<string>();
+        foreach (var env in new[] { "ProgramFiles", "ProgramFiles(x86)" })
+        {
+            var v = Environment.GetEnvironmentVariable(env);
+            if (!string.IsNullOrWhiteSpace(v)) roots.Add(v);
+        }
+        foreach (var d in DriveInfo.GetDrives())
+        {
+            if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
+            roots.Add(Path.Combine(d.RootDirectory.FullName, "Program Files"));
+            roots.Add(Path.Combine(d.RootDirectory.FullName, "Program Files (x86)"));
+        }
+        foreach (var root in roots)
+        {
+            foreach (var vendor in vendors)
+            {
+                try
+                {
+                    var vd = Path.Combine(root, vendor);
+                    if (!Directory.Exists(vd)) continue;
+                    foreach (var sub in Directory.GetDirectories(vd))
+                        list.Add(Path.Combine(sub, "bin", "javaw.exe"));
+                }
+                catch { }
+            }
+        }
+        var user = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        try
+        {
+            var jdks = Path.Combine(user, ".jdks");
+            if (Directory.Exists(jdks))
+                foreach (var sub in Directory.GetDirectories(jdks))
+                    list.Add(Path.Combine(sub, "bin", "javaw.exe"));
+        }
+        catch { }
+        return list;
+    }
+
+    static int Major(string javaExe)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(javaExe.Replace("javaw.exe", "java.exe"), "-version")
+            {
+                UseShellExecute = false,
+                RedirectStandardError = true,
+                RedirectStandardOutput = true,
+                CreateNoWindow = true
+            };
+            using (var p = Process.Start(psi))
+            {
+                var text = p.StandardError.ReadToEnd() + p.StandardOutput.ReadToEnd();
+                p.WaitForExit(4000);
+                var m = System.Text.RegularExpressions.Regex.Match(text,
+                    "version \"(\\d+)(?:\\.(\\d+))?");
+                if (!m.Success) return -1;
+                int major = int.Parse(m.Groups[1].Value);
+                if (major == 1 && m.Groups[2].Success) return int.Parse(m.Groups[2].Value);
+                return major;
+            }
+        }
+        catch { return -1; }
+    }
+
+    static string FindBest()
+    {
+        string best = null;
+        int bestMajor = -1;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in Candidates())
+        {
+            string exe;
+            try { exe = Path.GetFullPath(c); } catch { continue; }
+            if (!File.Exists(exe) || !seen.Add(exe)) continue;
+            int major = Major(exe);
+            if (major < 21) continue;
+            if (major == 21) return exe;
+            if (major > bestMajor && bestMajor != 21) { best = exe; bestMajor = major; }
+        }
+        return best;
+    }
+
+    [STAThread]
+    static void Main(string[] args)
+    {
+        string java = FindBest();
+        if (java == null)
+        {
+            var r = System.Windows.Forms.MessageBox.Show(
+                "未找到 Java 21 或更高版本。\n\n是否打开 Java 下载页面？",
+                "Aero Craft Launcher",
+                System.Windows.Forms.MessageBoxButtons.YesNo,
+                System.Windows.Forms.MessageBoxIcon.Warning);
+            if (r == System.Windows.Forms.DialogResult.Yes)
+                Process.Start("https://adoptium.net/temurin/releases/?version=21");
+            return;
+        }
+        var dir = AppDomain.CurrentDomain.BaseDirectory;
+        var app = Path.Combine(dir, "app");
+        var psi = new ProcessStartInfo(java)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = dir
+        };
+        var sb = new System.Text.StringBuilder();
+        sb.Append("-Dacl.home=\"").Append(Path.Combine(dir, "ACL-data")).Append("\" ");
+        sb.Append("-cp \"").Append(Path.Combine(app, "*")).Append("\" ");
+        sb.Append("com.mclauncher.Main");
+        foreach (var a in args) sb.Append(" ").Append(a);
+        psi.Arguments = sb.ToString();
+        Process.Start(psi);
+    }
+}
