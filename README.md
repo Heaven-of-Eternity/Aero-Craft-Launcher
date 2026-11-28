@@ -15,7 +15,7 @@ Minecraft Java 版启动器，用 Java 21 和 JavaFX 开发，目前只在 Windo
 需要 JDK 21。
 
 ```bat
-git clone https://github.com/baiqingxia123/222.git
+git clone https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher.git
 cd 222
 gradlew run
 ```
