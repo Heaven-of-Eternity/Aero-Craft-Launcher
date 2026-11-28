@@ -35,7 +35,7 @@ public final class AppInfo {
             }
         } catch (Exception ignored) {
         }
-        return "1.0.0";
+        return "1.0.1";
     }
 
     private AppInfo() {
