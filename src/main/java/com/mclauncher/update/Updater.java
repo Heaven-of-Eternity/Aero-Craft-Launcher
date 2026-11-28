@@ -1,6 +1,7 @@
 package com.mclauncher.update;
 
 import com.mclauncher.AppInfo;
+import com.mclauncher.AuditLog;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -164,35 +165,90 @@ public final class Updater {
         try {
             Path dir = com.mclauncher.AppHome.home().resolve("update");
             Path pending = dir.resolve("pending.json");
-            if (!Files.isRegularFile(pending)) {
-                return false;
+            if (Files.isRegularFile(pending)) {
+                var json = JsonParser.parseString(Files.readString(pending)).getAsJsonObject();
+                Path jar = dir.resolve(json.get("file").getAsString());
+                if (!Files.isRegularFile(jar)) {
+                    Files.deleteIfExists(pending);
+                } else {
+                    Path libDir = currentLibDir();
+                    if (libDir != null) {
+                        Path target = libDir.resolve(jar.getFileName());
+                        Files.copy(jar, target, StandardCopyOption.REPLACE_EXISTING);
+                        // 运行中的旧 jar 在 Windows 上删不掉：交给退出后的后台命令清理
+                        scheduleDeleteStaleJars(libDir, target);
+                        Files.deleteIfExists(pending);
+                        AuditLog.write("update", "pending applied -> " + target.getFileName());
+                        return true;
+                    }
+                }
             }
-            var json = JsonParser.parseString(Files.readString(pending)).getAsJsonObject();
-            Path jar = dir.resolve(json.get("file").getAsString());
-            if (!Files.isRegularFile(jar)) {
-                Files.deleteIfExists(pending);
-                return false;
-            }
+            // 每次启动顺手清理残留的旧版本 jar（更新后第一次启动时旧 jar 仍被占用，
+            // 等后台命令退出后再删，这里只兜底）
             Path libDir = currentLibDir();
-            if (libDir == null) {
-                return false;
+            if (libDir != null) {
+                Path current = runningJar();
+                try (var stream = Files.list(libDir)) {
+                    for (Path p : stream.toList()) {
+                        String n = p.getFileName().toString();
+                        if (n.startsWith("ACL-") && n.endsWith(".jar")
+                                && (current == null || !n.equals(current.getFileName().toString()))) {
+                            try {
+                                Files.deleteIfExists(p);
+                            } catch (Exception locked) {
+                                scheduleDeleteStaleJars(libDir, current);
+                                break;
+                            }
+                        }
+                    }
+                }
             }
-            Path old = null;
-            try (var stream = Files.list(libDir)) {
-                old = stream.filter(p -> {
-                    String n = p.getFileName().toString();
-                    return n.startsWith("ACL-") && n.endsWith(".jar");
-                }).findFirst().orElse(null);
-            }
-            if (old != null) {
-                Files.deleteIfExists(old);
-            }
-            Files.copy(jar, libDir.resolve(jar.getFileName()),
-                    StandardCopyOption.REPLACE_EXISTING);
-            Files.deleteIfExists(pending);
-            return true;
-        } catch (Exception e) {
             return false;
+        } catch (Exception e) {
+            AuditLog.write("update", "applyPending failed: " + e);
+            return false;
+        }
+    }
+
+    /** 正在运行的 jar（拿不到返回 null） */
+    private static Path runningJar() {
+        try {
+            var src = Updater.class.getProtectionDomain().getCodeSource();
+            if (src == null || src.getLocation() == null) {
+                return null;
+            }
+            Path p = Path.of(src.getLocation().toURI()).toAbsolutePath();
+            return Files.isRegularFile(p) ? p : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 延迟删除 lib 下除 keep 之外的旧 ACL-*.jar：等待当前 JVM 退出释放文件锁 */
+    private static void scheduleDeleteStaleJars(Path libDir, Path keep) {
+        try {
+            StringBuilder cmd = new StringBuilder("timeout /t 5 /nobreak >nul");
+            try (var stream = Files.list(libDir)) {
+                for (Path p : stream.toList()) {
+                    String n = p.getFileName().toString();
+                    if (!n.startsWith("ACL-") || !n.endsWith(".jar")) {
+                        continue;
+                    }
+                    if (keep != null && n.equals(keep.getFileName().toString())) {
+                        continue;
+                    }
+                    cmd.append(" & del /f /q \"").append(p.toAbsolutePath()).append("\"");
+                }
+            }
+            if (cmd.indexOf("del") < 0) {
+                return;
+            }
+            new ProcessBuilder("cmd", "/c", cmd.toString())
+                    .redirectErrorStream(true)
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .start();
+            AuditLog.write("update", "scheduled stale jar cleanup in " + libDir);
+        } catch (Exception ignored) {
         }
     }
 

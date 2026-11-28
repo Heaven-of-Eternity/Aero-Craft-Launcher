@@ -17,7 +17,26 @@ public final class AppInfo {
     public static final String ID = "acl";
 
     /** 版本号 */
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = resolveVersion();
+
+    private static String resolveVersion() {
+        String override = System.getProperty("acl.version");
+        if (override != null && !override.isBlank()) {
+            return override;
+        }
+        try (var in = AppInfo.class.getResourceAsStream("/version.properties")) {
+            if (in != null) {
+                var props = new java.util.Properties();
+                props.load(in);
+                String v = props.getProperty("version", "").trim();
+                if (!v.isBlank() && !v.contains("${")) {
+                    return v;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "1.0.0";
+    }
 
     private AppInfo() {
     }

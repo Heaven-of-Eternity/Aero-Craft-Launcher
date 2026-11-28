@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.mclauncher'
-version = '1.0.0'
+version = project.findProperty('aclVersion') ?: '1.0.0'
 description = 'Aero Craft Launcher（Java 21 + JavaFX）'
 
 repositories {
