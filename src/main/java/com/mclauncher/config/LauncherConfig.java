@@ -69,7 +69,7 @@ public class LauncherConfig {
     /** 樱花内网穿透访问密钥 */
     private String sakuraToken = "";
     /** update.json 地址（GitHub Pages / 任意静态托管；空 = 关闭自动更新检查） */
-    private String updateUrl = "";
+    private String updateUrl = "https://raw.githubusercontent.com/Heaven-of-Eternity/Aero-Craft-Launcher/main/update.json";
     /** 用户选择「忽略此版本」的更新版本号；同版本不再提示 */
     private String ignoredUpdateVersion = "";
     /** 启动器更新通道：stable / preview */
