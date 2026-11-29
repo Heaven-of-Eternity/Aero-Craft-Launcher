@@ -20,7 +20,6 @@ public class LauncherApplication extends Application {
     @Override
     public void start(Stage stage) {
         CrashReporter.install();
-        com.mclauncher.ShortcutInstaller.ensure();
         // 单实例锁：第二个启动器直接退出，避免同时写配置
         if (getParameters().getRaw().contains("--multi")) {
             System.setProperty("acl.multi", "true");
