@@ -2034,7 +2034,7 @@ public final class HmclSettingsPage extends HBox {
             version.setText("正在检查…");
             new Thread(() -> {
                 try {
-                    var info = com.mclauncher.update.Updater.check(url);
+                    var info = com.mclauncher.update.Updater.check(url, config.getUpdateChannel());
                     javafx.application.Platform.runLater(() -> {
                         check.setDisable(false);
                         if (info == null) {

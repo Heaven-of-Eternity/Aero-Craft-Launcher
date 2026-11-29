@@ -145,7 +145,7 @@ public class LauncherApplication extends Application {
                 && updateCfg.getUpdateUrl() != null && !updateCfg.getUpdateUrl().isBlank()) {
             Thread updater = new Thread(() -> {
                 try {
-                    var info = com.mclauncher.update.Updater.check(updateCfg.getUpdateUrl());
+                    var info = com.mclauncher.update.Updater.check(updateCfg.getUpdateUrl(), updateCfg.getUpdateChannel());
                     if (info != null && !info.version().equals(updateCfg.getIgnoredUpdateVersion())) {
                         Platform.runLater(() -> showUpdateToast(sceneRoot, info, updateCfg));
                     }

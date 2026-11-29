@@ -57,8 +57,15 @@ public final class Updater {
 
     /** 拉取并解析 update.json；没有更新返回 null */
     public static UpdateInfo check(String updateUrl) throws Exception {
+        return check(updateUrl, "stable");
+    }
+
+    public static UpdateInfo check(String updateUrl, String channel) throws Exception {
         if (updateUrl == null || updateUrl.isBlank()) {
             return null;
+        }
+        if ("preview".equalsIgnoreCase(channel)) {
+            updateUrl = updateUrl.replace("update.json", "update-beta.json");
         }
         String url = updateUrl + (updateUrl.contains("?") ? "&" : "?")
                 + "version=" + URLEncoder.encode(AppInfo.VERSION, StandardCharsets.UTF_8);
