@@ -125,7 +125,10 @@ public final class HttpFileDownloader {
         total = headProbe.get(30, java.util.concurrent.TimeUnit.SECONDS);
         boolean ranged = total > 0 && threads > 1
                 && rangeProbe.get(30, java.util.concurrent.TimeUnit.SECONDS);
-        Path part = target.resolveSibling(target.getFileName() + ".part");
+        // 每个线程/进程使用独立临时文件，避免多开或重复任务抢同一个 .part
+        Path part = target.resolveSibling(target.getFileName() + ".part-"
+                + ProcessHandle.current().pid() + "-"
+                + Thread.currentThread().getId());
         Path parent = target.toAbsolutePath().getParent();
         if (parent != null) {
             Files.createDirectories(parent);

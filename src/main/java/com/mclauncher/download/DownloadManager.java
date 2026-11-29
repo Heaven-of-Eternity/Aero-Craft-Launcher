@@ -805,7 +805,7 @@ public class DownloadManager {
         checkCancel();
         JsonObject index = JsonParser.parseString(
                 Files.readString(indexFile, StandardCharsets.UTF_8)).getAsJsonObject();
-        List<DownloadFile> assets = parseAssets(index, gameDir);
+        List<DownloadFile> assets = dedupe(parseAssets(index, gameDir));
         listener.onProgress("下载 assets（" + assets.size() + " 个，"
                 + threads + " 线程）...", 60);
         downloadAll(assets, stageListener(listener, 60, 35), "assets",
@@ -814,6 +814,15 @@ public class DownloadManager {
 
         com.mclauncher.version.IntegrityCheck.record(versionDir, versionId);
         listener.onProgress("版本 " + versionId + " 安装完成", 100);
+    }
+
+    /** 同一目标路径只保留一份，避免重复 hash 抢同一个 .part */
+    private static List<DownloadFile> dedupe(List<DownloadFile> files) {
+        java.util.LinkedHashMap<Path, DownloadFile> unique = new java.util.LinkedHashMap<>();
+        for (DownloadFile f : files) {
+            unique.putIfAbsent(f.target().toAbsolutePath().normalize(), f);
+        }
+        return new java.util.ArrayList<>(unique.values());
     }
 
     /** 版本 json 双源候选顺序尝试获取（2.1 失败切换） */
