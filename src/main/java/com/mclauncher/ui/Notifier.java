@@ -15,6 +15,17 @@ public final class Notifier {
     private Notifier() {
     }
 
+    /** 退出前移除托盘图标，否则 AWT 线程会让 javaw 进程一直存活 */
+    public static synchronized void shutdown() {
+        if (trayIcon != null) {
+            try {
+                SystemTray.getSystemTray().remove(trayIcon);
+            } catch (Exception ignored) {
+            }
+            trayIcon = null;
+        }
+    }
+
     public static synchronized void notify(String title, String message) {
         if (failed || !SystemTray.isSupported()) {
             return;
