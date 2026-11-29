@@ -116,6 +116,9 @@ public class ConfigManager {
             String json = Files.readString(path, StandardCharsets.UTF_8);
             LauncherConfig config = gson.fromJson(json, LauncherConfig.class);
             if (config != null) {
+                if (!json.contains("allowMultiInstance")) {
+                    config.setAllowMultiInstance(true);
+                }
                 for (Account a : config.getAccounts()) {
                     a.setAccessToken(TokenCipher.decrypt(a.getAccessToken()));
                     a.setRefreshToken(TokenCipher.decrypt(a.getRefreshToken()));
