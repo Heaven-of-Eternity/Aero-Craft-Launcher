@@ -224,7 +224,12 @@ public class DownloadManager {
     /** assets 对象双源候选（按 hash 分片） */
     public List<String> assetObjectCandidates(String hash) {
         String path = hash.substring(0, 2) + "/" + hash;
-        // 三个源依次尝试：官方 → BMCLAPI → MCBBS，任一可用即返回
+        // 按镜像设置排序：国内默认 BMCLAPI 优先，官方源放最后兜底
+        if (mirror == Mirror.BMCLAPI) {
+            return List.of(BMCLAPI_ASSETS_BASE + path,
+                    MCBBS_ASSETS_BASE + path,
+                    MOJANG_ASSETS_BASE + path);
+        }
         return List.of(MOJANG_ASSETS_BASE + path,
                 BMCLAPI_ASSETS_BASE + path,
                 MCBBS_ASSETS_BASE + path);
