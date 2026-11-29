@@ -22,13 +22,36 @@ public final class SingleInstance {
 
     /** @return true = 拿到锁（本次是唯一实例） */
     public static boolean acquire() {
+        // 允许显式多开（例如同时管理两个不同数据目录的实例）
+        if ("true".equalsIgnoreCase(System.getProperty("acl.multi"))) {
+            return true;
+        }
         try {
             Path home = AppHome.home().resolve("launcher.lock");
             lockFile = home;
             Files.createDirectories(home.getParent());
             channel = FileChannel.open(home, StandardOpenOption.CREATE,
                     StandardOpenOption.WRITE);
-            lock = channel.tryLock();
+            // 刚关闭的实例可能还没退出完，给最多 3 秒缓冲，避免误报“已在运行”
+            for (int i = 0; i < 10; i++) {
+                lock = channel.tryLock();
+                if (lock != null) {
+                    break;
+                }
+                try {
+                    Thread.sleep(300);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+            if (lock == null) {
+                String pid = runningPid();
+                if (!pid.isBlank() && !isAlive(pid)) {
+                    // 记录的进程已结束，锁是残留：再试一次
+                    lock = channel.tryLock();
+                }
+            }
             if (lock == null) {
                 channel.close();
                 channel = null;
@@ -40,6 +63,15 @@ public final class SingleInstance {
         } catch (IOException e) {
             AuditLog.write("instance-lock", "acquire failed: " + e);
             return true;   // 锁文件不可用时不阻断启动（宁可多开也不打不开）
+        }
+    }
+
+    private static boolean isAlive(String pid) {
+        try {
+            return ProcessHandle.of(Long.parseLong(pid.trim())).map(ProcessHandle::isAlive)
+                    .orElse(false);
+        } catch (Exception e) {
+            return false;
         }
     }
 

@@ -29,7 +29,9 @@ public class LauncherApplication extends Application {
             alert.setHeaderText("启动器已在运行");
             alert.setContentText("已有一个实例正在运行"
                     + (pid.isBlank() ? "" : "（PID " + pid + "）")
-                    + "，请勿重复启动，否则可能覆盖配置。");
+                    + "，请勿重复启动，否则可能覆盖配置。\n\n如果确认已关闭，"
+                    + "请删除 ACL-data\\launcher.lock 后重试，"
+                    + "或使用 --multi 参数强制多开。");
             alert.showAndWait();
             javafx.application.Platform.exit();
             return;
