@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.mclauncher'
-version = project.findProperty('aclVersion') ?: '1.01'
+version = project.findProperty('aclVersion') ?: '1.02'
 description = 'Aero Craft Launcher（Java 21 + JavaFX）'
 
 repositories {
@@ -109,7 +109,17 @@ tasks.named('processResources') {
     doLast {
         def f = file("$buildDir/resources/main/version.properties")
         f.parentFile.mkdirs()
-        f.text = "version=" + project.version + "\n"
+        def commit = "dev"
+        try {
+            def out = new ByteArrayOutputStream()
+            exec {
+                commandLine 'git', 'rev-parse', '--short', 'HEAD'
+                standardOutput = out
+            }
+            commit = out.toString().trim()
+        } catch (Exception ignored) {
+        }
+        f.text = "version=" + project.version + "\n" + "commit=" + commit + "\n"
     }
 }
 

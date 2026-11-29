@@ -852,7 +852,9 @@ public final class HmclSettingsPage extends HBox {
                 new Label("Minecraft 启动器 · 简洁、快速、可定制") {{
                     getStyleClass().add("about-sub");
                 }});
-        Label version = new Label("v" + com.mclauncher.AppInfo.VERSION);
+        String commit = com.mclauncher.AppInfo.COMMIT;
+        Label version = new Label("v" + com.mclauncher.AppInfo.VERSION
+                + (commit.isBlank() || "dev".equals(commit) ? "" : " (" + commit + ")"));
         version.getStyleClass().add("about-version");
         Region brandSpacer = new Region();
         HBox.setHgrow(brandSpacer, Priority.ALWAYS);

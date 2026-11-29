@@ -19,6 +19,21 @@ public final class AppInfo {
     /** 版本号 */
     public static final String VERSION = resolveVersion();
 
+    /** 构建对应的 git 提交短哈希（dev 表示本地未打包） */
+    public static final String COMMIT = resolveCommit();
+
+    private static String resolveCommit() {
+        try (var in = AppInfo.class.getResourceAsStream("/version.properties")) {
+            if (in != null) {
+                var props = new java.util.Properties();
+                props.load(in);
+                return props.getProperty("commit", "").trim();
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
     private static String resolveVersion() {
         String override = System.getProperty("acl.version");
         if (override != null && !override.isBlank()) {
