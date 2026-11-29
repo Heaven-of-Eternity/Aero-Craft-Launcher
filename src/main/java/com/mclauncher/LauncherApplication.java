@@ -21,10 +21,8 @@ public class LauncherApplication extends Application {
     public void start(Stage stage) {
         CrashReporter.install();
         // 单实例锁：第二个启动器直接退出，避免同时写配置
-        for (String arg : args) {
-            if ("--multi".equals(arg)) {
-                System.setProperty("acl.multi", "true");
-            }
+        if (getParameters().getRaw().contains("--multi")) {
+            System.setProperty("acl.multi", "true");
         }
         if (!SingleInstance.acquire()) {
             String pid = SingleInstance.runningPid();
