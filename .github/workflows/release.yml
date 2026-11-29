@@ -3,6 +3,10 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, e.g. 1.03"
+        required: true
 permissions:
   contents: write
 jobs:
@@ -17,7 +21,8 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
-          $v = "${{ github.ref_name }}".TrimStart("v")
+          $v = "${{ inputs.version }}"
+          if (-not $v) { $v = "${{ github.ref_name }}".TrimStart("v") }
           .\tools\installer\build-installer.ps1 -Version $v
       - name: Upload assets
         uses: softprops/action-gh-release@v2
