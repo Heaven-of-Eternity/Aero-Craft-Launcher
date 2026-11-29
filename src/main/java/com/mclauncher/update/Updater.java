@@ -62,20 +62,40 @@ public final class Updater {
         }
         String url = updateUrl + (updateUrl.contains("?") ? "&" : "?")
                 + "version=" + URLEncoder.encode(AppInfo.VERSION, StandardCharsets.UTF_8);
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        conn.setConnectTimeout(10_000);
-        conn.setReadTimeout(15_000);
-        conn.setRequestProperty("User-Agent", AppInfo.SHORT + "/" + AppInfo.VERSION);
-        try (InputStream in = conn.getInputStream()) {
-            if (conn.getResponseCode() != 200) {
-                throw new IllegalStateException("HTTP " + conn.getResponseCode());
-            }
-            JsonObject json = JsonParser.parseString(
-                    new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
-            return parse(json);
-        } finally {
-            conn.disconnect();
+        // raw.githubusercontent.com 在部分网络下连不上：先走配置的镜像，再回退直连
+        java.util.List<String> candidates = new java.util.ArrayList<>();
+        String mirror = mirrorBase == null ? "" : mirrorBase.trim();
+        if (!mirror.isEmpty()) {
+            candidates.add(mirror.contains("{url}")
+                    ? mirror.replace("{url}", url)
+                    : mirror + url);
         }
+        candidates.add(url);
+        Exception last = null;
+        for (String candidate : candidates) {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(candidate).openConnection();
+                conn.setConnectTimeout(8_000);
+                conn.setReadTimeout(15_000);
+                conn.setRequestProperty("User-Agent", AppInfo.SHORT + "/" + AppInfo.VERSION);
+                if (conn.getResponseCode() != 200) {
+                    throw new IllegalStateException("HTTP " + conn.getResponseCode());
+                }
+                try (InputStream in = conn.getInputStream()) {
+                    JsonObject json = JsonParser.parseString(
+                            new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+                    return parse(json);
+                }
+            } catch (Exception e) {
+                last = e;
+            } finally {
+                if (conn != null) {
+                    conn.disconnect();
+                }
+            }
+        }
+        throw last != null ? last : new IllegalStateException("更新检查失败");
     }
 
     private static UpdateInfo parse(JsonObject json) {
