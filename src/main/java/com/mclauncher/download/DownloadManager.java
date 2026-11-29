@@ -665,33 +665,44 @@ public class DownloadManager {
             throw new IOException(label + " 已取消");
         }
 
-        // 失败文件多轮重试（网络抖动时第一轮失败很常见）
+        // 失败文件并行重试（最多 3 轮，4 线程），避免逐个重试看起来一直卡住
         for (int round = 1; round <= 3 && !failed.isEmpty(); round++) {
-            List<DownloadFile> stillFailed = new ArrayList<>();
-            int total = failed.size();
-            int idx = 0;
-            for (DownloadFile f : new ArrayList<>(failed)) {
-                if (cancelRequested) {
-                    throw new IOException(label + " 已取消");
-                }
-                idx++;
-                listener.onProgress(label + " 重试第 " + round + "/3 轮 " + idx + "/" + total,
-                        files.size() > 0
-                                ? Math.max(0, (files.size() - failed.size()) * 100 / files.size())
-                                : 100);
+            final int roundNo = round;
+            List<DownloadFile> batch = new ArrayList<>(failed);
+            failed.clear();
+            java.util.concurrent.atomic.AtomicInteger idx = new java.util.concurrent.atomic.AtomicInteger();
+            ExecutorService retryPool = Executors.newFixedThreadPool(
+                    Math.max(1, Math.min(4, batch.size())));
+            List<Future<?>> retryFutures = new ArrayList<>();
+            for (DownloadFile f : batch) {
+                retryFutures.add(retryPool.submit(() -> {
+                    int i = idx.incrementAndGet();
+                    listener.onProgress(label + " 重试第 " + roundNo + "/3 轮 " + i + "/" + batch.size(),
+                            files.size() > 0
+                                    ? Math.max(0, (files.size() - failed.size() - batch.size())
+                                            * 100 / files.size())
+                                    : 100);
+                    try {
+                        downloadFile(f.candidates(), f.target(), f.sha1(), f.size());
+                    } catch (Exception ex) {
+                        synchronized (failed) {
+                            failed.add(f);
+                        }
+                    }
+                }));
+            }
+            for (Future<?> f : retryFutures) {
                 try {
-                    downloadFile(f.candidates(), f.target(), f.sha1(), f.size());
-                } catch (Exception ex) {
-                    stillFailed.add(f);
-                }
-                try {
-                    Thread.sleep(120);
-                } catch (InterruptedException ignored) {
+                    f.get();
+                } catch (Exception ignored) {
                 }
             }
-            failed.clear();
-            failed.addAll(stillFailed);
+            retryPool.shutdown();
+            if (cancelRequested) {
+                throw new IOException(label + " 已取消");
+            }
         }
+
         if (!failed.isEmpty()) {
             listener.onProgress(label + " 完成：成功 "
                     + (files.size() - failed.size()) + " / 失败 "
