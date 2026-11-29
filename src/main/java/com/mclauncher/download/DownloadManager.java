@@ -603,6 +603,7 @@ public class DownloadManager {
         SpeedMeter.reset();
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         AtomicInteger done = new AtomicInteger();
+        AtomicInteger ok = new AtomicInteger();
         List<Future<?>> futures = new ArrayList<>();
         List<DownloadFile> failed = new ArrayList<>();
         try {
@@ -611,17 +612,20 @@ public class DownloadManager {
                     break;
                 }
                 futures.add(pool.submit(() -> {
+                    boolean success = false;
                     try {
                         downloadFile(f.candidates(), f.target(), f.sha1(), f.size());
+                        success = true;
                     } catch (Exception ex) {
                         synchronized (failed) {
                             failed.add(f);
                         }
                     }
                     int d = done.incrementAndGet();
+                    int successCount = success ? ok.incrementAndGet() : ok.get();
                     listener.onProgress(label + " 下载进度 " + d + "/" + files.size()
                             + (failed.size() > 0 ? "（待重试 " + failed.size() + "）" : ""),
-                            files.size() > 0 ? d * 100 / files.size() : 100);
+                            files.size() > 0 ? successCount * 100 / files.size() : 100);
                 }));
             }
             for (Future<?> f : futures) {
@@ -648,7 +652,10 @@ public class DownloadManager {
                     throw new IOException(label + " 已取消");
                 }
                 idx++;
-                listener.onProgress(label + " 重试第 " + round + "/3 轮 " + idx + "/" + total, 100);
+                listener.onProgress(label + " 重试第 " + round + "/3 轮 " + idx + "/" + total,
+                        files.size() > 0
+                                ? Math.max(0, (files.size() - failed.size()) * 100 / files.size())
+                                : 100);
                 try {
                     downloadFile(f.candidates(), f.target(), f.sha1(), f.size());
                 } catch (Exception ex) {
