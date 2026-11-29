@@ -135,7 +135,7 @@ public class LauncherConfig {
     /** 更新镜像前缀（可选），用于 GitHub 下载失败时回退 */
     private String updateMirror = "";
     /** 启动前自动备份（超过 12 小时才备份） */
-    private boolean allowMultiInstance = true;
+    private boolean allowMultiInstance = false;
 
     private boolean autoBackup = false;
     /** 游戏退出后自动备份 */
