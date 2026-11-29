@@ -197,40 +197,50 @@ final class ForgeLibraryPrefetcher {
         if (task != null) {
             task.addTotal(coords.size() + 1);
         }
-        int ok = 0;
-        long lastReport = 0;
-        for (String coord : coords) {
-            if (task != null) {
-                task.checkCancelled();
-            }
-            String rel = toPath(coord);
-            Path target = libRoot.resolve(rel);
-            if (Files.isRegularFile(target) && Files.size(target) > 512) {
-                ok++;
-                continue;
-            }
-            boolean got = fetch(MIRROR + rel, target)
-                    || fetch(BMCLAPI_MAVEN + rel, target)
-                    || fetch("https://maven.minecraftforge.net/" + rel, target)
-                    || fetch("https://libraries.minecraft.net/" + rel, target)
-                    || fetch(MIRROR + rel, target);   // 偶发超时，重试一次
-            if (got) {
-                ok++;
-            } else {
-                log.accept("[ACL] 依赖跳过的坐标：" + coord);
-            }
-            if (task != null) {
-                task.advance(1);
-            }
-            long now = System.currentTimeMillis();
-            if (now - lastReport > 1000) {
-                lastReport = now;
-                log.accept("[ACL] 依赖预取 " + ok + "/" + coords.size()
-                        + "（" + com.mclauncher.download.SpeedMeter.format(
-                                com.mclauncher.download.SpeedMeter.bytesPerSecond()) + "）");
+        final java.util.concurrent.atomic.AtomicInteger okCount =
+                new java.util.concurrent.atomic.AtomicInteger();
+        java.util.List<String> todo = new java.util.ArrayList<>(coords);
+        java.util.concurrent.ExecutorService pool =
+                java.util.concurrent.Executors.newFixedThreadPool(6);
+        java.util.List<java.util.concurrent.Future<?>> futures = new java.util.ArrayList<>();
+        for (String coord : todo) {
+            futures.add(pool.submit(() -> {
+                try {
+                    if (task != null) {
+                        task.checkCancelled();
+                    }
+                    String rel = toPath(coord);
+                    Path target = libRoot.resolve(rel);
+                    if (Files.isRegularFile(target) && Files.size(target) > 512) {
+                        okCount.incrementAndGet();
+                        return;
+                    }
+                    boolean got = fetch(MIRROR + rel, target)
+                            || fetch(BMCLAPI_MAVEN + rel, target)
+                            || fetch("https://maven.minecraftforge.net/" + rel, target)
+                            || fetch("https://libraries.minecraft.net/" + rel, target);
+                    if (got) {
+                        okCount.incrementAndGet();
+                    } else {
+                        log.accept("[ACL] 依赖跳过的坐标：" + coord);
+                    }
+                } catch (Exception ex) {
+                    log.accept("[ACL] 预取失败：" + coord + " " + ex.getMessage());
+                } finally {
+                    if (task != null) {
+                        task.advance(1);
+                    }
+                }
+            }));
+        }
+        for (java.util.concurrent.Future<?> f : futures) {
+            try {
+                f.get();
+            } catch (Exception ignored) {
             }
         }
-        log.accept("[ACL] 依赖预取完成 " + ok + "/" + coords.size());
-        return ok;
+        pool.shutdown();
+        log.accept("[ACL] 依赖预取完成 " + okCount.get() + "/" + todo.size());
+        return okCount.get();
     }
 }
