@@ -134,14 +134,52 @@ public final class Updater {
         String[] pa = a.split("[.\\-+]");
         String[] pb = b.split("[.\\-+]");
         int n = Math.max(pa.length, pb.length);
-        for (int i = 0; i < n; i++) {
-            int x = i < pa.length ? parseInt(pa[i]) : 0;
-            int y = i < pb.length ? parseInt(pb[i]) : 0;
+        // 先比较数字主体（1.03 / 1.02）
+        int ai = 0;
+        int bi = 0;
+            while (ai < pa.length && pa[ai].matches("\\d+")) {
+            ai++;
+        }
+            while (bi < pb.length && pb[bi].matches("\\d+")) {
+            bi++;
+        }
+        int numeric = Math.max(ai, bi);
+        for (int i = 0; i < numeric; i++) {
+            int x = i < ai ? parseInt(pa[i]) : 0;
+            int y = i < bi ? parseInt(pb[i]) : 0;
             if (x != y) {
                 return Integer.compare(x, y);
             }
         }
-        return 0;
+        String sa = String.join(".", java.util.Arrays.copyOfRange(pa, ai, pa.length));
+        String sb = String.join(".", java.util.Arrays.copyOfRange(pb, bi, pb.length));
+        if (sa.isEmpty() && sb.isEmpty()) {
+            return 0;
+        }
+        if (sa.isEmpty()) {
+            return 1;   // 稳定版 > 同号预览版
+        }
+        if (sb.isEmpty()) {
+            return -1;
+        }
+        int x = suffixNumber(sa);
+        int y = suffixNumber(sb);
+        if (x != y) {
+            return Integer.compare(x, y);
+        }
+        return sa.compareTo(sb);
+    }
+
+    private static int suffixNumber(String s) {
+        var m = java.util.regex.Pattern.compile("(\\d+)").matcher(s);
+        int last = 0;
+        while (m.find()) {
+            try {
+                last = Integer.parseInt(m.group(1));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return last;
     }
 
     private static int parseInt(String s) {
