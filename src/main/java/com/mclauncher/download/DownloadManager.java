@@ -573,6 +573,12 @@ public class DownloadManager {
                         synchronized (failed) {
                             failed.add(f);
                         }
+                        if (failed.size() <= 50) {
+                            com.mclauncher.AuditLog.write("download", "failed "
+                                    + f.target().getFileName() + " <- "
+                                    + (f.candidates().isEmpty() ? "?" : f.candidates().get(0))
+                                    + " : " + ex);
+                        }
                     }
                     int d = done.incrementAndGet();
                     if (task != null) {
@@ -601,12 +607,18 @@ public class DownloadManager {
 
     public void downloadAll(List<DownloadFile> files, ProgressListener listener, String label)
             throws IOException {
+        downloadAll(files, listener, label, threads);
+    }
+
+    public void downloadAll(List<DownloadFile> files, ProgressListener listener, String label,
+                            int threadCount) throws IOException {
         if (files.isEmpty()) {
             listener.onProgress(label + "：无待下载文件", 100);
             return;
         }
         SpeedMeter.reset();
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        ExecutorService pool = Executors.newFixedThreadPool(
+                Math.max(1, Math.min(32, threadCount)));
         AtomicInteger done = new AtomicInteger();
         AtomicInteger ok = new AtomicInteger();
         List<Future<?>> futures = new ArrayList<>();
@@ -624,6 +636,12 @@ public class DownloadManager {
                     } catch (Exception ex) {
                         synchronized (failed) {
                             failed.add(f);
+                        }
+                        if (failed.size() <= 50) {
+                            com.mclauncher.AuditLog.write("download", "failed "
+                                    + f.target().getFileName() + " <- "
+                                    + (f.candidates().isEmpty() ? "?" : f.candidates().get(0))
+                                    + " : " + ex);
                         }
                     }
                     int d = done.incrementAndGet();
@@ -790,7 +808,8 @@ public class DownloadManager {
         List<DownloadFile> assets = parseAssets(index, gameDir);
         listener.onProgress("下载 assets（" + assets.size() + " 个，"
                 + threads + " 线程）...", 60);
-        downloadAll(assets, stageListener(listener, 60, 35), "assets");
+        downloadAll(assets, stageListener(listener, 60, 35), "assets",
+                Math.min(32, Math.max(16, threads)));
         stageIndex = advance(listener, stageIndex, "assets");
 
         com.mclauncher.version.IntegrityCheck.record(versionDir, versionId);
