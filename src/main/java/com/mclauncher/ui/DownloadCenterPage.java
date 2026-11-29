@@ -553,6 +553,21 @@ public class DownloadCenterPage extends VBox {
             return "失败";
         }
         double p = task.progress();
+        // 以状态栏里的 "已完成/总数" 为准，避免底层把失败也算进 100%
+        String sub = task.subtitleProperty().get();
+        if (sub != null) {
+            var m = java.util.regex.Pattern.compile("(\\d+)/(\\d+)").matcher(sub);
+            if (m.find()) {
+                try {
+                    int done = Integer.parseInt(m.group(1));
+                    int total = Integer.parseInt(m.group(2));
+                    if (total > 0 && done < total) {
+                        return Math.round(done * 100.0 / total) + "%";
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
         return p < 0 ? "--" : Math.round(p * 100) + "%";
     }
 }
