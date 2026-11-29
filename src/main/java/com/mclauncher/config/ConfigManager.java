@@ -78,7 +78,23 @@ public class ConfigManager {
                 a.setRefreshToken(TokenCipher.encrypt(a.getRefreshToken()));
             }
             try {
-                Files.writeString(CONFIG_PATH, gson.toJson(config), StandardCharsets.UTF_8);
+                // 原子写：先写临时文件再替换，避免多开时互相写坏 JSON
+                Path tmp = CONFIG_PATH.resolveSibling("acl-config.json.tmp");
+                Path lockFile = CONFIG_PATH.resolveSibling("acl-config.lock");
+                Files.writeString(tmp, gson.toJson(config), StandardCharsets.UTF_8);
+                try (var ch = java.nio.channels.FileChannel.open(lockFile,
+                        java.nio.file.StandardOpenOption.CREATE,
+                        java.nio.file.StandardOpenOption.WRITE);
+                     var ignored = ch.lock()) {
+                    try {
+                        Files.move(tmp, CONFIG_PATH,
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                                java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                    } catch (Exception atomicFailed) {
+                        Files.move(tmp, CONFIG_PATH,
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    }
+                }
             } finally {
                 for (int i = 0; i < config.getAccounts().size() && i < plain.size(); i++) {
                     config.getAccounts().get(i).setAccessToken(plain.get(i)[0]);

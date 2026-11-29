@@ -24,6 +24,14 @@ public class LauncherApplication extends Application {
         if (getParameters().getRaw().contains("--multi")) {
             System.setProperty("acl.multi", "true");
         }
+        boolean multi = true;
+        try {
+            multi = new com.mclauncher.config.ConfigManager().load().isAllowMultiInstance();
+        } catch (Exception ignored) {
+        }
+        if (multi) {
+            System.setProperty("acl.multi", "true");
+        }
         if (!SingleInstance.acquire()) {
             String pid = SingleInstance.runningPid();
             javafx.scene.control.Alert alert = new javafx.scene.control.Alert(

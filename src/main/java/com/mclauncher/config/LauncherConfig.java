@@ -135,6 +135,8 @@ public class LauncherConfig {
     /** 更新镜像前缀（可选），用于 GitHub 下载失败时回退 */
     private String updateMirror = "";
     /** 启动前自动备份（超过 12 小时才备份） */
+    private boolean allowMultiInstance = true;
+
     private boolean autoBackup = false;
     /** 游戏退出后自动备份 */
     private boolean autoBackupOnExit = false;
@@ -379,6 +381,10 @@ public class LauncherConfig {
     public String getUpdateMirror() { return updateMirror; }
 
     public void setUpdateMirror(String v) { this.updateMirror = v; }
+
+    public boolean isAllowMultiInstance() { return allowMultiInstance; }
+
+    public void setAllowMultiInstance(boolean v) { this.allowMultiInstance = v; }
 
     public boolean isAutoBackup() { return autoBackup; }
 
