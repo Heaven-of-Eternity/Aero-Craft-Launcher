@@ -775,6 +775,10 @@ public class MainView {
         // 首次（布局未完成，pillReady=false）无动画吸附，由 runLater initPill 精确定位；之后平滑滑动
         movePillTo(btn, pillReady);
         // 4.4 根页面切换走 PageStack（带 4.2 淡入过渡）
+        // 点到别的页面后，「返回实例」不再保留
+        if (downloadPage != null) {
+            downloadPage.hideBackToInstance();
+        }
         pageStack.showRoot(pages.get(btn));
         if (btn.getText().equals("账号")) {
             accountPage.refresh();

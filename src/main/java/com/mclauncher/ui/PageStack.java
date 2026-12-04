@@ -43,6 +43,11 @@ public class PageStack {
 
     /** 压入子页 */
     public void push(Node page) {
+        // 离开下载页后，“返回实例”按钮不再保留
+        if (!stack.isEmpty()
+                && stack.peek() instanceof com.mclauncher.ui.DownloadPage download) {
+            download.hideBackToInstance();
+        }
         stack.push(page);
         apply(page);
     }
