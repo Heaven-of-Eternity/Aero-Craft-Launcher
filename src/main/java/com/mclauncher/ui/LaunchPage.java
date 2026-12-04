@@ -420,10 +420,12 @@ public class LaunchPage extends VBox {
         // 三条杠后面的倒三角：点开实例切换列表
         Button switchBtn = new Button();
         switchBtn.getStyleClass().add("inst-switch-btn");
-        javafx.scene.shape.SVGPath caret = new javafx.scene.shape.SVGPath();
-        caret.setContent("M 5 7 L 10 13 L 15 7");
-        caret.getStyleClass().add("inst-switch-caret");
-        switchBtn.setGraphic(caret);
+        switchCaret = new javafx.scene.shape.SVGPath();
+        switchCaret.setContent("M 5 7 L 10 13 L 15 7");
+        switchCaret.getStyleClass().add("inst-switch-caret");
+        caretRotate = new javafx.scene.transform.Rotate(0, 10, 10);
+        switchCaret.getTransforms().add(caretRotate);
+        switchBtn.setGraphic(switchCaret);
         switchBtn.setTooltip(new javafx.scene.control.Tooltip("切换实例"));
         switchBtn.setOnAction(e -> showInstanceSwitcher(switchBtn));
         HBox actions = new HBox(8, startBtn, stopBtn, menuBtn, switchBtn);
@@ -1053,6 +1055,12 @@ public class LaunchPage extends VBox {
     }
 
     private void showInstanceSwitcher(javafx.scene.Node anchor) {
+        if (instanceSwitcher != null && instanceSwitcher.isShowing()) {
+            instanceSwitcher.hide();
+            instanceSwitcher = null;
+            animateCaret(false);
+            return;
+        }
         if (allVersions == null || allVersions.isEmpty()) {
             refreshVersions();
         }
@@ -1120,6 +1128,14 @@ public class LaunchPage extends VBox {
         popup.getContent().add(scroll);
 
         var b = card.localToScreen(card.getBoundsInLocal());
+        animateCaret(true);
+        popup.setOnHidden(e -> {
+            animateCaret(false);
+            if (instanceSwitcher == popup) {
+                instanceSwitcher = null;
+            }
+        });
+        instanceSwitcher = popup;
         popup.show(anchor, b.getMinX(), b.getMaxY() + 6);
     }
 
