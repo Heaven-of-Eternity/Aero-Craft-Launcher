@@ -703,6 +703,13 @@ public class LoaderVersionPage extends VBox {
                         }));
         task.stateProperty().addListener((obs, old, now) -> {
             if (now == DownloadCenter.State.DONE) {
+                try {
+                    java.nio.file.Files.createDirectories(
+                            java.nio.file.Path.of(config.getGameDir(), "versions", versionId));
+                    java.nio.file.Files.writeString(java.nio.file.Path.of(config.getGameDir(), "versions", versionId,
+                            ".acl-user-installed"), "1");
+                } catch (Exception ignored) {
+                }
                 Platform.runLater(() -> {
                     log.appendLine("版本 " + versionId + " 安装完成；"
                             + loader.displayName() + " " + loaderVersionId
