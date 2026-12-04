@@ -1040,6 +1040,7 @@ public class LaunchPage extends VBox {
         if (caretRotate == null) {
             return;
         }
+        switchCaret.setContent(open ? "M 5 13 L 10 7 L 15 13" : "M 5 7 L 10 13 L 15 7");
         javafx.animation.Timeline t = new javafx.animation.Timeline(
                 new javafx.animation.KeyFrame(javafx.util.Duration.ZERO,
                         new javafx.animation.KeyValue(caretRotate.angleProperty(),
@@ -1143,9 +1144,7 @@ public class LaunchPage extends VBox {
 
         Label name = new Label(InstanceLabels.title(Paths.get(config.getGameDir()), v.getId()));
         name.getStyleClass().add("inst-switch-name");
-        Label tags = new Label(loader + " · " + mc);
-        tags.getStyleClass().add("inst-switch-tags");
-        VBox texts = new VBox(2, name, tags);
+        VBox texts = new VBox(0, name);
         texts.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(texts, Priority.ALWAYS);
 
