@@ -108,6 +108,8 @@ public class LaunchPage extends VBox {
     private final Label uptimeLabel = new Label("0 分");
     /** 实例切换按钮的下拉箭头（展开时旋转 180°） */
     private javafx.scene.shape.SVGPath switchCaret;
+    private javafx.scene.transform.Rotate caretRotate;
+    private javafx.stage.Popup instanceSwitcher;
     private final Circle heartDot = new Circle(4);
     private final java.time.Instant startedAt = java.time.Instant.now();
 
@@ -1035,18 +1037,18 @@ public class LaunchPage extends VBox {
 
     /** 实例切换弹层：与启动卡片同宽，展开在卡片下方；滚轮滚动、点击切换 */
     private void animateCaret(boolean open) {
-        if (switchCaret == null) {
+        if (caretRotate == null) {
             return;
         }
-        javafx.animation.RotateTransition rt = new javafx.animation.RotateTransition(
-                javafx.util.Duration.millis(160), switchCaret);
-        rt.setToAngle(open ? 180 : 0);
-        rt.setInterpolator(javafx.animation.Interpolator.EASE_BOTH);
-        rt.play();
-        if (!open) {
-            // 播放完归零，避免连续展开时角度累加
-            rt.setOnFinished(e -> switchCaret.setRotate(0));
-        }
+        javafx.animation.Timeline t = new javafx.animation.Timeline(
+                new javafx.animation.KeyFrame(javafx.util.Duration.ZERO,
+                        new javafx.animation.KeyValue(caretRotate.angleProperty(),
+                                caretRotate.getAngle())),
+                new javafx.animation.KeyFrame(javafx.util.Duration.millis(180),
+                        new javafx.animation.KeyValue(caretRotate.angleProperty(),
+                                open ? 180 : 0,
+                                javafx.animation.Interpolator.EASE_BOTH)));
+        t.play();
     }
 
     private void showInstanceSwitcher(javafx.scene.Node anchor) {
