@@ -1081,7 +1081,7 @@ public class LaunchPage extends VBox {
             }
             javafx.scene.Node row = instanceRow(v, popup);
             if (currentVersion != null && currentVersion.getId().equals(v.getId())) {
-                row.getStyleClass().add("kb-focus");
+                row.getStyleClass().add("inst-switch-current");
             }
             rows.add(row);
             list.getChildren().add(row);
