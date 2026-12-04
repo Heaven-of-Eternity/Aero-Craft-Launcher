@@ -206,7 +206,7 @@ public final class LoaderInstaller {
                 return installFabricLike(dir, mcVersion, "quilt", loaderVersion, p);
             }
             case "forge", "neoforge" -> {
-                return installInstaller(dir, mcVersion, loader, p);
+                return installInstaller(dir, mcVersion, loader, loaderVersion, p);
             }
             default -> throw new IOException("未知加载器：" + loader);
         }
@@ -452,7 +452,7 @@ public final class LoaderInstaller {
         }
     }
 
-    private static Result installInstaller(Path gameDir, String mc, String loader, Progress p)
+    private static Result installInstaller(Path gameDir, String mc, String loader, String wantedVersion, Progress p)
             throws IOException {
         String installerUrl;
         String version;
