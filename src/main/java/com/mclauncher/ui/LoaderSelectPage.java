@@ -48,6 +48,9 @@ public class LoaderSelectPage extends VBox {
 
     /** 卡片 id -> 状态 Label（"不安装" / "已选: 版本号"），用于购物车变化时刷新 */
     private final Map<String, Label> tipLabels = new HashMap<>();
+    /** 可选：安装到自定义实例名（留空则用加载器版本号作为实例名） */
+    private final javafx.scene.control.TextField instanceNameField =
+            new javafx.scene.control.TextField();
     /** 右下角"开始下载"大按钮：购物车非空时显示 */
     private Button startDownloadBtn;
 
@@ -109,7 +112,10 @@ public class LoaderSelectPage extends VBox {
         title.getStyleClass().add("page-title");
         Label mcLabel = new Label("Minecraft " + mcVersion.getId());
         mcLabel.getStyleClass().add("loader-mc-label");
-        top.getChildren().addAll(backBtn, title, mcLabel);
+        instanceNameField.setPromptText("实例名称（可选）");
+        instanceNameField.setPrefWidth(190);
+        instanceNameField.getStyleClass().add("loader-instance-name");
+        top.getChildren().addAll(backBtn, title, mcLabel, instanceNameField);
 
         GridPane grid = new GridPane();
         grid.getStyleClass().add("loader-grid");
@@ -585,6 +591,8 @@ public class LoaderSelectPage extends VBox {
             return;
         }
         final String mc = mcVersion.getId();
+        final String customName = instanceNameField.getText() == null
+                ? "" : instanceNameField.getText().trim();
         final String fabricApiVersion = sel.remove("Fabric API");
 
         if (!sel.isEmpty()) {
@@ -601,8 +609,20 @@ public class LoaderSelectPage extends VBox {
                                 loaderName.toLowerCase(java.util.Locale.ROOT), loaderVersion,
                                 (msg, pct) -> task.setSubtitle(msg));
                         com.mclauncher.AuditLog.write("loader", loaderName + " ok " + result);
+                        String finalId = result.versionId();
+                        if (!customName.isBlank() && !customName.equals(finalId)) {
+                            var gameDir2 = java.nio.file.Path.of(config.getGameDir()).toAbsolutePath();
+                            java.nio.file.Path targetDir = gameDir2.resolve("versions")
+                                    .resolve(customName);
+                            if (!java.nio.file.Files.exists(targetDir)) {
+                                com.mclauncher.version.LoaderInstaller.bindToInstance(
+                                        gameDir2, customName, result);
+                                finalId = customName;
+                            }
+                        }
+                        final String installedId = finalId;
                         javafx.application.Platform.runLater(() -> {
-                            config.setLastVersion(result.versionId());
+                            config.setLastVersion(installedId);
                             new com.mclauncher.config.ConfigManager().save(config);
                             onInstalled.run();
                         });
