@@ -164,7 +164,7 @@
 
 .nav-button.selected .nav-icon {
     -fx-stroke: #1A365D;
-    -fx-stroke-width: 1.9;
+    -fx-stroke-width: 1.7;
 }
 
 /* 导航选中高亮滑块：贯穿导航栏的横向圆角矩形长条（底层独立 Region + 透明按钮方案）。
@@ -3811,7 +3811,7 @@
 
 .nav-button.selected .nav-icon {
     -fx-stroke: #1A365D;
-    -fx-stroke-width: 1.9;
+    -fx-stroke-width: 1.7;
 }
 
 /* 导航选中高亮滑块：贯穿导航栏的横向圆角矩形长条（底层独立 Region + 透明按钮方案）。
@@ -10928,7 +10928,7 @@
 .ver-cart-check {
     -fx-fill: transparent;
     -fx-stroke: -mc-primary;
-    -fx-stroke-width: 1.9;
+    -fx-stroke-width: 1.7;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -11493,13 +11493,17 @@
 .lucide-icon {
     -fx-fill: transparent;
     -fx-stroke: -mc-text-sub;
-    -fx-stroke-width: 1.9;
+    -fx-stroke-width: 1.7;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
-.nav-button.selected .lucide-icon,
-.btn-start .lucide-icon {
+.nav-button.selected .lucide-icon {
     -fx-stroke: -mc-primary-deep;
+}
+/* 启动按钮：实心主题色三角，与描边图标区分 */
+.btn-start .lucide-icon {
+    -fx-fill: -mc-primary;
+    -fx-stroke: -mc-primary;
 }
 .nav-button:hover .lucide-icon {
     -fx-stroke: -mc-text;

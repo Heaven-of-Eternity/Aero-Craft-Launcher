@@ -657,7 +657,7 @@ public class MainView {
 
     /** 导航图标：Lucide 24×24 描边，缩放到 17px，颜色由 CSS .lucide-icon 控制 */
     private Node navIcon(String data) {
-        return LucideIcons.node(data, 17);
+        return LucideIcons.node(data, 16);
     }
 
     /** 右下角下载悬浮球：仅在有任务时出现，点击进入下载中心页 */
