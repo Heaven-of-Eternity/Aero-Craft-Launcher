@@ -1092,6 +1092,8 @@ public class MainView {
     }
 
     private void openLoaderSelect(VersionInfo version) {
+        // 每次为新的游戏版本选加载器时从空开始，避免沿用上一次的选择
+        loaderSelection.clear();
         pageStack.push(new LoaderSelectPage(config, downloadManager, versionManager,
                 downloadLog, version, pageStack::pop, pageStack, this::onVersionInstalled,
                 loaderSelection));
