@@ -1671,10 +1671,10 @@ public class InstanceDetailPage extends HBox {
         if (modSelectMode) {
             Label sel = new Label("已选 " + modSelected.size() + " 项");
             sel.getStyleClass().add("hint");
-            Button disable = actionBtn("禁用", "M 4 10 L 16 10", null);
+            Button disable = lucideActionBtn("禁用", LucideIcons.X, null);
             disable.setDisable(modSelected.isEmpty());
             disable.setOnAction(e -> bulkToggleMods(false));
-            Button enable = actionBtn("启用", "M 10 4 L 10 16 M 4 10 L 16 10", null);
+            Button enable = lucideActionBtn("启用", LucideIcons.CHECK, null);
             enable.setDisable(modSelected.isEmpty());
             enable.setOnAction(e -> bulkToggleMods(true));
             Button delete = actionBtn("删除",
