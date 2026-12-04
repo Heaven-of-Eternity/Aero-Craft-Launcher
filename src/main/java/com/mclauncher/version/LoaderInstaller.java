@@ -389,6 +389,51 @@ public final class LoaderInstaller {
         return null;
     }
 
+    /** 安装器需要 launcher_profiles.json 才肯继续 */
+    private static void ensureLauncherProfiles(Path gameDir) {
+        Path f = gameDir.resolve("launcher_profiles.json");
+        if (Files.isRegularFile(f)) {
+            return;
+        }
+        try {
+            Files.writeString(f, "{\"profiles\":{},\"settings\":{},\"version\":3}");
+        } catch (IOException ignored) {
+        }
+    }
+
+    /** 按版本 json 的 javaVersion 选 Java，避免用启动器自身的 21 跑需要 25 的安装器 */
+    private static String pickJavaForMc(Path gameDir, String mc) {
+        int needed = 21;
+        try {
+            Path json = gameDir.resolve("versions").resolve(mc).resolve(mc + ".json");
+            if (Files.isRegularFile(json)) {
+                var root = com.google.gson.JsonParser.parseString(
+                        Files.readString(json)).getAsJsonObject();
+                if (root.has("javaVersion")) {
+                    needed = root.getAsJsonObject("javaVersion")
+                            .get("majorVersion").getAsInt();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        com.mclauncher.core.JavaDetector.JavaInfo best = null;
+        for (var info : com.mclauncher.core.JavaDetector.detectAll()) {
+            if (info.majorVersion() < needed) {
+                continue;
+            }
+            if (best == null || info.majorVersion() < best.majorVersion()) {
+                best = info;
+            }
+        }
+        if (best != null) {
+            try {
+                return Path.of(best.path()).getParent().getParent().toString();
+            } catch (Exception ignored) {
+            }
+        }
+        return System.getProperty("java.home");
+    }
+
     private static Result installInstaller(Path gameDir, String mc, String loader, Progress p)
             throws IOException {
         String installerUrl;
@@ -424,7 +469,16 @@ public final class LoaderInstaller {
                         + version + "/neoforge-" + version + "-installer.jar";
             }
         } else {
-            JsonObject promos = fetchObject("https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json");
+            JsonObject promos = null;
+            for (String promoUrl : new String[]{
+                    "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json",
+                    BMCL + "/forge/promotions_slim.json",
+                    "https://bmclapi2.bangbang93.com/minecraftforge/promotions_slim.json"}) {
+                promos = fetchObject(promoUrl);
+                if (promos != null && promos.has("promos")) {
+                    break;
+                }
+            }
             if (promos == null || !promos.has("promos")) {
                 throw new IOException("获取 Forge 版本列表失败");
             }
@@ -457,7 +511,8 @@ public final class LoaderInstaller {
         }
 
         p.step("正在运行安装器（这一步较慢）…", 0.6);
-        String javaHome = System.getProperty("java.home");
+        ensureLauncherProfiles(gameDir);
+        String javaHome = pickJavaForMc(gameDir, mc);
         Path java = Path.of(javaHome, "bin", "java.exe");
         if (!Files.isRegularFile(java)) {
             java = Path.of(javaHome, "bin", "java");
