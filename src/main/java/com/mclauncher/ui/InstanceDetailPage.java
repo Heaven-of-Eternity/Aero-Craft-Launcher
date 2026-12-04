@@ -356,10 +356,7 @@ public class InstanceDetailPage extends HBox {
     private Button deleteButton(Path target, HBox row) {
         Button del = new Button();
         del.getStyleClass().add("inst-file-del");
-        javafx.scene.shape.SVGPath icon = new javafx.scene.shape.SVGPath();
-        icon.setContent("M 4 5 L 16 5 M 2.5 5 L 3.5 18 L 16.5 18 L 17.5 5 M 7 5 L 7 2.5 L 13 2.5 L 13 5 M 8 8 L 8 15 M 12 8 L 12 15");
-        icon.getStyleClass().add("inst-file-del-icon");
-        del.setGraphic(icon);
+        del.setGraphic(LucideIcons.node(LucideIcons.TRASH, 16));
         del.setOnAction(e -> ConfirmDialog.show(this, "删除 " + target.getFileName(),
                 "文件会移到回收站（可恢复）。", "删除", true, () -> {
                     boolean ok = com.mclauncher.version.LocalTrash.moveToTrash(
@@ -1677,9 +1674,7 @@ public class InstanceDetailPage extends HBox {
             Button enable = lucideActionBtn("启用", LucideIcons.CHECK, null);
             enable.setDisable(modSelected.isEmpty());
             enable.setOnAction(e -> bulkToggleMods(true));
-            Button delete = actionBtn("删除",
-                    "M 4 5 L 16 5 M 2.5 5 L 3.5 18 L 16.5 18 L 17.5 5 "
-                            + "M 7 5 L 7 2.5 L 13 2.5 L 13 5", null);
+            Button delete = lucideActionBtn("删除", LucideIcons.TRASH, null);
             delete.setDisable(modSelected.isEmpty());
             delete.setOnAction(e -> bulkDeleteMods());
             Region sp = new Region();
@@ -2050,11 +2045,7 @@ public class InstanceDetailPage extends HBox {
 
         Button delete = new Button();
         delete.getStyleClass().add("row-icon-btn");
-        SVGPath x = new SVGPath();
-        x.setContent("M 4 5 L 16 5 M 2.5 5 L 3.5 18 L 16.5 18 L 17.5 5 "
-                + "M 7 5 L 7 2.5 L 13 2.5 L 13 5 M 8 8 L 8 15 M 12 8 L 12 15");
-        x.getStyleClass().add("row-icon-glyph");
-        delete.setGraphic(x);
+        delete.setGraphic(LucideIcons.node(LucideIcons.TRASH, 16));
         delete.setOnAction(e -> deleteMod((Path) (rowRef[0] != null
                 ? rowRef[0].getProperties().getOrDefault("modPath", file) : file)));
 
