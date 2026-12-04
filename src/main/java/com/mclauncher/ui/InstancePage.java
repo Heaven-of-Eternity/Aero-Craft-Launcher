@@ -375,6 +375,64 @@ public class InstancePage extends VBox {
         }
     }
 
+    /** 卡片副标题：加载器+版本 · 游戏版本 · 大小 */
+    private String instanceMeta(Path gameDir, VersionInfo v) {
+        String id = v.getId();
+        String lower = id.toLowerCase(java.util.Locale.ROOT);
+        String mc = id;
+        try {
+            Path json = gameDir.resolve("versions").resolve(id).resolve(id + ".json");
+            if (java.nio.file.Files.isRegularFile(json)) {
+                var root = com.google.gson.JsonParser.parseString(
+                        java.nio.file.Files.readString(json)).getAsJsonObject();
+                if (root.has("inheritsFrom")) {
+                    mc = root.get("inheritsFrom").getAsString();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        String loader = null;
+        String loaderVersion = null;
+        String[] prefixes = {"neoforge-", "forge-", "fabric-loader-", "quilt-loader-"};
+        String[] names = {"NeoForge", "Forge", "Fabric", "Quilt"};
+        for (int i = 0; i < prefixes.length; i++) {
+            if (lower.startsWith(prefixes[i])) {
+                loader = names[i];
+                loaderVersion = id.substring(prefixes[i].length());
+                if ("fabric-loader-".equals(prefixes[i]) || "quilt-loader-".equals(prefixes[i])) {
+                    int cut = loaderVersion.indexOf('-');
+                    if (cut > 0) {
+                        loaderVersion = loaderVersion.substring(0, cut);
+                    }
+                }
+                break;
+            }
+        }
+        if (loader == null) {
+            String[][] contains = {{"-neoforge-", "NeoForge"}, {"-forge-", "Forge"},
+                    {"-fabric-", "Fabric"}, {"-quilt-", "Quilt"}};
+            for (String[] c : contains) {
+                int at = lower.indexOf(c[0]);
+                if (at > 0) {
+                    loader = c[1];
+                    loaderVersion = id.substring(at + c[0].length());
+                    if (mc.equals(id)) {
+                        mc = id.substring(0, at);
+                    }
+                    break;
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        if (loader != null) {
+            sb.append(loader).append(' ').append(loaderVersion).append(" · MC ").append(mc);
+        } else {
+            sb.append("Minecraft ").append(id);
+        }
+        sb.append(" · ").append(formatSize(totalSize(gameDir, id)));
+        return sb.toString();
+    }
+
     private HBox buildInstanceCard(Path gameDir, VersionInfo v) {
         HBox card = new HBox(10);
         card.getStyleClass().add("instance-card");
@@ -390,8 +448,7 @@ public class InstancePage extends VBox {
         VBox info = new VBox(4);
         Label name = new Label(InstanceLabels.title(gameDir, v.getId()));
         name.getStyleClass().add("instance-name");
-        Label meta = new Label(v.getType() + " · " + formatSize(totalSize(gameDir, v.getId()))
-                + " · 更新于 " + formatTime(lastModified(versionDir)));
+        Label meta = new Label(instanceMeta(gameDir, v));
         meta.getStyleClass().add("instance-type");
         info.getChildren().addAll(name, meta);
         HBox.setHgrow(info, Priority.ALWAYS);
