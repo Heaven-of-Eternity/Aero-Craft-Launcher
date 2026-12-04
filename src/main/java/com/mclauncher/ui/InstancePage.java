@@ -414,6 +414,18 @@ public class InstancePage extends VBox {
                         }
                     }
                 }
+                if (jsonLoader == null && root.has("mainClass")) {
+                    String mc2 = root.get("mainClass").getAsString().toLowerCase(java.util.Locale.ROOT);
+                    if (mc2.contains("neoforge")) {
+                        jsonLoader = "NeoForge";
+                    } else if (mc2.contains("minecraftforge")) {
+                        jsonLoader = "Forge";
+                    } else if (mc2.contains("fabric")) {
+                        jsonLoader = "Fabric";
+                    } else if (mc2.contains("quilt")) {
+                        jsonLoader = "Quilt";
+                    }
+                }
             }
         } catch (Exception ignored) {
         }
@@ -451,7 +463,7 @@ public class InstancePage extends VBox {
         }
         StringBuilder sb = new StringBuilder();
         if (loader != null) {
-            sb.append(loader).append(' ').append(loaderVersion).append(" · MC ").append(mc);
+            sb.append(loader).append(' ').append(mc);
         } else {
             sb.append("Minecraft ").append(id);
         }
