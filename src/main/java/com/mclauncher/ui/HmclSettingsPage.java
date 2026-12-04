@@ -69,18 +69,8 @@ public final class HmclSettingsPage extends HBox {
             Button item = new Button(names[i]);
             item.getStyleClass().add("inst-nav-item");
             item.setMaxWidth(Double.MAX_VALUE);
-            javafx.scene.shape.SVGPath icon = new javafx.scene.shape.SVGPath();
-            icon.setContent(icons[i]);
-            icon.getStyleClass().add("inst-nav-icon");
-            // 所有图标统一放进 18×18 的容器并居中：
-            // 各条 SVG 路径的包围盒不同，直接当 graphic 会让文字起始位置参差不齐
-            javafx.scene.layout.StackPane iconBox = new javafx.scene.layout.StackPane(icon);
-            iconBox.setMinSize(18, 18);
-            iconBox.setPrefSize(18, 18);
-            iconBox.setMaxSize(18, 18);
-            iconBox.setAlignment(javafx.geometry.Pos.CENTER);
-            item.setGraphic(iconBox);
-            item.setGraphicTextGap(10);
+            item.setGraphic(LucideIcons.node(icons[i], 13));
+            item.setGraphicTextGap(8);
             item.setOnAction(e -> select(index));
             navItems.add(item);
             nav.getChildren().add(item);
