@@ -11511,3 +11511,13 @@
 .title-bar-btn .lucide-icon {
     -fx-stroke: -mc-text;
 }
+/* 设置页导航：Lucide 图标跟随选中态 */
+.inst-nav-item .lucide-icon {
+    -fx-stroke: -mc-text-sub;
+}
+.inst-nav-item:hover .lucide-icon {
+    -fx-stroke: -mc-text;
+}
+.inst-nav-item.selected .lucide-icon {
+    -fx-stroke: -mc-primary-deep;
+}
