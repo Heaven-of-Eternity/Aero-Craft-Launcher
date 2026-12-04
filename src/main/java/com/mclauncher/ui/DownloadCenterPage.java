@@ -408,6 +408,13 @@ public class DownloadCenterPage extends VBox {
             pct.setText(format(task));
         };
         task.progressProperty().addListener(progressListener);
+        task.subtitleProperty().addListener((o, ov, nv) -> {
+            pct.setText(format(task));
+            double r = subtitlePercent(nv);
+            if (r >= 0) {
+                bar.setProgress(r / 100.0);
+            }
+        });
         task.stateProperty().addListener((o, ov, nv) -> {
             pct.setText(format(task));
             // 状态变化时同时校正进度条，避免"数字 100% 但条子很短"
@@ -536,6 +543,24 @@ public class DownloadCenterPage extends VBox {
             hold.play();
         });
         return card;
+    }
+
+    /** 从状态栏的 "已完成/总数" 解析百分比；解析不到返回 -1 */
+    private static double subtitlePercent(String sub) {
+        if (sub == null) {
+            return -1;
+        }
+        var m = java.util.regex.Pattern.compile("(\\d+)/(\\d+)").matcher(sub);
+        if (!m.find()) {
+            return -1;
+        }
+        try {
+            int done = Integer.parseInt(m.group(1));
+            int total = Integer.parseInt(m.group(2));
+            return total > 0 ? done * 100.0 / total : -1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     private String format(TaskItem task) {
