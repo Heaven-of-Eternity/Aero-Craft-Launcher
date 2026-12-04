@@ -428,11 +428,27 @@ public class LoaderSelectPage extends VBox {
                 // 仍是原版（26.3），会以为加载器没装上。
                 String installedId = installedRef[0] != null
                         ? installedRef[0] : findForgeVersionDir(gameDir, mc);
+                String forgeName = instanceNameField.getText() == null
+                        ? "" : instanceNameField.getText().trim();
+                if (!forgeName.isBlank() && installedId != null
+                        && !forgeName.equals(installedId)
+                        && !java.nio.file.Files.exists(gameDir.resolve("versions").resolve(forgeName))) {
+                    var forgeResult = new com.mclauncher.version.LoaderInstaller.Result(
+                            "forge", installedId,
+                            gameDir.resolve("versions").resolve(installedId));
+                    try {
+                        com.mclauncher.version.LoaderInstaller.bindToInstance(
+                                gameDir, forgeName, forgeResult);
+                        installedId = forgeName;
+                    } catch (Exception ignored) {
+                    }
+                }
+                final String forgeInstalled = installedId;
                 Platform.runLater(() -> {
-                    if (installedId != null) {
-                        config.setLastVersion(installedId);
+                    if (forgeInstalled != null) {
+                        config.setLastVersion(forgeInstalled);
                         new com.mclauncher.config.ConfigManager().save(config);
-                        log.appendLine("Forge 安装完成，已切换到实例：" + installedId);
+                        log.appendLine("Forge 安装完成，已切换到实例：" + forgeInstalled);
                     } else {
                         log.appendLine("Forge 安装完成，版本目录已生成");
                     }
@@ -593,6 +609,10 @@ public class LoaderSelectPage extends VBox {
         final String mc = mcVersion.getId();
         final String customName = instanceNameField.getText() == null
                 ? "" : instanceNameField.getText().trim();
+        if (customName.isBlank()) {
+            log.appendLine("请先填写实例名称");
+            return;
+        }
         final String fabricApiVersion = sel.remove("Fabric API");
 
         if (!sel.isEmpty()) {
@@ -684,6 +704,12 @@ public class LoaderSelectPage extends VBox {
 
     /** 确认后真正开始批量下载 */
     private void startBatchDownload() {
+        if (instanceNameField.getText() == null || instanceNameField.getText().isBlank()) {
+            com.mclauncher.AuditLog.write("ui", "instance name required");
+            log.appendLine("请先填写实例名称");
+            instanceNameField.requestFocus();
+            return;
+        }
         // 走全局下载中心：注册成任务 → 自动跳转到下载页显示进度与取消按钮
         DownloadCenter.TaskItem task = DownloadCenter.start(
                 "Minecraft " + mcVersion.getId(),
