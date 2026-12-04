@@ -89,6 +89,16 @@ public class LauncherApplication extends Application {
         stage.setAlwaysOnTop(false);
         stage.setScene(scene);
         stage.show();
+        // 关闭窗口必须真正退出：托盘/AWT 线程会拖住 javaw，导致锁不释放、旧版本一直占着
+        stage.setOnCloseRequest(e -> {
+            try {
+                com.mclauncher.ui.Notifier.shutdown();
+            } catch (Exception ignored) {
+            }
+            com.mclauncher.SingleInstance.release();
+            javafx.application.Platform.exit();
+            System.exit(0);
+        });
 
         // 外部启动脚本：-Dacl.quickplay.instance / -Dacl.quickplay.world
         String autoInstance = System.getProperty("acl.autolaunch.instance");
