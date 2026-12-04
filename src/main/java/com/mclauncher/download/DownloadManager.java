@@ -375,17 +375,19 @@ public class DownloadManager {
     }
 
     private void downloadOnce(String url, Path target) throws IOException {
+        java.net.HttpURLConnection conn = null;
         try {
-            HttpResponse<java.io.InputStream> resp = httpClient.send(
-                    HttpRequest.newBuilder(URI.create(url))
-                            .timeout(Duration.ofSeconds(30))
-                            .GET().build(),
-                    HttpResponse.BodyHandlers.ofInputStream());
-            if (resp.statusCode() / 100 != 2) {
-                Files.deleteIfExists(target);
-                throw new IOException("HTTP " + resp.statusCode() + " (" + url + ")");
+            conn = (java.net.HttpURLConnection) java.net.URI.create(url).toURL().openConnection();
+            conn.setConnectTimeout(8_000);
+            // socket 读超时：服务端卡住不返回 body 时不会再无限等待
+            conn.setReadTimeout(15_000);
+            conn.setRequestProperty("User-Agent",
+                    com.mclauncher.AppInfo.SHORT + "/" + com.mclauncher.AppInfo.VERSION);
+            int code = conn.getResponseCode();
+            if (code / 100 != 2) {
+                throw new IOException("HTTP " + code + " (" + url + ")");
             }
-            try (java.io.InputStream in = resp.body();
+            try (java.io.InputStream in = conn.getInputStream();
                  java.io.OutputStream out = java.nio.file.Files.newOutputStream(target)) {
                 byte[] buf = new byte[64 * 1024];
                 int n;
@@ -398,9 +400,10 @@ public class DownloadManager {
                     }
                 }
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("下载被中断", e);
+        } finally {
+            if (conn != null) {
+                conn.disconnect();
+            }
         }
     }
 
