@@ -411,7 +411,9 @@ public class DownloadManager {
      */
     private void downloadResumable(String url, Path target,
                                    String sha1, long size) throws IOException {
-        Path part = target.resolveSibling(target.getFileName() + ".part");
+        Path part = target.resolveSibling(target.getFileName() + ".part-"
+                + ProcessHandle.current().pid() + "-"
+                + Thread.currentThread().getId());
         try {
             long existing = 0;
             if (Files.isRegularFile(part)) {

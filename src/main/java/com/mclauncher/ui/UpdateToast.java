@@ -61,9 +61,6 @@ public final class UpdateToast {
         HBox head = new HBox(11, icon, text, close);
         head.setAlignment(Pos.TOP_LEFT);
 
-        Region rule = new Region();
-        rule.getStyleClass().add("toast-rule");
-
         Button ignore = new Button("忽略此版本");
         ignore.getStyleClass().add("toast-link");
         ignore.setOnAction(e -> dismiss(host, onIgnore));
@@ -80,7 +77,7 @@ public final class UpdateToast {
         HBox actions = new HBox(6, spacer, ignore, update);
         actions.setAlignment(Pos.CENTER_RIGHT);
 
-        VBox card = new VBox(11, head, rule, actions);
+        VBox card = new VBox(9, head, actions);
         card.setId("aclUpdateToast");
         card.getStyleClass().add("update-toast");
         card.setPadding(new Insets(14, 14, 12, 15));
