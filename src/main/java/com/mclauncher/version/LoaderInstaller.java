@@ -392,11 +392,11 @@ public final class LoaderInstaller {
     /** 安装器需要 launcher_profiles.json 才肯继续 */
     private static void ensureLauncherProfiles(Path gameDir) {
         Path f = gameDir.resolve("launcher_profiles.json");
-        if (Files.isRegularFile(f)) {
-            return;
-        }
+        // 安装器对旧 profiles 内容敏感：每次重置为最小合法结构
         try {
-            Files.writeString(f, "{\"profiles\":{},\"settings\":{},\"version\":3}");
+            Files.deleteIfExists(f);
+            Files.writeString(f, "{\"profiles\":{},\"settings\":{\"enableSnapshots\":false},"
+                    + "\"version\":3}");
         } catch (IOException ignored) {
         }
     }
