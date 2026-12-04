@@ -72,7 +72,34 @@ public final class ForgeInstaller {
                             + "\"version\":3}");
             log.accept("[ACL] 已补建 launcher_profiles.json（安装器前置条件）");
         }
-        log.accept("[ACL] 运行 Forge 安装器：" + jar.getFileName());
+        // 按 MC 版本要求选 Java（26.3 需要 25；用 21 会在写 json 时 AccessDenied）
+        try {
+            javaPath = Path.of(com.mclauncher.version.LoaderInstaller.pickJavaForMc(
+                    gameDir, build.mcVersion()), "bin", "java.exe");
+        } catch (Exception ignored) {
+        }
+        // 清掉上次失败留下的只读/占用目录，否则安装器覆盖 json 会失败
+        for (String name : new String[]{build.mcVersion() + "-forge-" + build.version(),
+                "forge-" + build.version()}) {
+            Path old = gameDir.resolve("versions").resolve(name);
+            if (Files.isDirectory(old)) {
+                try (var walk = Files.walk(old)) {
+                    for (Path q : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                        try {
+                            q.toFile().setWritable(true);
+                        } catch (Exception ignored) {
+                        }
+                        try {
+                            Files.deleteIfExists(q);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        log.accept("[ACL] 运行 Forge 安装器：" + jar.getFileName() + "（Java "
+                + javaPath + "）");
         ProcessBuilder pb = new ProcessBuilder(
                 javaPath.toString(), "-jar", jar.toString(),
                 "--installClient", gameDir.toAbsolutePath().toString());
