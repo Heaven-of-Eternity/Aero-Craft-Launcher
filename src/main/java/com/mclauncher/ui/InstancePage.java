@@ -601,8 +601,18 @@ public class InstancePage extends VBox {
                         return;
                     }
                     Node content = menu.getSkin().getNode();
-                    content.setOnMouseEntered(ev -> hideDelay.stop());
-                    content.setOnMouseExited(ev -> hideDelay.playFromStart());
+                    content.setOnMouseEntered(ev -> {
+                        menuHover[0] = true;
+                        hideDelay.stop();
+                    });
+                    content.setOnMouseExited(ev -> {
+                        menuHover[0] = false;
+                        if (kebab.isHover()) {
+                            hideDelay.stop();
+                        } else {
+                            hideDelay.playFromStart();
+                        }
+                    });
                 });
             }
         };
@@ -623,8 +633,8 @@ public class InstancePage extends VBox {
             }
         });
         kebab.setOnMouseExited(e -> {
-            // 鼠标在菜单上时不要开始收起计时
-            if (pointerInMenu(menu)) {
+            // 鼠标在按钮或菜单上时不要开始收起计时
+            if (menuHover[0] || kebab.isHover()) {
                 hideDelay.stop();
                 return;
             }
@@ -640,7 +650,7 @@ public class InstancePage extends VBox {
                     if (!menu.isShowing()) {
                         return;
                     }
-                    if (pointerInMenu(menu)) {
+                    if (menuHover[0] || kebab.isHover()) {
                         hideDelay.stop();
                     } else if (!hideDelay.getStatus()
                             .equals(javafx.animation.Animation.Status.RUNNING)) {
