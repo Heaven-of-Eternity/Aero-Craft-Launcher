@@ -321,11 +321,7 @@ public class LauncherEngine {
         if (version.getId().toLowerCase(java.util.Locale.ROOT).startsWith("neoforge-")) {
             com.mclauncher.version.NeoForgeFixup.ensure(gameDir, version.getId());
         }
-        int requiredJava = 0;
-        try {
-            requiredJava = Integer.parseInt(version.getJavaVersion());
-        } catch (Exception ignored) {
-        }
+        int requiredJava = requiredJavaFor(gameDir, version);
         // 必须在「所需版本」的范围内挑选，不能一律钳到 21：
         //   · NeoForge/MC 26.3 明确要求 Java 25 —— 钳到 21 会直接拒绝启动
         //   · 老的 Forge（要求 21）在 Java 22+ 上会崩 —— 这时才降到 21
@@ -467,6 +463,35 @@ public class LauncherEngine {
                 onExit.run();
             }
         });
+    }
+
+    /** 沿 inheritsFrom 链找版本 json 的 javaVersion（加载器实例自身通常没写） */
+    private static int requiredJavaFor(Path gameDir, com.mclauncher.version.VersionInfo version) {
+        String id = version.getId();
+        for (int depth = 0; depth < 5 && id != null && !id.isBlank(); depth++) {
+            Path json = gameDir.resolve("versions").resolve(id).resolve(id + ".json");
+            if (!java.nio.file.Files.isRegularFile(json)) {
+                break;
+            }
+            try {
+                var root = com.google.gson.JsonParser.parseString(
+                        java.nio.file.Files.readString(json)).getAsJsonObject();
+                if (root.has("javaVersion")) {
+                    var jv = root.getAsJsonObject("javaVersion");
+                    if (jv.has("majorVersion")) {
+                        return jv.get("majorVersion").getAsInt();
+                    }
+                }
+                id = root.has("inheritsFrom") ? root.get("inheritsFrom").getAsString() : null;
+            } catch (Exception e) {
+                break;
+            }
+        }
+        try {
+            return Integer.parseInt(version.getJavaVersion());
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     /** 找到主版本 >= needed 的 Java（取满足条件里最旧的一个，避免过新） */
