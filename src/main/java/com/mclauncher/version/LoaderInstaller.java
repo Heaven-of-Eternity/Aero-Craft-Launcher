@@ -527,11 +527,29 @@ public final class LoaderInstaller {
         // 直接跑官方安装器：内置的 profile 解析器在部分网络下会长时间卡住，
         // 而且安装器本身已经带 creeperhost 镜像，成功率更高。
         p.step("正在运行安装器（这一步较慢）…", 0.6);
+        Path modsBackup = null;
         // 清掉残留的旧版本目录（上次失败可能留下只读/被占用的文件）
         for (String name : new String[]{mc + "-" + loader + "-" + version,
                 loader + "-" + version}) {
             Path old = gameDir.resolve("versions").resolve(name);
             if (Files.isDirectory(old)) {
+                Path m = old.resolve("mods");
+                if (modsBackup == null && Files.isDirectory(m)) {
+                    try {
+                        Path backup = old.getParent().resolve(".mods-" + old.getFileName());
+                        if (Files.exists(backup)) {
+                            try (var w = Files.walk(backup)) {
+                                for (Path q2 : w.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                                    Files.deleteIfExists(q2);
+                                }
+                            }
+                        }
+                        Files.move(m, backup);
+                        modsBackup = backup;
+                    } catch (Exception ignored) {
+                        modsBackup = null;
+                    }
+                }
                 try (var walk = Files.walk(old)) {
                     for (Path q : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
                         try {
@@ -614,6 +632,21 @@ public final class LoaderInstaller {
                         .max(java.util.Comparator.comparing(
                                 (java.nio.file.Path d) -> d.resolve(d.getFileName().toString() + ".json").toFile().lastModified()))
                         .orElse(vdir);
+            }
+        }
+        if (modsBackup != null) {
+            try {
+                Path targetMods = vdir.resolve("mods");
+                if (Files.exists(targetMods)) {
+                    try (var w = Files.walk(targetMods)) {
+                        for (Path q : w.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                            Files.deleteIfExists(q);
+                        }
+                    }
+                }
+                Files.createDirectories(vdir);
+                Files.move(modsBackup, targetMods);
+            } catch (Exception ignored) {
             }
         }
         NeoForgeFixup.ensure(gameDir, vdir.getFileName().toString());
