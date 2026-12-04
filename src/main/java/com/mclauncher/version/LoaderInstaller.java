@@ -499,17 +499,8 @@ public final class LoaderInstaller {
         if (!Files.isRegularFile(jar) || Files.size(jar) < 1024) {
             download(installerUrl, jar);
         }
-        // 优先按 HMCL 的方式：解析 install_profile.json 自己跑 processors（不启动安装器 GUI/CLI）
-        try {
-            p.step("解析安装配置…", 0.55);
-            var r = ForgeProfileInstaller.install(gameDir, jar, p);
-            NeoForgeFixup.ensure(gameDir, r.versionId());
-            p.step("加载器安装完成", 1.0);
-            return new Result(loader, r.versionId(), r.versionDir());
-        } catch (Exception e) {
-            System.out.println("[Forge] profile 安装失败，退回 installer 执行：" + e.getMessage());
-        }
-
+        // 直接跑官方安装器：内置的 profile 解析器在部分网络下会长时间卡住，
+        // 而且安装器本身已经带 creeperhost 镜像，成功率更高。
         p.step("正在运行安装器（这一步较慢）…", 0.6);
         ensureLauncherProfiles(gameDir);
         String javaHome = pickJavaForMc(gameDir, mc);
