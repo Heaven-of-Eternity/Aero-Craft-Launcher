@@ -1030,6 +1030,25 @@ public class InstancePage extends VBox {
     }
 
     /** 指针是否落在已打开菜单的窗口范围内 */
+    /** 指针是否仍停在某个节点上（用于 hover 菜单的保持判定） */
+    private static boolean pointerOverNode(javafx.scene.Node node) {
+        try {
+            if (node == null || node.getScene() == null) {
+                return false;
+            }
+            var b = node.localToScreen(node.getBoundsInLocal());
+            var p = java.awt.MouseInfo.getPointerInfo();
+            if (b == null || p == null) {
+                return false;
+            }
+            var pt = p.getLocation();
+            return pt.x >= b.getMinX() && pt.x <= b.getMaxX()
+                    && pt.y >= b.getMinY() && pt.y <= b.getMaxY();
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     private static boolean pointerInMenu(ContextMenu menu) {
         try {
             var scene = menu.getScene();
