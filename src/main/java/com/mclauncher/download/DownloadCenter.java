@@ -430,7 +430,7 @@ public final class DownloadCenter {
         try {
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setConnectTimeout(15_000);
-            conn.setReadTimeout(60_000);
+            conn.setReadTimeout(20_000);
             conn.setInstanceFollowRedirects(true);
             if (userAgent != null) {
                 conn.setRequestProperty("User-Agent", userAgent);
@@ -457,6 +457,11 @@ public final class DownloadCenter {
                         }
                         out.write(buf, 0, n);
                         read += n;
+                        com.mclauncher.download.SpeedMeter.addBytes(n);
+                        task.setSubtitle(formatSize(read) + " / "
+                                + (total > 0 ? formatSize(total) : "?"));
+                        task.setSpeedText(com.mclauncher.download.SpeedMeter.format(
+                                com.mclauncher.download.SpeedMeter.bytesPerSecond()));
                         task.setProgress(total > 0 ? (double) read / total : -1);
                     }
                 }
