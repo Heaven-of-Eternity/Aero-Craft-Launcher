@@ -436,7 +436,7 @@ public class LaunchPage extends VBox {
         HBox.setHgrow(main, Priority.ALWAYS);
 
         // ---- 右侧状态栏：时钟 / 运行时长 ----
-        VBox rail = new VBox(12, railClockCard(), railUptimeCard());
+        VBox rail = new VBox(railCombinedCard());
         rail.setMinWidth(300);
         rail.setPrefWidth(300);
         rail.setMaxWidth(300);
@@ -537,6 +537,28 @@ public class LaunchPage extends VBox {
         HBox.setHgrow(right, Priority.ALWAYS);
 
         VBox card = new VBox(10, title, row);
+        card.getStyleClass().addAll("panel-card", "rail-card");
+        return card;
+    }
+
+    /** 右栏：本次启动 + 当前时间合并为一张卡 */
+    private VBox railCombinedCard() {
+        Label title = new Label("本次启动");
+        title.getStyleClass().add("rail-title");
+
+        uptimeLabel.getStyleClass().add("rail-uptime");
+        heartDot.getStyleClass().add("accent-fill");
+        Label state = new Label("运行中");
+        state.getStyleClass().add("rail-key");
+        HBox statusRow = new HBox(8, heartDot, uptimeLabel, state);
+        statusRow.setAlignment(Pos.BASELINE_LEFT);
+
+        clockText.getStyleClass().add("rail-clock");
+        clockSub.getStyleClass().add("rail-key");
+        HBox clockRow = new HBox(8, clockText, clockSub);
+        clockRow.setAlignment(Pos.BASELINE_LEFT);
+
+        VBox card = new VBox(6, title, statusRow, clockRow);
         card.getStyleClass().addAll("panel-card", "rail-card");
         return card;
     }

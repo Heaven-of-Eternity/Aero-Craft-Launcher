@@ -2826,7 +2826,7 @@
 }
 .setting-hint {
     -fx-font-size: 12px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .setting-path {
     -fx-font-size: 12.5px;
@@ -2877,7 +2877,7 @@
 }
 .crash-label {
     -fx-font-size: 12px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .crash-value {
     -fx-font-size: 13px;
@@ -2917,7 +2917,7 @@
 }
 .rail-key {
     -fx-font-size: 12px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .rail-value {
     -fx-font-size: 12.5px;
@@ -3043,12 +3043,12 @@
     -fx-font-size: 10px;
 }
 .version-row .tag-loader {
-    -fx-background-color: #E8F0FA;
-    -fx-text-fill: #4C77A8;
+    -fx-background-color: #E3ECF7;
+    -fx-text-fill: #35597F;
 }
 .version-row .tag-mc {
-    -fx-background-color: #F1F3F6;
-    -fx-text-fill: #64748B;
+    -fx-background-color: #EEF1F4;
+    -fx-text-fill: #475467;
 }
 
 /* 启动页轮播：一次只显示一个实例 */
@@ -3339,7 +3339,7 @@
 }
 .mod-drawer-count {
     -fx-font-size: 11px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .mod-drawer-scroll {
     -fx-background-color: transparent;
@@ -3372,11 +3372,11 @@
 }
 .mod-drawer-version {
     -fx-font-size: 10px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .mod-drawer-empty {
     -fx-font-size: 11.5px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
     -fx-padding: 8 4 8 4;
 }
 
@@ -3470,7 +3470,7 @@
 }
 .trash-item-sub {
     -fx-font-size: 11px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .trash-item-hint {
     -fx-font-size: 11px;
@@ -3478,7 +3478,7 @@
 }
 .trash-empty {
     -fx-font-size: 12.5px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
     -fx-padding: 16 4 16 4;
 }
 .trash-btn-icon {
@@ -3545,7 +3545,7 @@
 }
 .setting-row-desc {
     -fx-font-size: 11px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 
 /* 实例详情：日志空状态 */
@@ -3626,7 +3626,7 @@
 }
 .ms-code-desc {
     -fx-font-size: 12.5px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .ms-code-box {
     -fx-background-color: #FBF3E6;
@@ -6473,7 +6473,7 @@
 }
 .setting-hint {
     -fx-font-size: 12px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .setting-path {
     -fx-font-size: 12.5px;
@@ -6524,7 +6524,7 @@
 }
 .crash-label {
     -fx-font-size: 12px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .crash-value {
     -fx-font-size: 13px;
@@ -6564,7 +6564,7 @@
 }
 .rail-key {
     -fx-font-size: 12px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .rail-value {
     -fx-font-size: 12.5px;
@@ -6690,12 +6690,12 @@
     -fx-font-size: 10px;
 }
 .version-row .tag-loader {
-    -fx-background-color: #E8F0FA;
-    -fx-text-fill: #4C77A8;
+    -fx-background-color: #E3ECF7;
+    -fx-text-fill: #35597F;
 }
 .version-row .tag-mc {
-    -fx-background-color: #F1F3F6;
-    -fx-text-fill: #64748B;
+    -fx-background-color: #EEF1F4;
+    -fx-text-fill: #475467;
 }
 
 /* 启动页轮播：一次只显示一个实例 */
@@ -6986,7 +6986,7 @@
 }
 .mod-drawer-count {
     -fx-font-size: 11px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .mod-drawer-scroll {
     -fx-background-color: transparent;
@@ -7019,11 +7019,11 @@
 }
 .mod-drawer-version {
     -fx-font-size: 10px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .mod-drawer-empty {
     -fx-font-size: 11.5px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
     -fx-padding: 8 4 8 4;
 }
 
@@ -7117,7 +7117,7 @@
 }
 .trash-item-sub {
     -fx-font-size: 11px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .trash-item-hint {
     -fx-font-size: 11px;
@@ -7125,7 +7125,7 @@
 }
 .trash-empty {
     -fx-font-size: 12.5px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
     -fx-padding: 16 4 16 4;
 }
 .trash-btn-icon {
@@ -7192,7 +7192,7 @@
 }
 .setting-row-desc {
     -fx-font-size: 11px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 
 /* 实例详情：日志空状态 */
@@ -7273,7 +7273,7 @@
 }
 .ms-code-desc {
     -fx-font-size: 12.5px;
-    -fx-text-fill: #8A94A6;
+    -fx-text-fill: #5E6B60;
 }
 .ms-code-box {
     -fx-background-color: #FBF3E6;
