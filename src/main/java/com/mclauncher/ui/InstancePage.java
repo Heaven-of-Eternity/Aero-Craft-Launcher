@@ -584,6 +584,8 @@ public class InstancePage extends VBox {
         javafx.animation.PauseTransition hideDelay =
                 new javafx.animation.PauseTransition(javafx.util.Duration.millis(700));
         hideDelay.setOnFinished(e -> menu.hide());
+        // 用 JavaFX 自身的 hover 状态判断，避免 AWT 坐标在高 DPI 下与 JavaFX 屏幕坐标不一致
+        final boolean[] menuHover = {false};
 
         Runnable open = () -> {
             hideDelay.stop();
