@@ -48,13 +48,10 @@ public class InstanceDetailPage extends HBox {
 
     private static final String[] NAMES = {"模组", "资源包", "存档", "光影"};
     private static final String[] ICONS = {
-            "M 3 3 H 7 V 7 H 3 Z M 9 3 H 13 V 7 H 9 Z M 3 9 H 7 V 13 H 3 Z M 9 9 H 13 V 13 H 9 Z",
-            "M 2 5 L 8 2 L 14 5 L 8 8 Z M 2 5 V 12 L 8 15 L 14 12 V 5",
-            "M 2 4 H 6 L 8 6 H 14 V 13 H 2 Z",
-            // 光影：太阳 + 光线
-            "M 10 6.5 A 3.5 3.5 0 1 1 9.99 6.5 Z M 10 1.5 L 10 3.2 "
-                    + "M 10 13.2 L 10 14.9 M 1.5 8 L 3.2 8 M 13.2 8 L 14.9 8 "
-                    + "M 4 2 L 5.2 3.2 M 11.2 9.4 L 12.4 10.6",
+            LucideIcons.PACKAGE,
+            LucideIcons.IMAGE,
+            LucideIcons.ARCHIVE,
+            LucideIcons.SUN
     };
 
     /** MainView 注入：进入指定世界的启动器（instanceId, 世界文件夹名） */
@@ -166,14 +163,7 @@ public class InstanceDetailPage extends HBox {
             item.getStyleClass().add("inst-nav-item");
             item.setMaxWidth(Double.MAX_VALUE);
             item.setMinHeight(34);
-            SVGPath p = new SVGPath();
-            p.setContent(ICONS[i]);
-            p.getStyleClass().add("inst-nav-icon");
-            StackPane box = new StackPane(p);
-            box.setPrefSize(16, 16);
-            box.setMinSize(16, 16);
-            box.setMaxSize(16, 16);
-            item.setGraphic(box);
+            item.setGraphic(LucideIcons.node(ICONS[i], 16));
             item.setOnAction(e -> select(index));
             navItems.add(item);
             nav.getChildren().add(item);
@@ -1554,6 +1544,18 @@ public class InstanceDetailPage extends HBox {
         return button;
     }
 
+    /** 带 Lucide 描边图标的按钮（24 网格，缩放到 15px） */
+    private Button lucideActionBtn(String text, String path, Runnable action) {
+        Button button = new Button(text);
+        button.getStyleClass().add("detail-action");
+        button.setGraphic(LucideIcons.node(path, 15));
+        button.setGraphicTextGap(6);
+        if (action != null) {
+            button.setOnAction(e -> action.run());
+        }
+        return button;
+    }
+
     /** 模组管理：启用/禁用（改后缀 .disabled）、删除、拖入安装，布局参照 HMCL 的模组列表。 */
     private Node modsSection() {
         VBox box = section("模组");
@@ -1631,22 +1633,16 @@ public class InstanceDetailPage extends HBox {
         loader.setDaemon(true);
         loader.start();
 
-        Button open = actionBtn("打开文件夹",
-                "M 3 5.5 C 3 4.7 3.6 4 4.4 4 L 8 4 L 9.5 5.6 L 15.6 5.6 "
-                        + "C 16.4 5.6 17 6.3 17 7.1 L 17 14.2 C 17 15 16.4 15.7 15.6 15.7 "
-                        + "L 4.4 15.7 C 3.6 15.7 3 15 3 14.2 Z",
+        Button open = lucideActionBtn("打开文件夹", LucideIcons.FOLDER,
                 () -> openFolder(modsDir));
 
-        Button downloadMods = actionBtn("下载模组",
-                "M 10 3.5 L 10 12 M 6 8.5 L 10 12.5 L 14 8.5 M 4 15.5 L 16 15.5",
+        Button downloadMods = lucideActionBtn("下载模组", LucideIcons.DOWNLOAD,
                 () -> jumpDownload(ModResourcePage.Category.MOD));
 
         Region actionsSpacer = new Region();
         HBox.setHgrow(actionsSpacer, Priority.ALWAYS);
-        Button manage = actionBtn(modSelectMode ? "退出管理" : "管理",
-                "M 3 5.5 L 4.6 7 M 3 10.5 L 4.6 12 M 3 15.5 L 4.6 17 "
-                        + "M 7.5 5.5 L 17 5.5 M 7.5 10.5 L 17 10.5 M 7.5 15.5 L 17 15.5",
-                null);
+        Button manage = lucideActionBtn(modSelectMode ? "退出管理" : "管理",
+                LucideIcons.LIST, null);
         if (modSelectMode) {
             manage.getStyleClass().add("active");
         }
@@ -1655,10 +1651,9 @@ public class InstanceDetailPage extends HBox {
             modSelected.clear();
             select(0, false);
         });
-        Button checkUpdates = actionBtn("检查更新",
-                "M 10 3 A 7 7 0 1 1 3 10 M 10 3 V 7 M 10 3 H 6",
+        Button checkUpdates = lucideActionBtn("检查更新", LucideIcons.REFRESH,
                 () -> checkModUpdates(modsDir, files));
-        Button refreshMods = actionBtn("刷新", "M 10 4 A 6 6 0 1 1 4 10 M 10 4 V 7.5 M 10 4 H 6.5",
+        Button refreshMods = lucideActionBtn("刷新", LucideIcons.REFRESH,
                 () -> select(0, false));
         HBox actions = new HBox(8, open, downloadMods, checkUpdates, refreshMods, manage,
                 actionsSpacer,

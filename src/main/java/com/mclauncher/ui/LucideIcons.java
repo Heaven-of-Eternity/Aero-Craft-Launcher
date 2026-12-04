@@ -39,6 +39,29 @@ public final class LucideIcons {
                     + "2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051"
                     + "a2.34 2.34 0 0 0 3.319-1.915 "
                     + "M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z";
+    public static final String FOLDER =
+            "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z";
+    public static final String REFRESH =
+            "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8 M21 3v5h-5 "
+                    + "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16 M8 16H3v5";
+    public static final String LIST =
+            "M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01";
+    public static final String PACKAGE =
+            "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73Z "
+                    + "M12 22V12 M3.3 7l7.7 4.4 7.7-4.4 M7.7 4.5l8.6 5";
+    public static final String IMAGE =
+            "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z "
+                    + "M8.5 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z M21 15l-5-5L5 21";
+    public static final String ARCHIVE =
+            "M3 4h18v4H3z M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8 M10 12h4";
+    public static final String SUN =
+            "M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 "
+                    + "M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41 "
+                    + "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z";
+    public static final String SEARCH =
+            "M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z M21 21l-4.34-4.34";
+    public static final String TRASH =
+            "M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2";
     public static final String SLIDERS =
             "M10 5H3 M12 19H3 M14 3v4 M16 17v4 M21 12h-9 M21 19h-5 M21 5h-7 M8 10v4 M8 12H3";
     public static final String GAMEPAD =
