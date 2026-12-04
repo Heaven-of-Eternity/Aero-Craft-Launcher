@@ -627,7 +627,7 @@ public class InstancePage extends VBox {
                 return;
             }
             Object intent = menu.getUserData();
-            double ms = intent instanceof HoverIntent hi && hi.keepOpen() ? 300 : 220;
+            double ms = intent instanceof HoverIntent hi && hi.keepOpen() ? 500 : 420;
             hideDelay.setDuration(javafx.util.Duration.millis(ms));
             hideDelay.playFromStart();
         });
