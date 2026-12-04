@@ -112,7 +112,7 @@ public class LoaderSelectPage extends VBox {
         title.getStyleClass().add("page-title");
         Label mcLabel = new Label("Minecraft " + mcVersion.getId());
         mcLabel.getStyleClass().add("loader-mc-label");
-        instanceNameField.setPromptText("实例名称（可选）");
+        instanceNameField.setPromptText("实例名称（必填）");
         instanceNameField.setPrefWidth(190);
         instanceNameField.getStyleClass().add("loader-instance-name");
         top.getChildren().addAll(backBtn, title, mcLabel, instanceNameField);
@@ -326,6 +326,11 @@ public class LoaderSelectPage extends VBox {
 
     /** 收集购物车全部已选加载器及版本，弹出确认后执行批量下载（沿用 installVersion 纯净版流程） */
     private void startDownloadAll() {
+        if (instanceNameField.getText() == null || instanceNameField.getText().isBlank()) {
+            log.appendLine("请先填写实例名称");
+            instanceNameField.requestFocus();
+            return;
+        }
         Map<String, String> sel = selectionController.selections();
         if (sel.isEmpty()) {
             return;
