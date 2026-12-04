@@ -69,8 +69,8 @@ public final class HmclSettingsPage extends HBox {
             Button item = new Button(names[i]);
             item.getStyleClass().add("inst-nav-item");
             item.setMaxWidth(Double.MAX_VALUE);
-            item.setGraphic(LucideIcons.node(icons[i], 13));
-            item.setGraphicTextGap(8);
+            item.setGraphic(LucideIcons.node(icons[i], 16));
+            item.setGraphicTextGap(11);
             item.setOnAction(e -> select(index));
             navItems.add(item);
             nav.getChildren().add(item);
