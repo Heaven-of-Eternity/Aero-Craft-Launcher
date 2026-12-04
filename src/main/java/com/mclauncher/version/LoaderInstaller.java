@@ -544,6 +544,27 @@ public final class LoaderInstaller {
                 }
             }
         }
+        // NeoForge 的 patched 库若上次写了一半/只读，安装器会 UncheckedIOException
+        if ("neoforge".equals(loader)) {
+            Path patched = gameDir.resolve("libraries").resolve("net/neoforged")
+                    .resolve("minecraft-client-patched").resolve(version);
+            if (Files.isDirectory(patched)) {
+                try (var walk = Files.walk(patched)) {
+                    for (Path q : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                        try {
+                            q.toFile().setWritable(true);
+                        } catch (Exception ignored) {
+                        }
+                        try {
+                            Files.deleteIfExists(q);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
         ensureLauncherProfiles(gameDir);
         String javaHome = pickJavaForMc(gameDir, mc);
         Path javaExe = Path.of(javaHome, "bin", "java.exe");
