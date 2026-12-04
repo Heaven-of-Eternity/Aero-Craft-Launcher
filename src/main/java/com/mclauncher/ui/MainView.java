@@ -582,7 +582,8 @@ public class MainView {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Button minBtn = new Button("—");
+        Button minBtn = new Button();
+        minBtn.setGraphic(LucideIcons.node(LucideIcons.MINUS, 14));
         minBtn.getStyleClass().addAll("title-bar-btn", "title-bar-min");
         minBtn.setOnAction(e -> {
             e.consume();
@@ -591,7 +592,8 @@ public class MainView {
             }
         });
 
-        Button closeBtn = new Button("✕");
+        Button closeBtn = new Button();
+        closeBtn.setGraphic(LucideIcons.node(LucideIcons.X, 14));
         closeBtn.getStyleClass().addAll("title-bar-btn", "title-bar-close");
         closeBtn.setOnAction(e -> {
             e.consume();
@@ -634,14 +636,12 @@ public class MainView {
     }
 
     /** 导航线性图标常量（16x16 逻辑坐标，线框风；CSS .nav-icon 控制描边颜色） */
-    private static final String ICON_LAUNCH = "M3.5 3.5 L12.5 8 L3.5 12.5 Z"; // 播放三角
-    private static final String ICON_INSTANCE = "M3 3 h3.8 v3.8 H3 Z M9.2 3 H13 v3.8 H9.2 Z M3 9.2 h3.8 V13 H3 Z M9.2 9.2 H13 V13 H9.2 Z"; // 四宫格（方块 3.8、间隙 2.4，小尺寸下保持线框感）
-    private static final String ICON_DOWNLOAD = "M8 2.5 V10 M4.6 6.6 L8 10.2 L11.4 6.6 M3 13.6 H13"; // 向下箭头+底横线
-    private static final String ICON_TUNNEL =
-            "M 4 12 A 8 8 0 0 1 20 12 M 8 12 A 4 4 0 0 1 16 12 "
-                    + "M 12 12 L 12 12 M 2 16 L 22 16";
-    private static final String ICON_SETTINGS = "M8 2 L12.8 4.9 V10.8 L8 13.7 L3.2 10.8 V4.9 Z M8 5.8 a2.2 2.2 0 1 0 0.01 0 Z"; // 六边形+内圆
-    private static final String ICON_ACCOUNT = "M8 3.1 a2.9 2.9 0 1 0 0.01 0 Z M3.4 13.4 c1.3 -3 8 -3 9.2 0"; // 头像+肩线
+    private static final String ICON_LAUNCH = LucideIcons.PLAY;
+    private static final String ICON_INSTANCE = LucideIcons.GRID;
+    private static final String ICON_DOWNLOAD = LucideIcons.DOWNLOAD;
+    private static final String ICON_TUNNEL = LucideIcons.GLOBE;
+    private static final String ICON_SETTINGS = LucideIcons.SETTINGS;
+    private static final String ICON_ACCOUNT = LucideIcons.USER;
 
     private Button navButton(String label, Node page, String iconData) {
         Button btn = new Button(label);
@@ -655,17 +655,9 @@ public class MainView {
         return btn;
     }
 
-    /** 导航线性图标（16x16 逻辑坐标线框风，CSS .nav-icon 控制颜色，选中态加深） */
+    /** 导航图标：Lucide 24×24 描边，缩放到 17px，颜色由 CSS .lucide-icon 控制 */
     private Node navIcon(String data) {
-        SVGPath svg = new SVGPath();
-        svg.setContent(data);
-        svg.getStyleClass().add("nav-icon");
-        StackPane box = new StackPane(svg);
-        box.setPrefSize(16, 16);
-        box.setMinSize(16, 16);
-        box.setMaxSize(16, 16);
-        box.setMouseTransparent(true);
-        return box;
+        return LucideIcons.node(data, 17);
     }
 
     /** 右下角下载悬浮球：仅在有任务时出现，点击进入下载中心页 */

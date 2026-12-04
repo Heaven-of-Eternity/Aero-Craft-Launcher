@@ -11488,3 +11488,26 @@
 .instance-kebab:focused {
     -fx-background-color: rgba(0, 0, 0, 0.05);
 }
+
+/* Lucide 描边图标（morphicons 默认图标集）：统一由主题色驱动 */
+.lucide-icon {
+    -fx-fill: transparent;
+    -fx-stroke: -mc-text-sub;
+    -fx-stroke-width: 1.9;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+.nav-button.selected .lucide-icon,
+.btn-start .lucide-icon {
+    -fx-stroke: -mc-primary-deep;
+}
+.nav-button:hover .lucide-icon {
+    -fx-stroke: -mc-text;
+}
+.btn-stop .lucide-icon {
+    -fx-stroke: -mc-text-sub;
+}
+.btn-menu .lucide-icon,
+.title-bar-btn .lucide-icon {
+    -fx-stroke: -mc-text;
+}

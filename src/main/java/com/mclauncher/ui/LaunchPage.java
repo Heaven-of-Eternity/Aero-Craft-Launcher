@@ -406,15 +406,21 @@ public class LaunchPage extends VBox {
         carouselHost.setMaxHeight(110);
 
         startBtn.getStyleClass().add("btn-start");
+        startBtn.setText("");
+        startBtn.setGraphic(LucideIcons.node(LucideIcons.PLAY, 18));
         if (com.mclauncher.ui.AprilFools.active(config)) {
             startBtn.setText("开玩！");
             enableAprilFoolsDodge();
         }
         startBtn.setOnAction(e -> startGame());
         stopBtn.getStyleClass().add("btn-stop");
+        stopBtn.setText("");
+        stopBtn.setGraphic(LucideIcons.node(LucideIcons.PAUSE, 16));
         stopBtn.setDisable(true);
         stopBtn.setOnAction(e -> stopGame());
         menuBtn.getStyleClass().add("btn-menu");
+        menuBtn.setText("");
+        menuBtn.setGraphic(LucideIcons.node(LucideIcons.MENU, 16));
         menuBtn.setOnAction(e -> showMenu());
 
         // 三条杠后面的倒三角：点开实例切换列表
