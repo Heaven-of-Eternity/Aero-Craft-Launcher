@@ -390,9 +390,8 @@ public class LoaderSelectPage extends VBox {
                 java.nio.file.Path gameDir = java.nio.file.Path.of(config.getGameDir())
                         .toAbsolutePath();
                 java.nio.file.Path javaPath = java.nio.file.Path.of(
-                        com.mclauncher.core.JavaDetector.recommend() == null
-                                ? System.getProperty("java.home") + "/bin/java.exe"
-                                : com.mclauncher.core.JavaDetector.recommend().path());
+                        com.mclauncher.version.LoaderInstaller.pickJavaForMc(gameDir, mc),
+                        "bin", "java.exe");
                 com.mclauncher.core.Task forgeTask = new com.mclauncher.core.Task(
                         "Forge " + build.version(), 2);
                 // 优先用 HMCL 式安装（解析 install_profile + 跑 processors），
@@ -553,9 +552,8 @@ public class LoaderSelectPage extends VBox {
         } catch (Exception profileEx) {
             com.mclauncher.AuditLog.write("forge", "profile failed: " + profileEx);
             java.nio.file.Path javaPath = java.nio.file.Path.of(
-                    com.mclauncher.core.JavaDetector.recommend() == null
-                            ? System.getProperty("java.home") + "/bin/java.exe"
-                            : com.mclauncher.core.JavaDetector.recommend().path());
+                    com.mclauncher.version.LoaderInstaller.pickJavaForMc(gameDir, mc),
+                    "bin", "java.exe");
             com.mclauncher.download.ForgeInstaller.install(javaPath, gameDir, build, null,
                     line -> com.mclauncher.AuditLog.write("forge-cli", line));
             installed = findForgeVersionDir(gameDir, mc);

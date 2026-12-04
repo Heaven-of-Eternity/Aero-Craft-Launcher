@@ -402,7 +402,7 @@ public final class LoaderInstaller {
     }
 
     /** 按版本 json 的 javaVersion 选 Java，避免用启动器自身的 21 跑需要 25 的安装器 */
-    private static String pickJavaForMc(Path gameDir, String mc) {
+    public static String pickJavaForMc(Path gameDir, String mc) {
         int needed = 21;
         try {
             Path json = gameDir.resolve("versions").resolve(mc).resolve(mc + ".json");
