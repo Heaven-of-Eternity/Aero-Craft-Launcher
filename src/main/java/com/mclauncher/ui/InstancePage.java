@@ -380,6 +380,8 @@ public class InstancePage extends VBox {
         String id = v.getId();
         String lower = id.toLowerCase(java.util.Locale.ROOT);
         String mc = id;
+        String jsonLoader = null;
+        String jsonLoaderVersion = null;
         try {
             Path json = gameDir.resolve("versions").resolve(id).resolve(id + ".json");
             if (java.nio.file.Files.isRegularFile(json)) {
@@ -388,11 +390,35 @@ public class InstancePage extends VBox {
                 if (root.has("inheritsFrom")) {
                     mc = root.get("inheritsFrom").getAsString();
                 }
+                // 从 libraries 判断加载器（自定义实例名时 id 里看不出加载器）
+                if (root.has("libraries")) {
+                    for (var el : root.getAsJsonArray("libraries")) {
+                        if (!el.isJsonObject() || !el.getAsJsonObject().has("name")) {
+                            continue;
+                        }
+                        String ln = el.getAsJsonObject().get("name").getAsString();
+                        String[][] marks = {
+                                {"net.neoforged:neoforge:", "NeoForge"},
+                                {"net.minecraftforge:forge:", "Forge"},
+                                {"net.fabricmc:fabric-loader:", "Fabric"},
+                                {"org.quiltmc:quilt-loader:", "Quilt"}};
+                        for (String[] m : marks) {
+                            if (ln.startsWith(m[0])) {
+                                jsonLoader = m[1];
+                                jsonLoaderVersion = ln.substring(m[0].length());
+                                break;
+                            }
+                        }
+                        if (jsonLoader != null) {
+                            break;
+                        }
+                    }
+                }
             }
         } catch (Exception ignored) {
         }
-        String loader = null;
-        String loaderVersion = null;
+        String loader = jsonLoader;
+        String loaderVersion = jsonLoaderVersion;
         String[] prefixes = {"neoforge-", "forge-", "fabric-loader-", "quilt-loader-"};
         String[] names = {"NeoForge", "Forge", "Fabric", "Quilt"};
         for (int i = 0; i < prefixes.length; i++) {
