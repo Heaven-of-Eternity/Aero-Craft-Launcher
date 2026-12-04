@@ -924,10 +924,15 @@ public class LaunchPage extends VBox {
     /** 带图标的菜单项 */
     private javafx.scene.control.MenuItem item(String text, String svg, Runnable action) {
         javafx.scene.control.MenuItem mi = new javafx.scene.control.MenuItem(text);
-        javafx.scene.shape.SVGPath icon = new javafx.scene.shape.SVGPath();
-        icon.setContent(svg);
-        icon.getStyleClass().add("menu-glyph");
-        mi.setGraphic(icon);
+        String lucide = LucideIcons.forLabel(text);
+        if (lucide != null) {
+            mi.setGraphic(LucideIcons.node(lucide, 15));
+        } else {
+            javafx.scene.shape.SVGPath icon = new javafx.scene.shape.SVGPath();
+            icon.setContent(svg);
+            icon.getStyleClass().add("menu-glyph");
+            mi.setGraphic(icon);
+        }
         mi.setOnAction(e -> action.run());
         return mi;
     }

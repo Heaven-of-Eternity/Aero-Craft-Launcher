@@ -771,7 +771,10 @@ public class InstanceDetailPage extends HBox {
     /** 带线条图标的菜单项（与实例菜单同一套 18×18 网格） */
     private javafx.scene.control.MenuItem item(String text, String svg, Runnable action) {
         javafx.scene.control.MenuItem mi = new javafx.scene.control.MenuItem(text);
-        if (svg != null) {
+        String lucide = LucideIcons.forLabel(text);
+        if (lucide != null) {
+            mi.setGraphic(LucideIcons.node(lucide, 15));
+        } else if (svg != null) {
             javafx.scene.shape.SVGPath glyph = new javafx.scene.shape.SVGPath();
             glyph.setContent(svg);
             glyph.getStyleClass().add("menu-glyph");
@@ -802,7 +805,10 @@ public class InstanceDetailPage extends HBox {
     private javafx.scene.control.MenuItem item(String text, Runnable action) {
         javafx.scene.control.MenuItem mi = new javafx.scene.control.MenuItem(text);
         String svg = ICON.get(text);
-        if (svg != null) {
+        String lucide = LucideIcons.forLabel(text);
+        if (lucide != null) {
+            mi.setGraphic(LucideIcons.node(lucide, 15));
+        } else if (svg != null) {
             javafx.scene.shape.SVGPath glyph = new javafx.scene.shape.SVGPath();
             glyph.setContent(svg);
             glyph.getStyleClass().add("menu-glyph");

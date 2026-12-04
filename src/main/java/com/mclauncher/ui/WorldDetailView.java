@@ -396,10 +396,15 @@ public final class WorldDetailView {
     /** 菜单项 + 线条图标（与其它菜单同一套 18×18 网格） */
     private static javafx.scene.control.MenuItem managed(String text, String svg) {
         javafx.scene.control.MenuItem mi = new javafx.scene.control.MenuItem(text);
-        javafx.scene.shape.SVGPath glyph = new javafx.scene.shape.SVGPath();
-        glyph.setContent(svg);
-        glyph.getStyleClass().add("menu-glyph");
-        mi.setGraphic(glyph);
+        String lucide = LucideIcons.forLabel(text);
+        if (lucide != null) {
+            mi.setGraphic(LucideIcons.node(lucide, 15));
+        } else {
+            javafx.scene.shape.SVGPath glyph = new javafx.scene.shape.SVGPath();
+            glyph.setContent(svg);
+            glyph.getStyleClass().add("menu-glyph");
+            mi.setGraphic(glyph);
+        }
         return mi;
     }
 

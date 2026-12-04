@@ -95,8 +95,8 @@ public class LoaderVersionPage extends VBox {
     /** 当前选中待确定的版本（单选，可反选取消）；为 null 时操作栏隐藏 */
     private String selectedVersion;
     /** 右下角图标操作栏：✔ 确定（保存并返回）/ ✖ 取消（不保存直接返回），默认隐藏 */
-    private final Button confirmOkBtn = new Button("✔ 确定");
-    private final Button confirmCancelBtn = new Button("✖ 取消");
+    private final Button confirmOkBtn = new Button("确定", LucideIcons.node(LucideIcons.CHECK, 14));
+    private final Button confirmCancelBtn = new Button("取消", LucideIcons.node(LucideIcons.X, 14));
     private final HBox confirmBar = new HBox(10, confirmOkBtn, confirmCancelBtn);
 
     private final VBox versionList = new VBox();
@@ -156,6 +156,8 @@ public class LoaderVersionPage extends VBox {
 
         // 右下角图标操作栏：选中版本后显示；✔ 确定（保存并返回）/ ✖ 取消（不保存直接返回）
         confirmOkBtn.getStyleClass().addAll("op-btn", "op-btn-ok");
+        confirmOkBtn.setGraphicTextGap(6);
+        confirmCancelBtn.setGraphicTextGap(6);
         confirmOkBtn.setOnAction(e -> confirmSelection());
         confirmCancelBtn.getStyleClass().addAll("op-btn", "op-btn-cancel");
         confirmCancelBtn.setOnAction(e -> cancelSelection());

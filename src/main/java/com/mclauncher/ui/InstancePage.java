@@ -1051,10 +1051,15 @@ public class InstancePage extends VBox {
     /** 带线条图标的菜单项，和启动页三条杠菜单保持同一套图形 */
     private MenuItem menuItem(String text, String svg) {
         MenuItem item = new MenuItem(text);
-        javafx.scene.shape.SVGPath icon = new javafx.scene.shape.SVGPath();
-        icon.setContent(svg);
-        icon.getStyleClass().add("menu-glyph");
-        item.setGraphic(icon);
+        String lucide = LucideIcons.forLabel(text);
+        if (lucide != null) {
+            item.setGraphic(LucideIcons.node(lucide, 15));
+        } else {
+            javafx.scene.shape.SVGPath icon = new javafx.scene.shape.SVGPath();
+            icon.setContent(svg);
+            icon.getStyleClass().add("menu-glyph");
+            item.setGraphic(icon);
+        }
         return item;
     }
 
