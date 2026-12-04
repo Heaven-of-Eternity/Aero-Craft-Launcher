@@ -164,7 +164,7 @@
 
 .nav-button.selected .nav-icon {
     -fx-stroke: #1A365D;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
 }
 
 /* 导航选中高亮滑块：贯穿导航栏的横向圆角矩形长条（底层独立 Region + 透明按钮方案）。
@@ -3459,7 +3459,7 @@
 .trash-item-glyph {
     -fx-fill: transparent;
     -fx-stroke: #8A7F6C;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -3484,7 +3484,7 @@
 .trash-btn-icon {
     -fx-fill: transparent;
     -fx-stroke: #6B655C;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -3811,7 +3811,7 @@
 
 .nav-button.selected .nav-icon {
     -fx-stroke: #1A365D;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
 }
 
 /* 导航选中高亮滑块：贯穿导航栏的横向圆角矩形长条（底层独立 Region + 透明按钮方案）。
@@ -7106,7 +7106,7 @@
 .trash-item-glyph {
     -fx-fill: transparent;
     -fx-stroke: #8A7F6C;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -7131,7 +7131,7 @@
 .trash-btn-icon {
     -fx-fill: transparent;
     -fx-stroke: #6B655C;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -8931,7 +8931,7 @@
 
 /* 设置页：分类图标统一 15px 线条，避免大小不一 */
 .inst-nav-icon {
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -9184,7 +9184,7 @@
 .inst-nav-item .inst-nav-icon,
 .inst-nav-icon {
     -fx-stroke: -mc-text-sub;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
 }
 .inst-nav-item:hover {
     -fx-text-fill: -mc-text;
@@ -9295,7 +9295,7 @@
 .update-icon {
     -fx-fill: transparent;
     -fx-stroke: -mc-primary;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -9979,7 +9979,7 @@
 .tc-tile-icon {
     -fx-fill: transparent;
     -fx-stroke: -mc-primary-deep;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -10006,7 +10006,7 @@
 .tc-icon {
     -fx-fill: transparent;
     -fx-stroke: -mc-text-sub;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -10220,7 +10220,7 @@
 .tool-icon-stroke {
     -fx-fill: transparent;
     -fx-stroke: #8A8275;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -10603,7 +10603,7 @@
 .tool-copy-glyph {
     -fx-fill: transparent;
     -fx-stroke: -mc-text-sub;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -10928,7 +10928,7 @@
 .ver-cart-check {
     -fx-fill: transparent;
     -fx-stroke: -mc-primary;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
@@ -11493,7 +11493,7 @@
 .lucide-icon {
     -fx-fill: transparent;
     -fx-stroke: -mc-text-sub;
-    -fx-stroke-width: 1.5;
+    -fx-stroke-width: 1.2;
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
