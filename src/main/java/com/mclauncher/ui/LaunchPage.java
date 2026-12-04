@@ -1042,7 +1042,6 @@ public class LaunchPage extends VBox {
         if (caretRotate == null) {
             return;
         }
-        switchCaret.setContent(open ? "M 5 13 L 10 7 L 15 13" : "M 5 7 L 10 13 L 15 7");
         javafx.animation.Timeline t = new javafx.animation.Timeline(
                 new javafx.animation.KeyFrame(javafx.util.Duration.ZERO,
                         new javafx.animation.KeyValue(caretRotate.angleProperty(),
@@ -1103,7 +1102,7 @@ public class LaunchPage extends VBox {
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         SmoothScroll.install(scroll);
 
-        double width = Math.max(320, card.getBoundsInLocal().getWidth());
+        double width = Math.max(320, Math.round(card.getLayoutBounds().getWidth()) - 2);
         scroll.setPrefViewportWidth(width);
         scroll.setPrefViewportHeight(Math.min(340, allVersions.size() * 62 + 12));
         // 滚轮在列表上直接移动高亮，滚到哪就选中到哪
@@ -1137,6 +1136,23 @@ public class LaunchPage extends VBox {
         });
         instanceSwitcher = popup;
         popup.show(anchor, b.getMinX(), b.getMaxY() + 6);
+        for (int i = 0; i < rows.size(); i++) {
+            javafx.scene.Node row = rows.get(i);
+            row.setOpacity(0);
+            row.setTranslateY(-6);
+            javafx.animation.FadeTransition fade =
+                    new javafx.animation.FadeTransition(javafx.util.Duration.millis(150), row);
+            fade.setFromValue(0);
+            fade.setToValue(1);
+            javafx.animation.TranslateTransition slide =
+                    new javafx.animation.TranslateTransition(javafx.util.Duration.millis(170), row);
+            slide.setFromY(-6);
+            slide.setToY(0);
+            fade.setDelay(javafx.util.Duration.millis(i * 22));
+            slide.setDelay(javafx.util.Duration.millis(i * 22));
+            fade.play();
+            slide.play();
+        }
     }
 
     /** 切换列表的一行：头像 + 名称 + 标签 + 简介 */
