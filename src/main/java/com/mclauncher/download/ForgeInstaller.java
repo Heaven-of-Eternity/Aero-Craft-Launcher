@@ -66,11 +66,14 @@ public final class ForgeInstaller {
         }
         // 官方安装器要求游戏目录已有 launcher_profiles.json，否则直接拒绝安装
         Path profiles = gameDir.resolve("launcher_profiles.json");
-        if (!Files.isRegularFile(profiles)) {
+        // 每次都重置成最小合法结构：旧文件内容异常时安装器会报
+        // "There was a problem writing the launch profile, is it write protected?"
+        try {
+            Files.deleteIfExists(profiles);
             Files.writeString(profiles,
                     "{\"profiles\":{},\"settings\":{\"enableSnapshots\":false},"
                             + "\"version\":3}");
-            log.accept("[ACL] 已补建 launcher_profiles.json（安装器前置条件）");
+        } catch (Exception ignored) {
         }
         // 按 MC 版本要求选 Java（26.3 需要 25；用 21 会在写 json 时 AccessDenied）
         try {
