@@ -504,11 +504,11 @@ public final class LoaderInstaller {
         p.step("正在运行安装器（这一步较慢）…", 0.6);
         ensureLauncherProfiles(gameDir);
         String javaHome = pickJavaForMc(gameDir, mc);
-        Path java = Path.of(javaHome, "bin", "java.exe");
-        if (!Files.isRegularFile(java)) {
-            java = Path.of(javaHome, "bin", "java");
+        Path javaExe = Path.of(javaHome, "bin", "java.exe");
+        if (!Files.isRegularFile(javaExe)) {
+            javaExe = Path.of(javaHome, "bin", "java");
         }
-        ProcessBuilder pb = new ProcessBuilder(java.toString(), "-jar", jar.toString(),
+        ProcessBuilder pb = new ProcessBuilder(javaExe.toString(), "-jar", jar.toString(),
                 "--installClient", gameDir.toAbsolutePath().toString());
         pb.redirectErrorStream(true);
         Process proc = pb.start();
@@ -540,9 +540,17 @@ public final class LoaderInstaller {
         if (!Files.isDirectory(vdir)) {
             // 宽松匹配
             try (var s = Files.list(gameDir.resolve("versions"))) {
-                vdir = s.filter(d -> d.getFileName().toString().toLowerCase()
-                                .startsWith(mc + "-" + loader))
-                        .findFirst().orElse(vdir);
+                String lower = loader.toLowerCase(java.util.Locale.ROOT);
+                vdir = s.filter(Files::isDirectory)
+                        .filter((java.nio.file.Path d) -> {
+                            String n = d.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+                            return n.startsWith(mc + "-" + lower) || n.startsWith(lower + "-");
+                        })
+                        .filter((java.nio.file.Path d) -> java.nio.file.Files.isRegularFile(
+                                d.resolve(d.getFileName().toString() + ".json")))
+                        .max(java.util.Comparator.comparing(
+                                (java.nio.file.Path d) -> d.resolve(d.getFileName().toString() + ".json").toFile().lastModified()))
+                        .orElse(vdir);
             }
         }
         NeoForgeFixup.ensure(gameDir, vdir.getFileName().toString());
