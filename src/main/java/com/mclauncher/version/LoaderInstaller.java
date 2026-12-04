@@ -434,6 +434,24 @@ public final class LoaderInstaller {
         return System.getProperty("java.home");
     }
 
+    /** 缓存里已有的安装器版本（文件名 forge-<ver>-installer.jar） */
+    private static String findCachedInstaller(Path gameDir, String loader) {
+        Path dir = gameDir.resolve("launcher-cache").resolve("installers");
+        if (!Files.isDirectory(dir)) {
+            return null;
+        }
+        String prefix = loader + "-";
+        String suffix = "-installer.jar";
+        try (var stream = Files.list(dir)) {
+            return stream.map(p -> p.getFileName().toString())
+                    .filter(n -> n.startsWith(prefix) && n.endsWith(suffix))
+                    .map(n -> n.substring(prefix.length(), n.length() - suffix.length()))
+                    .findFirst().orElse(null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private static Result installInstaller(Path gameDir, String mc, String loader, Progress p)
             throws IOException {
         String installerUrl;
@@ -469,6 +487,12 @@ public final class LoaderInstaller {
                         + version + "/neoforge-" + version + "-installer.jar";
             }
         } else {
+            // 有缓存安装器就不查版本列表（镜像挂掉时仍能离线/半离线安装）
+            String cachedForge = findCachedInstaller(gameDir, "forge");
+            if (cachedForge != null) {
+                version = cachedForge;
+                installerUrl = "";
+            } else {
             JsonObject promos = null;
             for (String promoUrl : new String[]{
                     "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json",
@@ -490,6 +514,7 @@ public final class LoaderInstaller {
             version = promosObj.get(promosObj.has(key) ? key : mc + "-latest").getAsString();
             installerUrl = "https://maven.minecraftforge.net/net/minecraftforge/forge/"
                     + mc + "-" + version + "/forge-" + mc + "-" + version + "-installer.jar";
+            }
         }
 
         Path cache = gameDir.resolve("launcher-cache").resolve("installers");
@@ -502,6 +527,23 @@ public final class LoaderInstaller {
         // 直接跑官方安装器：内置的 profile 解析器在部分网络下会长时间卡住，
         // 而且安装器本身已经带 creeperhost 镜像，成功率更高。
         p.step("正在运行安装器（这一步较慢）…", 0.6);
+        // 清掉残留的旧版本目录（上次失败可能留下只读/被占用的文件）
+        for (String name : new String[]{mc + "-" + loader + "-" + version,
+                loader + "-" + version}) {
+            Path old = gameDir.resolve("versions").resolve(name);
+            if (Files.isDirectory(old)) {
+                try (var walk = Files.walk(old)) {
+                    for (Path q : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                        try {
+                            q.toFile().setWritable(true);
+                        } catch (Exception ignored) {
+                        }
+                        Files.deleteIfExists(q);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
         ensureLauncherProfiles(gameDir);
         String javaHome = pickJavaForMc(gameDir, mc);
         Path javaExe = Path.of(javaHome, "bin", "java.exe");
