@@ -147,10 +147,9 @@ public class MicrosoftAuthenticator {
     public static void openSystemBrowser(String url) throws IOException {
         String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
         Exception last = null;
-        // Windows 上 shell 启动最容易把浏览器带到前台；HostServices/Desktop 可能只开在后台
+        // Windows：用 shell 关联打开（与 PCL/HMCL 一致），再按需兜底
         if (os.contains("win")) {
-            // 关键：启动器以管理员运行时，直接拉起 Edge 会被拒绝（Edge 提示“现有实例以提升的权限运行”）。
-            // 交给已在普通权限下运行的 explorer 去打开，浏览器就会以普通权限启动。
+            // 管理员运行时，交给普通权限的 explorer 打开，避免 Edge 的完整性级别冲突
             if (isElevated()) {
                 try {
                     new ProcessBuilder("explorer.exe", url).start();
@@ -162,11 +161,29 @@ public class MicrosoftAuthenticator {
                     com.mclauncher.AuditLog.write("auth", "explorer failed: " + e);
                 }
             }
-            // Edge 存在时用 --new-window：新窗口一定在前台，不受旧窗口最小化影响
+            // 1) cmd start：走系统默认浏览器，窗口会正常创建
+            try {
+                new ProcessBuilder("cmd", "/c", "start", "", url).start();
+                com.mclauncher.AuditLog.write("auth", "browser opened via cmd start: " + url);
+                return;
+            } catch (Exception e) {
+                last = e;
+                com.mclauncher.AuditLog.write("auth", "cmd start failed: " + e);
+            }
+            // 2) explorer
+            try {
+                new ProcessBuilder("explorer.exe", url).start();
+                com.mclauncher.AuditLog.write("auth", "browser opened via explorer: " + url);
+                return;
+            } catch (Exception e) {
+                last = e;
+                com.mclauncher.AuditLog.write("auth", "explorer failed: " + e);
+            }
+            // 3) Edge 新窗口
             String edge = findEdge();
             if (edge != null) {
                 try {
-                    new ProcessBuilder(edge, "--new-window", "--start-maximized", url).start();
+                    new ProcessBuilder(edge, "--new-window", url).start();
                     com.mclauncher.AuditLog.write("auth", "browser opened via Edge: " + url);
                     return;
                 } catch (Exception e) {
@@ -174,21 +191,14 @@ public class MicrosoftAuthenticator {
                     com.mclauncher.AuditLog.write("auth", "Edge failed: " + e);
                 }
             }
-            String[][] cmds = {
-                    {"rundll32", "url.dll,FileProtocolHandler", url},
-                    {"cmd", "/c", "start", "", url},
-                    {"explorer", url}
-            };
-            for (String[] cmd : cmds) {
-                try {
-                    new ProcessBuilder(cmd).start();
-                    com.mclauncher.AuditLog.write("auth",
-                            "browser opened via " + cmd[0] + ": " + url);
-                    return;
-                } catch (Exception e) {
-                    last = e;
-                    com.mclauncher.AuditLog.write("auth", cmd[0] + " failed: " + e);
-                }
+            // 4) rundll32
+            try {
+                new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", url).start();
+                com.mclauncher.AuditLog.write("auth", "browser opened via rundll32: " + url);
+                return;
+            } catch (Exception e) {
+                last = e;
+                com.mclauncher.AuditLog.write("auth", "rundll32 failed: " + e);
             }
         } else {
             String[] cmd = os.contains("mac")
