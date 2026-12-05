@@ -145,6 +145,38 @@ public class MicrosoftAuthenticator {
 
     /** 打开系统默认浏览器；全部方式失败时抛出异常，由调用方提示用户手动访问 */
     public static void openSystemBrowser(String url) throws IOException {
+        String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
+        Exception last = null;
+        // Windows 上 shell 启动最容易把浏览器带到前台；HostServices/Desktop 可能只开在后台
+        if (os.contains("win")) {
+            String[][] cmds = {
+                    {"rundll32", "url.dll,FileProtocolHandler", url},
+                    {"cmd", "/c", "start", "", url},
+                    {"explorer", url}
+            };
+            for (String[] cmd : cmds) {
+                try {
+                    new ProcessBuilder(cmd).start();
+                    com.mclauncher.AuditLog.write("auth",
+                            "browser opened via " + cmd[0] + ": " + url);
+                    return;
+                } catch (Exception e) {
+                    last = e;
+                    com.mclauncher.AuditLog.write("auth", cmd[0] + " failed: " + e);
+                }
+            }
+        } else {
+            String[] cmd = os.contains("mac")
+                    ? new String[]{"open", url} : new String[]{"xdg-open", url};
+            try {
+                new ProcessBuilder(cmd).start();
+                com.mclauncher.AuditLog.write("auth", "browser opened via " + cmd[0] + ": " + url);
+                return;
+            } catch (Exception e) {
+                last = e;
+                com.mclauncher.AuditLog.write("auth", cmd[0] + " failed: " + e);
+            }
+        }
         try {
             javafx.application.HostServices hs = com.mclauncher.LauncherApplication.hostServices;
             if (hs != null) {
@@ -157,6 +189,7 @@ public class MicrosoftAuthenticator {
                 return;
             }
         } catch (Exception e) {
+            last = e;
             com.mclauncher.AuditLog.write("auth", "HostServices failed: " + e);
         }
         try {
@@ -167,30 +200,8 @@ public class MicrosoftAuthenticator {
                 return;
             }
         } catch (Exception e) {
+            last = e;
             com.mclauncher.AuditLog.write("auth", "Desktop browse failed: " + e);
-        }
-        String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
-        java.util.List<String[]> candidates = new java.util.ArrayList<>();
-        if (os.contains("win")) {
-            candidates.add(new String[]{"rundll32", "url.dll,FileProtocolHandler", url});
-            candidates.add(new String[]{"cmd", "/c", "start", "", url});
-            candidates.add(new String[]{"explorer", url});
-        } else if (os.contains("mac")) {
-            candidates.add(new String[]{"open", url});
-        } else {
-            candidates.add(new String[]{"xdg-open", url});
-        }
-        Exception last = null;
-        for (String[] cmd : candidates) {
-            try {
-                new ProcessBuilder(cmd).start();
-                com.mclauncher.AuditLog.write("auth",
-                        "browser opened via " + cmd[0] + ": " + url);
-                return;
-            } catch (Exception e) {
-                last = e;
-                com.mclauncher.AuditLog.write("auth", cmd[0] + " failed: " + e);
-            }
         }
         throw new IOException("无法打开系统浏览器", last);
     }
