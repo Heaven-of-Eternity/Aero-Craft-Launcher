@@ -1161,6 +1161,11 @@ public class LaunchPage extends VBox {
         });
         instanceSwitcher = popup;
         popup.show(anchor, b.getMinX(), b.getMaxY() + 6);
+        // 弹窗场景默认继承主题底色，留白处会透出一圈米黄；把根节点与场景填充清空
+        if (popup.getScene() != null) {
+            popup.getScene().setFill(javafx.scene.paint.Color.TRANSPARENT);
+            popup.getScene().getRoot().setStyle("-fx-background-color: transparent;");
+        }
         for (int i = 0; i < rows.size(); i++) {
             javafx.scene.Node row = rows.get(i);
             row.setOpacity(0);
