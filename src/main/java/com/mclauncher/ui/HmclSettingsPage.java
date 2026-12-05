@@ -2504,7 +2504,7 @@ public final class HmclSettingsPage extends HBox {
         PopupFx.showAndWait(stage, root);
     }
 
-    /** 日志与诊断：等级、保留策略、导出 */
+    /** 日志与诊断：单块面板 + 分隔线，紧凑排布 */
     private Node logsSection() {
         javafx.scene.control.Label status = new javafx.scene.control.Label();
         status.getStyleClass().add("hmcl-row-desc");
@@ -2517,8 +2517,8 @@ public final class HmclSettingsPage extends HBox {
         levelBox.getItems().addAll("INFO", "DEBUG", "TRACE", "WARN", "ERROR");
         levelBox.setValue(config.getLogLevel());
         levelBox.getStyleClass().add("hmcl-choice");
-        levelBox.setPrefWidth(150);
-        levelBox.setMaxWidth(150);
+        levelBox.setPrefWidth(132);
+        levelBox.setMaxWidth(132);
         levelBox.valueProperty().addListener((o, a, b) -> {
             if (b == null) {
                 return;
@@ -2527,70 +2527,89 @@ public final class HmclSettingsPage extends HBox {
             com.mclauncher.AuditLog.setLevel(b);
             status.setManaged(true);
             status.setVisible(true);
-            status.setText("日志等级已切换为 " + b + "，立即生效。");
+            status.setText("日志等级已切换为 " + b);
         });
 
-        javafx.scene.control.Label levelDesc = new javafx.scene.control.Label(
-                "默认使用 INFO。DEBUG 与 TRACE 会记录更多细节，日志文件也更大。");
-        levelDesc.getStyleClass().add("hmcl-row-desc");
-        levelDesc.setWrapText(true);
-        levelDesc.setMaxWidth(470);
-        javafx.scene.layout.HBox.setHgrow(levelDesc, Priority.ALWAYS);
+        javafx.scene.control.Label levelTitle = blockTitle("日志等级");
+        javafx.scene.control.Label levelDesc = blockDesc(
+                "默认使用 INFO。DEBUG 与 TRACE 记录更详细，日志文件也更大。");
+        javafx.scene.layout.VBox levelText = new javafx.scene.layout.VBox(2,
+                levelTitle, levelDesc);
+        javafx.scene.layout.HBox.setHgrow(levelText, Priority.ALWAYS);
         javafx.scene.layout.HBox levelRow =
-                new javafx.scene.layout.HBox(16, levelDesc, levelBox);
+                new javafx.scene.layout.HBox(16, levelText, levelBox);
         levelRow.setAlignment(Pos.CENTER_LEFT);
-        levelRow.setPadding(new Insets(4, 18, 16, 18));
-        VBox levelCard = card("日志等级", levelRow);
+        levelRow.setPadding(new Insets(10, 16, 10, 16));
 
-        javafx.scene.control.Label policyText = new javafx.scene.control.Label(
-                "最近 30 分钟保留全部等级；超过 30 分钟丢弃 TRACE，"
-                        + "超过 2 小时再丢弃 DEBUG；WARN 与 ERROR 最多保留 3 天。");
-        policyText.getStyleClass().add("hmcl-row-desc");
-        policyText.setWrapText(true);
-        policyText.setPadding(new Insets(0));
+        javafx.scene.control.Label policyTitle = blockTitle("自动保留策略");
+        javafx.scene.control.Label policyDesc = blockDesc(
+                "30 分钟内保留全部等级；之后丢弃 TRACE，2 小时后丢弃 DEBUG；"
+                        + "WARN 与 ERROR 保留 3 天。");
+        javafx.scene.layout.VBox policyText = new javafx.scene.layout.VBox(2,
+                policyTitle, policyDesc);
+        javafx.scene.layout.HBox.setHgrow(policyText, Priority.ALWAYS);
         javafx.scene.control.Button clean = new javafx.scene.control.Button("立即清理");
         clean.getStyleClass().add("logs-link");
         clean.setOnAction(e -> {
             com.mclauncher.AuditLog.cleanupOld();
             status.setManaged(true);
             status.setVisible(true);
-            status.setText("已按保留策略清理过期日志。");
+            status.setText("已按保留策略清理过期日志");
         });
-        javafx.scene.layout.HBox.setHgrow(policyText, Priority.ALWAYS);
         javafx.scene.layout.HBox policyRow =
                 new javafx.scene.layout.HBox(16, policyText, clean);
         policyRow.setAlignment(Pos.CENTER_LEFT);
-        policyRow.setPadding(new Insets(4, 18, 16, 18));
-        VBox policyCard = card("自动保留策略", policyRow);
+        policyRow.setPadding(new Insets(10, 16, 10, 16));
 
-        javafx.scene.control.Label exportText = new javafx.scene.control.Label(
-                "把启动器日志、环境摘要、最近的实例日志与崩溃分析打包成一个 zip，便于反馈问题。");
-        exportText.getStyleClass().add("hmcl-row-desc");
-        exportText.setWrapText(true);
-        exportText.setPadding(new Insets(4, 18, 10, 18));
-
+        javafx.scene.control.Label exportTitle = blockTitle("导出与诊断");
+        javafx.scene.control.Label exportDesc = blockDesc(
+                "把日志、环境摘要、实例日志与崩溃分析打包成 zip。");
         javafx.scene.control.Button export = new javafx.scene.control.Button("导出日志…");
         export.getStyleClass().add("logs-primary");
         export.setGraphic(LucideIcons.node(LucideIcons.DOWNLOAD, 15));
         export.setGraphicTextGap(6);
-        export.setMinHeight(32);
+        export.setMinHeight(30);
         export.setOnAction(e -> exportLogs(status));
         javafx.scene.control.Button open = new javafx.scene.control.Button("打开日志文件夹");
         open.getStyleClass().add("logs-secondary");
         open.setGraphic(LucideIcons.node(LucideIcons.FOLDER, 15));
         open.setGraphicTextGap(6);
-        open.setMinHeight(32);
+        open.setMinHeight(30);
         open.setOnAction(e -> openLogsFolder(status));
-        javafx.scene.layout.HBox actions = new javafx.scene.layout.HBox(10, export, open);
-        actions.setAlignment(Pos.CENTER_LEFT);
-        actions.setPadding(new Insets(2, 18, 10, 18));
+        javafx.scene.layout.HBox exportActions =
+                new javafx.scene.layout.HBox(8, export, open);
+        exportActions.setAlignment(Pos.CENTER_LEFT);
+        javafx.scene.layout.VBox exportBlock = new javafx.scene.layout.VBox(6,
+                exportTitle, exportDesc, exportActions, status);
+        exportBlock.setPadding(new Insets(10, 16, 12, 16));
 
-        VBox statusBox = new VBox(status);
-        statusBox.setPadding(new Insets(0, 18, 14, 18));
-
-        VBox exportCard = card("导出与诊断", exportText, actions, statusBox);
-        VBox main = new VBox(12, levelCard, policyCard, exportCard);
+        javafx.scene.layout.VBox panel = card("日志与诊断",
+                levelRow, separator(), policyRow, separator(), exportBlock);
+        javafx.scene.layout.VBox main = new javafx.scene.layout.VBox(panel);
         return main;
+    }
+
+    private javafx.scene.control.Label blockTitle(String text) {
+        javafx.scene.control.Label label = new javafx.scene.control.Label(text);
+        label.getStyleClass().add("logs-block-title");
+        return label;
+    }
+
+    private javafx.scene.control.Label blockDesc(String text) {
+        javafx.scene.control.Label label = new javafx.scene.control.Label(text);
+        label.getStyleClass().add("hmcl-row-desc");
+        label.setWrapText(true);
+        return label;
+    }
+
+    private javafx.scene.layout.Region separator() {
+        javafx.scene.layout.Region line = new javafx.scene.layout.Region();
+        line.getStyleClass().add("logs-sep");
+        line.setMinHeight(1);
+        line.setPrefHeight(1);
+        line.setMaxHeight(1);
+        line.setMaxWidth(Double.MAX_VALUE);
+        return line;
     }
 
     private void exportLogs(javafx.scene.control.Label status) {

@@ -11598,7 +11598,7 @@
 }
 .hmcl-card-head {
     -fx-border-color: transparent transparent #EFF1F5 transparent;
-    -fx-padding: 14 18 10 18;
+    -fx-padding: 12 16 8 16;
 }
 .hmcl-card-title {
     -fx-font-size: 13.5px;
@@ -11625,6 +11625,12 @@
     -fx-text-fill: #FFFFFF;
     -fx-font-size: 12.5px;
     -fx-background-radius: 10;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
+    -fx-border-color: transparent;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-effect: null;
     -fx-padding: 7 14 7 14;
     -fx-cursor: hand;
 }
@@ -11663,4 +11669,16 @@
 }
 .logs-link:hover {
     -fx-text-fill: #1F2329;
+}
+
+
+/* 日志页：单块面板的紧凑分组 */
+.logs-block-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1F2329;
+}
+.logs-sep {
+    -fx-background-color: #F2F4F7;
+    -fx-border-width: 0;
 }
