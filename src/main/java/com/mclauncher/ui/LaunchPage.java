@@ -109,7 +109,7 @@ public class LaunchPage extends VBox {
     /** 实例切换按钮的下拉箭头（展开时旋转 180°） */
     private javafx.scene.shape.SVGPath switchCaret;
     private javafx.scene.transform.Rotate caretRotate;
-    private javafx.stage.Popup instanceSwitcher;
+    private javafx.scene.layout.StackPane instanceOverlay;
     private final Circle heartDot = new Circle(4);
     private final java.time.Instant startedAt = java.time.Instant.now();
 
@@ -1065,10 +1065,8 @@ public class LaunchPage extends VBox {
     }
 
     private void showInstanceSwitcher(javafx.scene.Node anchor) {
-        if (instanceSwitcher != null && instanceSwitcher.isShowing()) {
-            instanceSwitcher.hide();
-            instanceSwitcher = null;
-            animateCaret(false);
+        if (instanceOverlay != null) {
+            hideInstanceOverlay();
             return;
         }
         if (allVersions == null || allVersions.isEmpty()) {
@@ -1078,7 +1076,7 @@ public class LaunchPage extends VBox {
             statusLabel.setText("还没有已安装的实例");
             return;
         }
-        // 找到启动卡片节点：弹层宽度与它一致
+        // 找到启动卡片节点：弹层宽度与它完全一致
         javafx.scene.Node card = anchor;
         for (int i = 0; i < 4 && card != null; i++) {
             if (card.getStyleClass().stream().anyMatch(c -> c.contains("card"))) {
@@ -1089,22 +1087,19 @@ public class LaunchPage extends VBox {
         if (card == null) {
             card = anchor;
         }
+        javafx.scene.Node cardNode = card;
 
-        javafx.stage.Popup popup = new javafx.stage.Popup();
-        popup.setAutoHide(true);
-        VBox list = new VBox(4);
+        VBox list = new VBox(2);
         list.getStyleClass().add("inst-switch-list");
-        java.util.List<javafx.scene.Node> rows = new java.util.ArrayList<>();
-        int[] cursor = {0};
+        int currentIndex = 0;
         for (VersionInfo v : allVersions) {
             if (currentVersion != null && currentVersion.getId().equals(v.getId())) {
-                cursor[0] = rows.size();
+                currentIndex = list.getChildren().size();
             }
-            javafx.scene.Node row = instanceRow(v, popup);
+            javafx.scene.Node row = instanceRow(v, this::hideInstanceOverlay);
             if (currentVersion != null && currentVersion.getId().equals(v.getId())) {
                 row.getStyleClass().add("inst-switch-current");
             }
-            rows.add(row);
             list.getChildren().add(row);
         }
         ScrollPane scroll = new ScrollPane(list);
@@ -1112,81 +1107,84 @@ public class LaunchPage extends VBox {
         scroll.getStyleClass().add("inst-switch-scroll");
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         SmoothScroll.install(scroll);
-        // 弹层投影：外层留白避免被窗口裁掉，白底容器单独承载阴影
-        javafx.scene.effect.DropShadow popupShadow = new javafx.scene.effect.DropShadow();
-        popupShadow.setRadius(14);
-        popupShadow.setOffsetY(4);
-        popupShadow.setColor(javafx.scene.paint.Color.rgb(15, 23, 42, 0.20));
 
-        double width = Math.max(320, Math.round(card.getLayoutBounds().getWidth()) - 2);
-        scroll.setPrefViewportWidth(width);
-        scroll.setPrefViewportHeight(Math.min(340, allVersions.size() * 62 + 12));
-        // 滚轮在列表上直接移动高亮，滚到哪就选中到哪
-        scroll.addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, e -> {
-            if (e.getDeltaY() == 0 || rows.isEmpty()) {
-                return;
+        double width = Math.max(280, card.getLayoutBounds().getWidth());
+        scroll.setPrefViewportWidth(width - 2);
+        scroll.setPrefViewportHeight(Math.min(340, allVersions.size() * 54 + 10));
+
+        javafx.scene.layout.StackPane cardBox = new javafx.scene.layout.StackPane(scroll);
+        cardBox.setStyle("-fx-background-color: #FFFFFF; -fx-background-radius: 14;"
+                + " -fx-border-color: #E6E8EB; -fx-border-radius: 14; -fx-border-width: 1;");
+        cardBox.setPrefWidth(width);
+        cardBox.setMinWidth(width);
+        cardBox.setMaxWidth(width);
+        cardBox.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        cardBox.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        javafx.scene.effect.DropShadow shadow = new javafx.scene.effect.DropShadow();
+        shadow.setRadius(16);
+        shadow.setOffsetY(6);
+        shadow.setColor(javafx.scene.paint.Color.rgb(15, 23, 42, 0.16));
+        cardBox.setEffect(shadow);
+        cardBox.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED,
+                e -> e.consume());
+
+        javafx.scene.layout.StackPane overlay = new javafx.scene.layout.StackPane(cardBox);
+        overlay.setPickOnBounds(true);
+        overlay.setStyle("-fx-background-color: transparent;");
+        overlay.setOnMousePressed(e -> hideInstanceOverlay());
+        javafx.scene.layout.StackPane.setAlignment(cardBox, Pos.TOP_LEFT);
+
+        javafx.geometry.Point2D origin = pageHost.sceneToLocal(
+                cardNode.localToScene(0, 0));
+        double y = origin.getY() + cardNode.getLayoutBounds().getHeight() + 6;
+        double x = origin.getX();
+        javafx.scene.layout.StackPane.setMargin(cardBox,
+                new Insets(Math.max(0, y), 0, 0, Math.max(0, x)));
+
+        pageHost.getChildren().add(overlay);
+        overlay.setFocusTraversable(true);
+        overlay.setOnKeyPressed(e -> {
+            if (e.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
+                hideInstanceOverlay();
             }
-            int next = cursor[0] + (e.getDeltaY() < 0 ? 1 : -1);
-            next = Math.max(0, Math.min(rows.size() - 1, next));
-            if (next != cursor[0]) {
-                rows.get(cursor[0]).getStyleClass().remove("kb-focus");
-                cursor[0] = next;
-                javafx.scene.Node row = rows.get(next);
-                if (!row.getStyleClass().contains("kb-focus")) {
-                    row.getStyleClass().add("kb-focus");
-                }
-                double y = next * 1.0 / Math.max(1, rows.size());
-                scroll.setVvalue(Math.min(1, Math.max(0, y - 0.15)));
-            }
-            e.consume();
         });
-        // 白底容器承载投影，透明外壳留出投影空间
-        javafx.scene.layout.StackPane popupCard = new javafx.scene.layout.StackPane(scroll);
-        popupCard.setStyle("-fx-background-color: #FFFFFF; -fx-background-radius: 16;"
-                + " -fx-border-color: #E6E8EB; -fx-border-radius: 16; -fx-border-width: 1;");
-        popupCard.setEffect(popupShadow);
-        scroll.setStyle("-fx-background-color: transparent; -fx-border-width: 0;");
-        javafx.scene.layout.StackPane popupShell = new javafx.scene.layout.StackPane(popupCard);
-        popupShell.setPadding(new Insets(20));
-        popupShell.setStyle("-fx-background-color: transparent;");
-        popup.getContent().add(popupShell);
-
-        var b = card.localToScreen(card.getBoundsInLocal());
+        overlay.requestFocus();
+        instanceOverlay = overlay;
         animateCaret(true);
-        popup.setOnHidden(e -> {
-            animateCaret(false);
-            if (instanceSwitcher == popup) {
-                instanceSwitcher = null;
-            }
-        });
-        instanceSwitcher = popup;
-        popup.show(anchor, b.getMinX(), b.getMaxY() + 6);
-        // 弹窗场景默认继承主题底色，留白处会透出一圈米黄；把根节点与场景填充清空
-        if (popup.getScene() != null) {
-            popup.getScene().setFill(javafx.scene.paint.Color.TRANSPARENT);
-            popup.getScene().getRoot().setStyle("-fx-background-color: transparent;");
+
+        cardBox.setOpacity(0);
+        cardBox.setTranslateY(-6);
+        javafx.animation.FadeTransition fade =
+                new javafx.animation.FadeTransition(javafx.util.Duration.millis(140), cardBox);
+        fade.setFromValue(0);
+        fade.setToValue(1);
+        javafx.animation.TranslateTransition slide =
+                new javafx.animation.TranslateTransition(javafx.util.Duration.millis(160),
+                        cardBox);
+        slide.setFromY(-6);
+        slide.setToY(0);
+        fade.play();
+        slide.play();
+    }
+
+    /** 关闭实例切换层 */
+    private void hideInstanceOverlay() {
+        if (instanceOverlay == null) {
+            return;
         }
-        for (int i = 0; i < rows.size(); i++) {
-            javafx.scene.Node row = rows.get(i);
-            row.setOpacity(0);
-            row.setTranslateY(-6);
-            javafx.animation.FadeTransition fade =
-                    new javafx.animation.FadeTransition(javafx.util.Duration.millis(150), row);
-            fade.setFromValue(0);
-            fade.setToValue(1);
-            javafx.animation.TranslateTransition slide =
-                    new javafx.animation.TranslateTransition(javafx.util.Duration.millis(170), row);
-            slide.setFromY(-6);
-            slide.setToY(0);
-            fade.setDelay(javafx.util.Duration.millis(i * 22));
-            slide.setDelay(javafx.util.Duration.millis(i * 22));
-            fade.play();
-            slide.play();
-        }
+        javafx.scene.layout.StackPane overlay = instanceOverlay;
+        instanceOverlay = null;
+        animateCaret(false);
+        javafx.animation.FadeTransition fade = new javafx.animation.FadeTransition(
+                javafx.util.Duration.millis(110), overlay);
+        fade.setFromValue(1);
+        fade.setToValue(0);
+        fade.setOnFinished(e -> pageHost.getChildren().remove(overlay));
+        fade.play();
     }
 
     /** 切换列表的一行：头像 + 名称 + 标签 + 简介 */
-    private javafx.scene.Node instanceRow(VersionInfo v, javafx.stage.Popup popup) {
+    private javafx.scene.Node instanceRow(VersionInfo v, Runnable close) {
         Path dir = gameDir().resolve("versions").resolve(v.getId());
         javafx.scene.layout.StackPane icon = InstanceIcons.create(dir, v.getId(), 36);
 
@@ -1214,7 +1212,7 @@ public class LaunchPage extends VBox {
         row.setAlignment(Pos.CENTER_LEFT);
         row.getStyleClass().add("inst-switch-item");
         row.setOnMouseClicked(e -> {
-            popup.hide();
+            close.run();
             selectVersion(v);
         });
         return row;
