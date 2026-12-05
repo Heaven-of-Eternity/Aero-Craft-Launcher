@@ -30,6 +30,7 @@ internal static class Installer
     private static void Main()
     {
         Log("start");
+        bool hasAclLauncher = false;
         try
         {
             string target = Path.Combine(
@@ -61,12 +62,39 @@ internal static class Installer
                         }
                         Directory.CreateDirectory(Path.GetDirectoryName(dest));
                         entry.ExtractToFile(dest, true);
+                        if (string.Equals(entry.FullName, "ACL.exe", StringComparison.OrdinalIgnoreCase))
+                        {
+                            hasAclLauncher = true;
+                        }
                     }
                 }
             }
 
-            string exe = Path.Combine(target, "Aero Craft Launcher.exe");
+            // 精简版 payload 里有 ACL.exe；完整版才有 Aero Craft Launcher.exe
+            string exe = hasAclLauncher
+                ? Path.Combine(target, "ACL.exe")
+                : Path.Combine(target, "Aero Craft Launcher.exe");
+            if (!File.Exists(exe))
+            {
+                exe = Path.Combine(target, "Aero Craft Launcher.exe");
+            }
             Log("extract done, exe exists=" + File.Exists(exe));
+
+            // 精简版：清掉之前完整版留下的 runtime 和 Aero 启动器，省磁盘
+            if (hasAclLauncher)
+            {
+                try
+                {
+                    string oldExe = Path.Combine(target, "Aero Craft Launcher.exe");
+                    if (File.Exists(oldExe)) File.Delete(oldExe);
+                    string oldRuntime = Path.Combine(target, "runtime");
+                    if (Directory.Exists(oldRuntime)) Directory.Delete(oldRuntime, true);
+                }
+                catch
+                {
+                }
+            }
+
             CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), AppName + ".lnk"), exe, target);
             CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), AppName + ".lnk"), exe, target);
 
