@@ -89,10 +89,14 @@ public final class MicrosoftCodeDialog {
         stage.setScene(scene);
 
         open.setOnAction(e -> {
+            String url = com.mclauncher.auth.MicrosoftAuthenticator
+                    .withUserCode(verificationUri, codeLabel.getText());
+            ClipboardContent link = new ClipboardContent();
+            link.putString(url);
+            Clipboard.getSystemClipboard().setContent(link);
+            open.setText("链接已复制");
             try {
-                com.mclauncher.auth.MicrosoftAuthenticator.openSystemBrowser(
-                        com.mclauncher.auth.MicrosoftAuthenticator
-                                .withUserCode(verificationUri, codeLabel.getText()));
+                com.mclauncher.auth.MicrosoftAuthenticator.openSystemBrowser(url);
             } catch (Exception ex) {
                 com.mclauncher.AuditLog.write("auth", "open browser failed: " + ex);
             }

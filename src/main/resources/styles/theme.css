@@ -11580,3 +11580,11 @@
     -fx-background-radius: 10;
     -fx-effect: null;
 }
+
+/* 微软设备码：使用主题色，而不是固定琥珀色 */
+.ms-code-box {
+    -fx-background-color: -mc-primary-tint;
+}
+.ms-code-value {
+    -fx-text-fill: -mc-primary-deep;
+}
