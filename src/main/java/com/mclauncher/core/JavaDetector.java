@@ -92,6 +92,11 @@ public final class JavaDetector {
         scanKnownLauncherRuntimes(result, seen);
         scanOtherDrives(result, seen);
         result.sort(Comparator.comparingInt(JavaInfo::majorVersion).reversed());
+        try {
+            com.mclauncher.AuditLog.write("java", "detected=" + result.size()
+                    + " " + result.stream().map(JavaInfo::path).toList());
+        } catch (Exception ignored) {
+        }
         return result;
     }
 

@@ -1488,7 +1488,10 @@ public final class HmclSettingsPage extends HBox {
         if (detectedJavas == null) {
             javaListBox.getChildren().add(javaOption("正在检测已安装的 Java…", "", false, null, true));
         } else if (detectedJavas.isEmpty()) {
-            javaListBox.getChildren().add(javaOption("没有检测到已安装的 Java", "", false, null, true));
+            javaListBox.getChildren().add(javaOption("没有检测到 Java（可能只有 32 位，或未安装）",
+                    "", false, null, true));
+            javaListBox.getChildren().add(javaOption("点下面「自定义」手动选 java.exe",
+                    "", false, null, true));
         } else {
             for (var info : detectedJavas) {
                 String label = info.majorVersion() + (info.is64Bit() ? " (64 位)" : "");
@@ -2831,12 +2834,34 @@ public final class HmclSettingsPage extends HBox {
 
     private void pickJava() {
         javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
-        chooser.setTitle("选择 Java 可执行文件");
+        chooser.setTitle("选择 java.exe（也可以直接选 JDK 文件夹里的 bin）");
         java.io.File file = chooser.showOpenDialog(
                 getScene() == null ? null : getScene().getWindow());
-        if (file != null) {
-            save(c -> c.setGameJavaPath(file.getAbsolutePath()));
-            select(2);
+        if (file == null) {
+            return;
         }
+        java.nio.file.Path exe = file.toPath();
+        // 允许选中 jdk 目录或 bin 目录，自动补 java.exe
+        if (java.nio.file.Files.isDirectory(exe)) {
+            java.nio.file.Path direct = exe.resolve("java.exe");
+            exe = java.nio.file.Files.isRegularFile(direct) ? direct : exe.resolve("bin").resolve("java.exe");
+        }
+        final String chosen = exe.toAbsolutePath().toString();
+        var info = com.mclauncher.core.JavaDetector.verify(chosen);
+        if (info == null) {
+            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+                    javafx.scene.control.Alert.AlertType.WARNING,
+                    "这个文件不能作为游戏 Java：\n" + exe
+                            + "\n\n请选择 JDK/JRE 的 bin\\java.exe，或 64 位 Java 21 / 25。",
+                    javafx.scene.control.ButtonType.OK);
+            alert.initOwner(getScene() == null ? null : getScene().getWindow());
+            alert.setHeaderText("无法识别该 Java");
+            alert.showAndWait();
+            return;
+        }
+        save(c -> c.setGameJavaPath(chosen));
+        javaValueButton.setText(javaLabel());
+        Toast.show(this, "已选择 Java " + info.majorVersion() + "：" + chosen);
+        select(2);
     }
 }
