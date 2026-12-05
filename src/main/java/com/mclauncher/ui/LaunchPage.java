@@ -1589,12 +1589,20 @@ public class LaunchPage extends VBox {
                 if (failMsg.toLowerCase(java.util.Locale.ROOT).contains("java")
                         && (failMsg.contains("版本") || failMsg.toLowerCase().contains("version")
                         || failMsg.contains("未找到") || failMsg.contains("不存在"))) {
-                    ConfirmDialog.show(this, "疑似 Java 问题", failMsg
-                                    + "\n\n可以自动下载一个匹配的 Java。",
-                            "下载 Java", false,
-                            () -> JavaSetup.promptAfterFailure(
+                    int need = 21;
+                    try {
+                        need = Integer.parseInt(version.getJavaVersion());
+                    } catch (Exception ignored) {
+                    }
+                    int requiredMajor = need;
+                    ConfirmDialog.show(this, "Java 不可用",
+                                    failMsg + "\n\n点下面按钮自动检测并配置，找不到合适的会自动下载。",
+                            "自动修复", false,
+                            () -> JavaSetup.quickFix(
                                     getScene() == null ? null : getScene().getWindow(),
-                                    config, configManager, this::refreshVersions));
+                                    config, configManager, requiredMajor,
+                                    msg -> log.appendLine("[Java] " + msg),
+                                    this::startGame));
                 }
                 Platform.runLater(() -> {
                     statusLabel.setText("启动失败：" + ex.getMessage());
