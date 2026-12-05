@@ -166,7 +166,7 @@ public class MicrosoftAuthenticator {
             String edge = findEdge();
             if (edge != null) {
                 try {
-                    new ProcessBuilder(edge, "--new-window", url).start();
+                    new ProcessBuilder(edge, "--new-window", "--start-maximized", url).start();
                     com.mclauncher.AuditLog.write("auth", "browser opened via Edge: " + url);
                     return;
                 } catch (Exception e) {
@@ -241,10 +241,13 @@ public class MicrosoftAuthenticator {
         }
         boolean elevated = false;
         try {
-            Process p = new ProcessBuilder("whoami", "/groups")
+            String whoami = System.getenv("SystemRoot");
+            whoami = (whoami == null ? "C:\\Windows" : whoami)
+                    + "\\System32\\whoami.exe";
+            Process p = new ProcessBuilder(whoami, "/groups")
                     .redirectErrorStream(true).start();
             String out = new String(p.getInputStream().readAllBytes(),
-                    java.nio.charset.StandardCharsets.UTF_8);
+                    java.nio.charset.Charset.defaultCharset());
             p.waitFor();
             elevated = out.contains("S-1-16-12288") || out.contains("S-1-16-16384");
         } catch (Exception ignored) {

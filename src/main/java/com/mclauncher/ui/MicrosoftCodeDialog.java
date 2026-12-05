@@ -96,6 +96,7 @@ public final class MicrosoftCodeDialog {
             Clipboard.getSystemClipboard().setContent(link);
             try {
                 com.mclauncher.auth.MicrosoftAuthenticator.openSystemBrowser(url);
+                com.mclauncher.auth.MicrosoftAuthenticator.bringBrowserToFront();
             } catch (Exception ex) {
                 com.mclauncher.AuditLog.write("auth", "open browser failed: " + ex);
             }
