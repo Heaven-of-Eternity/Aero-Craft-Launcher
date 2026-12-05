@@ -849,12 +849,25 @@ public class MainView {
 
     /** 侧栏宽度过渡：进入设置页时 212 → 0，回来时 0 → 212，内容区宽度随之平滑变化 */
     private void animateSidebar(boolean show) {
+        boolean wasWanted = sidebarWanted;
         sidebarWanted = show;
         if (sidebarAnim != null) {
             sidebarAnim.stop();
             sidebarAnim = null;
         }
         double full = 212;   // 180 侧栏 + 左右各 16 的留白
+        // 状态没变就不要重播入场动画：之前每次切页都会把侧栏重置到 -18px 再滑进来
+        if (show && wasWanted && navIslandHost.isVisible()
+                && navIslandHost.getOpacity() >= 0.99
+                && Math.abs(navIslandHost.getTranslateX()) < 0.5
+                && Math.abs(navIslandHost.getPrefWidth() - full) < 0.5) {
+            navWrap.setVisible(true);
+            navWrap.setManaged(true);
+            return;
+        }
+        if (!show && !wasWanted && !navIslandHost.isVisible()) {
+            return;
+        }
         navIslandHost.setManaged(true);
         navIslandHost.setVisible(true);
         // 实例详情页曾把整个 navWrap 隐藏掉；任何一次导航都要先恢复它
