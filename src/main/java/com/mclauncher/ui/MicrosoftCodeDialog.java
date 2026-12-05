@@ -39,7 +39,7 @@ public final class MicrosoftCodeDialog {
         Label title = new Label("微软账号登录");
         title.getStyleClass().add("ms-code-title");
 
-        Label desc = new Label("已在浏览器打开微软登录页，请输入下面的代码");
+        Label desc = new Label("请在浏览器打开微软登录页，并输入下面的代码");
         desc.getStyleClass().add("ms-code-desc");
         desc.setWrapText(true);
 
@@ -47,11 +47,12 @@ public final class MicrosoftCodeDialog {
         StackPane codeBox = new StackPane(codeLabel);
         codeBox.getStyleClass().add("ms-code-box");
 
+        boolean[] copyUri = {false};
         Button copy = new Button("复制代码");
         copy.getStyleClass().add("btn-primary");
         copy.setOnAction(e -> {
             ClipboardContent content = new ClipboardContent();
-            content.putString(codeLabel.getText());
+            content.putString(copyUri[0] ? verificationUri : codeLabel.getText());
             Clipboard.getSystemClipboard().setContent(content);
             copy.setText("已复制");
         });

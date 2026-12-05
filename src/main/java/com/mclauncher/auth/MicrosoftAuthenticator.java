@@ -143,16 +143,33 @@ public class MicrosoftAuthenticator {
         return uri + (uri.contains("?") ? "&" : "?") + "otc=" + code.trim();
     }
 
+    /** 启动子进程并把 stdio 重定向到 NUL：javaw 没有控制台，继承句柄会让部分程序启动失败 */
+    private static Process spawn(String... cmd) throws IOException {
+        return new ProcessBuilder(cmd)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start();
+    }
+
     /** 打开系统默认浏览器；全部方式失败时抛出异常，由调用方提示用户手动访问 */
     public static void openSystemBrowser(String url) throws IOException {
         String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
         Exception last = null;
         // Windows：用 shell 关联打开（与 PCL/HMCL 一致），再按需兜底
         if (os.contains("win")) {
+            // explorer 始终以普通权限运行，由它转交 URL 最稳
+            try {
+                spawn("explorer.exe", url);
+                com.mclauncher.AuditLog.write("auth", "browser opened via explorer: " + url);
+                return;
+            } catch (Exception e) {
+                last = e;
+                com.mclauncher.AuditLog.write("auth", "explorer failed: " + e);
+            }
             // 管理员运行时，交给普通权限的 explorer 打开，避免 Edge 的完整性级别冲突
             if (isElevated()) {
                 try {
-                    new ProcessBuilder("explorer.exe", url).start();
+                    spawn("explorer.exe", url);
                     com.mclauncher.AuditLog.write("auth",
                             "browser opened via explorer (elevated launcher): " + url);
                     return;
@@ -163,7 +180,7 @@ public class MicrosoftAuthenticator {
             }
             // 1) cmd start：走系统默认浏览器，窗口会正常创建
             try {
-                new ProcessBuilder("cmd", "/c", "start", "", url).start();
+                spawn("cmd", "/c", "start", "", url);
                 com.mclauncher.AuditLog.write("auth", "browser opened via cmd start: " + url);
                 return;
             } catch (Exception e) {
@@ -172,7 +189,7 @@ public class MicrosoftAuthenticator {
             }
             // 2) explorer
             try {
-                new ProcessBuilder("explorer.exe", url).start();
+                spawn("explorer.exe", url);
                 com.mclauncher.AuditLog.write("auth", "browser opened via explorer: " + url);
                 return;
             } catch (Exception e) {
@@ -183,7 +200,7 @@ public class MicrosoftAuthenticator {
             String edge = findEdge();
             if (edge != null) {
                 try {
-                    new ProcessBuilder(edge, "--new-window", url).start();
+                    spawn(edge, "--new-window", url);
                     com.mclauncher.AuditLog.write("auth", "browser opened via Edge: " + url);
                     return;
                 } catch (Exception e) {
@@ -193,7 +210,7 @@ public class MicrosoftAuthenticator {
             }
             // 4) rundll32
             try {
-                new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", url).start();
+                spawn("rundll32", "url.dll,FileProtocolHandler", url);
                 com.mclauncher.AuditLog.write("auth", "browser opened via rundll32: " + url);
                 return;
             } catch (Exception e) {
@@ -438,7 +455,7 @@ public class MicrosoftAuthenticator {
         try {
             String os = System.getProperty("os.name").toLowerCase();
             if (os.contains("win")) {
-                new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", url).start();
+                spawn("rundll32", "url.dll,FileProtocolHandler", url);
             } else if (os.contains("mac")) {
                 new ProcessBuilder("open", url).start();
             } else {
