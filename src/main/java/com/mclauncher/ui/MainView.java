@@ -116,7 +116,6 @@ public class MainView {
     }
     private Button tunnelNavRef;
     private Button instanceNavRef;
-    private ServerPage serverPage;
 
     private final LaunchPage launchPage;
     private final DownloadPage downloadPage;
@@ -178,13 +177,6 @@ public class MainView {
                 },
                 this::openDownloadCenter);
         tunnelPage = new TunnelPage(config, configManager);
-        serverPage = new ServerPage(config, configManager, ip -> {
-            String id = config.getLastVersion();
-            if (id == null || id.isBlank()) {
-                return;
-            }
-            launchInstanceWithQuickPlay(id, "server:" + ip);
-        });
         accountPage = new AccountPage(accountManager, launchLog, this::onAccountChanged);
         // 实例管理：选中/删除后联动启动页（写 lastVersion + 刷新单卡）
         instancePage = new InstancePage(config, configManager, versionManager,
@@ -260,11 +252,9 @@ public class MainView {
         downloadNav = navButton("下载", downloadPage, ICON_DOWNLOAD);
         Button tunnelNav = navButton("联机", tunnelPage, ICON_TUNNEL);
         tunnelNavRef = tunnelNav;
-        Button serverNav = navButton("服务器", serverPage, ICON_SERVER);
         settingsNav = navButton("设置", hmclSettingsPage, ICON_SETTINGS);
         // 账号入口已移到侧栏底部的账号信息区（点名字进入），不再占用导航项
-        nav.getChildren().addAll(launchNav, instanceNav, downloadNav, tunnelNav,
-                serverNav, settingsNav);
+        nav.getChildren().addAll(launchNav, instanceNav, downloadNav, tunnelNav, settingsNav);
 
         // 底部弹性区 + 账号信息区（点击跳转账号页）
         Region spacer = new Region();
@@ -698,7 +688,6 @@ public class MainView {
     private static final String ICON_INSTANCE = LucideIcons.GRID;
     private static final String ICON_DOWNLOAD = LucideIcons.DOWNLOAD;
     private static final String ICON_TUNNEL = LucideIcons.GLOBE;
-    private static final String ICON_SERVER = LucideIcons.SERVER;
     private static final String ICON_SETTINGS = LucideIcons.SETTINGS;
     private static final String ICON_ACCOUNT = LucideIcons.USER;
 
@@ -862,8 +851,7 @@ public class MainView {
             delay.play();
         } else if (btn.getText().equals("联机")) {
             tunnelPage.animateListIn();
-        } else if (btn.getText().equals("服务器")) {
-            serverPage.refresh();
+
         }
         // 设置页：全屏显示，隐藏左侧深色导航，返回其它页面时恢复
         boolean settings = btn == settingsNav;

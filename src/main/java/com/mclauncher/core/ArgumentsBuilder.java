@@ -261,27 +261,17 @@ public class ArgumentsBuilder {
                 args.add(replaceAll(template, dict));
             }
         }
-        // 快速进入：server:<地址> 走多人模式，其余按存档名走单人
+        // 快速进入世界（HMCL 同款）：1.20+ 用 --quickPlaySingleplayer <世界文件夹名>
         String quickPlay = config.getQuickPlayTarget();
         if (quickPlay != null && !quickPlay.isBlank()) {
-            if (quickPlay.startsWith("server:")) {
-                String address = quickPlay.substring("server:".length()).trim();
-                if (!address.isBlank()) {
-                    args.add("--quickPlayMultiplayer");
-                    args.add(address);
-                }
+            Path world = gameDir.resolve("versions").resolve(version.getId())
+                    .resolve("saves").resolve(quickPlay);
+            if (Files.isDirectory(world)) {
+                args.add("--quickPlaySingleplayer");
+                args.add(quickPlay);
             } else {
-                // 实例隔离：只有该实例的 saves/ 下确实存在这个世界时才快速进入，否则游戏会报
-                // "无法找到具有指定标识符的世界"
-                Path world = gameDir.resolve("versions").resolve(version.getId())
-                        .resolve("saves").resolve(quickPlay);
-                if (Files.isDirectory(world)) {
-                    args.add("--quickPlaySingleplayer");
-                    args.add(quickPlay);
-                } else {
-                    com.mclauncher.AuditLog.write("launch",
-                            "skip quickPlay（实例里没有世界）: " + quickPlay);
-                }
+                com.mclauncher.AuditLog.write("launch",
+                        "skip quickPlay（实例里没有世界）: " + quickPlay);
             }
         }
         // NeoForge：patched 客户端 jar 必须放进模块路径（-p），否则 FML 会认为缺 jar
