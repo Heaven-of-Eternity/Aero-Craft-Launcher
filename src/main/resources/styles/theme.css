@@ -11532,3 +11532,24 @@
 .inst-nav-item.selected .lucide-icon {
     -fx-stroke: -mc-primary-deep;
 }
+
+/* 顶部下载分类：明确的下划线选中态（覆盖历史多套 .nav-slider-pill 定义） */
+.cat-tab {
+    -fx-text-fill: -mc-text-sub;
+    -fx-background-color: transparent;
+}
+.cat-tab:hover {
+    -fx-text-fill: -mc-text;
+}
+.cat-tab.active {
+    -fx-text-fill: -mc-primary-deep;
+    -fx-font-weight: bold;
+}
+.nav-slider-pill {
+    -fx-background-color: -mc-primary-tint;
+    -fx-background-radius: 6;
+    -fx-border-color: transparent transparent -mc-primary transparent;
+    -fx-border-width: 0 0 2 0;
+    -fx-border-radius: 6;
+    -fx-effect: null;
+}

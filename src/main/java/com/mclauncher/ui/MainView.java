@@ -823,7 +823,8 @@ public class MainView {
         movePillTo(btn, true);
         animateNavIcon(btn);
         animateNavText(prevNav, btn);
-        pageStack.setNavDirection(dir);
+        // 主页面切换不做左右位移（整页横移会像“弹一下”），只有内容轻微上浮
+        pageStack.setNavDirection(0);
         // 4.4 根页面切换走 PageStack（带 4.2 淡入过渡）
         // 点到别的页面后，「返回实例」不再保留
         if (downloadPage != null) {
