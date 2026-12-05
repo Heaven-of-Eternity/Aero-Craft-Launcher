@@ -743,6 +743,13 @@ public final class HmclSettingsPage extends HBox {
                                 "en_us".equals(config.getGameLanguage()) ? "English" : "简体中文",
                                 v -> save(c -> c.setGameLanguage(
                                         "English".equals(v) ? "en_us" : "zh_cn"))),
+                        switchRow("自动为 Java 使用高性能显卡",
+                                "启动 Minecraft 时自动使用高性能显卡。支持 Windows 和 Linux。",
+                                config.isHighPerformanceGpu(), enabled -> {
+                                    save(c -> c.setHighPerformanceGpu(enabled));
+                                    applyGpuPreference(enabled,
+                                            new javafx.scene.control.Label());
+                                }),
                 switchRow("启动前自动备份", "距上次备份超过 12 小时才执行，最多保留 5 份",
                         config.isAutoBackup(), v -> save(c -> c.setAutoBackup(v))),
                 choice("备份内容", "自动备份包含哪些内容",
@@ -2540,18 +2547,10 @@ public final class HmclSettingsPage extends HBox {
                 new javafx.scene.layout.HBox(8, export, open);
         exportActions.setAlignment(Pos.CENTER_LEFT);
 
-        Node gpuRow = switchRow("自动为 Java 使用高性能显卡",
-                "启动 Minecraft 时自动使用高性能显卡。支持 Windows 和 Linux。",
-                config.isHighPerformanceGpu(), enabled -> {
-                    save(c -> c.setHighPerformanceGpu(enabled));
-                    applyGpuPreference(enabled, status);
-                });
-
         javafx.scene.layout.VBox main = new javafx.scene.layout.VBox(14,
                 card("日志等级", levelRow),
                 card("日志自动保留策略", policy, clean),
-                card("导出日志", exportDesc, exportActions, status),
-                card("显卡", gpuRow));
+                card("导出日志", exportDesc, exportActions, status));
         return main;
     }
 
