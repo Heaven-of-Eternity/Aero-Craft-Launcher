@@ -10,7 +10,6 @@ Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$stage\app" | Out-Null
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 & $csc /nologo /target:winexe "/out:$stage\ACL.exe" /r:System.Windows.Forms.dll tools\launcher\AclLauncher.cs
-& $csc /nologo /target:winexe "/out:$stage\SetupRunner.exe" tools\installer\SetupRunner.cs
 Copy-Item "$lib\*.jar" "$stage\app"
 Copy-Item "$lib\javafx\*.jar" "$stage\app"
 Copy-Item tools\installer\install.cmd $stage
@@ -36,7 +35,7 @@ DisplayLicense=
 FinishMessage=
 TargetName=$root\build\ACL-Setup-$Version.exe
 FriendlyName=ACL
-AppLaunched=SetupRunner.exe
+AppLaunched=cmd.exe /c install.cmd
 PostInstallCmd=<None>
 AdminQuietInstCmd=
 UserQuietInstCmd=
@@ -44,13 +43,11 @@ SourceFiles=SourceFiles
 [Strings]
 FILE0="ACL.zip"
 FILE1="install.cmd"
-FILE2="SetupRunner.exe"
 [SourceFiles]
 SourceFiles0=$payload\
 [SourceFiles0]
 %FILE0%=
 %FILE1%=
-%FILE2%=
 "@
 $sed | Set-Content "$payload\acl.sed" -Encoding ascii
 & "$env:WINDIR\System32\iexpress.exe" /N /Q "$payload\acl.sed"
