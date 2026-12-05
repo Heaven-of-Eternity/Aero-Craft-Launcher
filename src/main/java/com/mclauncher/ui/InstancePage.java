@@ -899,6 +899,13 @@ public class InstancePage extends VBox {
         }
     }
 
+    /** 离开实例页时调用：自动收起批量管理，避免切回来仍停在管理模式 */
+    public void exitBatchManageIfNeeded() {
+        if (managing) {
+            exitManageMode();
+        }
+    }
+
     /** 退出批量管理模式（不删除任何东西） */
     private void exitManageMode() {
         managing = false;

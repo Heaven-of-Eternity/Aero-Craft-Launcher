@@ -771,6 +771,10 @@ public class MainView {
         if (downloadPage != null) {
             downloadPage.hideBackToInstance();
         }
+        // 离开实例页就收起批量管理，避免切回来后仍停留在选择状态
+        if (instanceNavRef != null && btn != instanceNavRef) {
+            instancePage.exitBatchManageIfNeeded();
+        }
         pageStack.showRoot(pages.get(btn));
         if (btn.getText().equals("账号")) {
             accountPage.refresh();
