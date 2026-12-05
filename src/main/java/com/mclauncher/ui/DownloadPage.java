@@ -73,6 +73,8 @@ public class DownloadPage extends VBox {
     private final java.util.Set<javafx.scene.Node> revealedCards =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private boolean revealBound;
+    /** 页面真正显示给用户之前不播入场，否则动画会在后台播完 */
+    private boolean pageVisible;
     private final javafx.scene.layout.Pane tabOverlay = new javafx.scene.layout.Pane();
     private final javafx.scene.layout.Region tabUnderline = new javafx.scene.layout.Region();
     private StackPane tabStack;
@@ -330,6 +332,7 @@ public class DownloadPage extends VBox {
                         loadRemoteVersions();
                     }
                 }
+                markVisible();
             }
             case "整合包" -> {
                 showOnlyWithSlide(packPage, dir);
@@ -634,8 +637,15 @@ public class DownloadPage extends VBox {
         javafx.application.Platform.runLater(this::revealVisibleCards);
     }
 
+    /** 页面切到前台时调用：此时才开始播放卡片入场 */
+    public void markVisible() {
+        pageVisible = true;
+        javafx.application.Platform.runLater(this::revealVisibleCards);
+    }
+
     private void revealVisibleCards() {
-        if (versionScroll.getScene() == null || versionList.getChildren().isEmpty()) {
+        if (!pageVisible || versionScroll.getScene() == null
+                || versionList.getChildren().isEmpty()) {
             return;
         }
         javafx.geometry.Bounds vb =

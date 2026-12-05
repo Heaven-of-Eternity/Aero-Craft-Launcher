@@ -844,7 +844,10 @@ public class MainView {
             // 等页面切换动画走完再同步实例列表，避免与首屏渲染抢 UI 线程
             javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(
                     javafx.util.Duration.millis(160));
-            delay.setOnFinished(e -> downloadPage.syncTargetInstances());
+            delay.setOnFinished(e -> {
+                downloadPage.syncTargetInstances();
+                downloadPage.markVisible();
+            });
             delay.play();
         } else if (btn.getText().equals("联机")) {
             tunnelPage.animateListIn();
