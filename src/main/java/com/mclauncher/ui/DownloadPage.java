@@ -189,12 +189,78 @@ public class DownloadPage extends VBox {
         }
 
         content.getChildren().addAll(gameView, packPage, modPage, resPage, shaderPage, datapackPage);
+        // 内容左右滑动：跟手位移，松手按距离/方向切到相邻分类
+        final double[] drag = {0, 0};
+        final boolean[] dragging = {false};
+        content.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> {
+            drag[0] = e.getScreenX();
+            drag[1] = e.getScreenY();
+            dragging[0] = false;
+        });
+        content.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_DRAGGED, e -> {
+            double dx = e.getScreenX() - drag[0];
+            double dy = e.getScreenY() - drag[1];
+            if (!dragging[0] && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                dragging[0] = true;
+            }
+            if (!dragging[0] || activeTab == null) {
+                return;
+            }
+            int idx = catTabs.indexOf(activeTab);
+            if ((idx == 0 && dx > 0) || (idx == catTabs.size() - 1 && dx < 0)) {
+                dx *= 0.28;
+            }
+            javafx.scene.Node page = content.getChildren().get(Math.max(0,
+                    Math.min(content.getChildren().size() - 1, idx)));
+            page.setTranslateX(Math.max(-90, Math.min(90, dx)));
+            page.setOpacity(1 - Math.min(0.35, Math.abs(dx) / 320));
+            e.consume();
+        });
+        content.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> {
+            if (!dragging[0] || activeTab == null) {
+                return;
+            }
+            dragging[0] = false;
+            int idx = catTabs.indexOf(activeTab);
+            javafx.scene.Node page = content.getChildren().get(idx);
+            double dx = page.getTranslateX();
+            int target = idx + (dx < -60 ? 1 : dx > 60 ? -1 : 0);
+            if (target >= 0 && target < catTabs.size() && target != idx) {
+                selectTab(catTabs.get(target));
+            } else {
+                javafx.animation.Timeline back = new javafx.animation.Timeline(
+                        new javafx.animation.KeyFrame(javafx.util.Duration.millis(200),
+                                new javafx.animation.KeyValue(page.translateXProperty(), 0,
+                                        javafx.animation.Interpolator.EASE_OUT),
+                                new javafx.animation.KeyValue(page.opacityProperty(), 1)));
+                back.play();
+            }
+            e.consume();
+        });
         content.setAlignment(Pos.TOP_LEFT);
         VBox.setVgrow(content, Priority.ALWAYS);
 
         getChildren().addAll(titleRow, tabSlider.node(), content);
         setSpacing(12);
         setPadding(new Insets(20));
+    }
+
+    /** 显示某个板块，并沿切换方向做 18px 轻推淡入 */
+    private void showOnlyWithSlide(VBox target, int dir) {
+        showOnly(target);
+        if (target == null || CardAnimator.isReducedMotion()) {
+            return;
+        }
+        target.setTranslateX(dir * 18);
+        target.setOpacity(0.72);
+        javafx.animation.Timeline t = new javafx.animation.Timeline(
+                new javafx.animation.KeyFrame(javafx.util.Duration.millis(280),
+                        new javafx.animation.KeyValue(target.translateXProperty(), 0,
+                                javafx.animation.Interpolator.SPLINE(0.34, 1.12, 0.64, 1.0)),
+                        new javafx.animation.KeyValue(target.opacityProperty(), 1,
+                                javafx.animation.Interpolator.EASE_OUT)));
+        t.setOnFinished(e -> target.setTranslateX(0));
+        t.play();
     }
 
     /** 切换分类 Tab（选中态高亮 + 内容切换） */
@@ -236,15 +302,25 @@ public class DownloadPage extends VBox {
     }
 
     private void selectTab(Button tab) {
+        int dir = 0;
+        if (activeTab != null) {
+            dir = Integer.compare(catTabs.indexOf(tab), catTabs.indexOf(activeTab));
+        }
         for (Button b : catTabs) {
             b.getStyleClass().remove("active");
         }
         tab.getStyleClass().add("active");
+        tab.setOpacity(0.55);
+        javafx.animation.Timeline fadeIn = new javafx.animation.Timeline(
+                new javafx.animation.KeyFrame(javafx.util.Duration.millis(240),
+                        new javafx.animation.KeyValue(tab.opacityProperty(), 1,
+                                javafx.animation.Interpolator.EASE_BOTH)));
+        fadeIn.play();
         activeTab = tab;
         tabSlider.moveTo(tab, true);
         switch (tab.getText()) {
             case "游戏" -> {
-                showOnly(gameView);
+                showOnlyWithSlide(gameView, dir);
                 // 自愈：从别的页签切回来发现列表是空的，重新拉一次（会先显示占位行）
                 if (versionList.getChildren().isEmpty()) {
                     if (!cachedRemote.isEmpty()) {
@@ -256,26 +332,26 @@ public class DownloadPage extends VBox {
                 }
             }
             case "整合包" -> {
-                showOnly(packPage);
+                showOnlyWithSlide(packPage, dir);
                 packPage.refreshOnShow();
             }
             case "模组" -> {
-                showOnly(modPage);
+                showOnlyWithSlide(modPage, dir);
                 modPage.refreshOnShow();
             }
             case "资源包" -> {
-                showOnly(resPage);
+                showOnlyWithSlide(resPage, dir);
                 resPage.refreshOnShow();
             }
             case "光影" -> {
-                showOnly(shaderPage);
+                showOnlyWithSlide(shaderPage, dir);
                 shaderPage.refreshOnShow();
             }
             case "数据包" -> {
-                showOnly(datapackPage);
+                showOnlyWithSlide(datapackPage, dir);
                 datapackPage.refreshOnShow();
             }
-            default -> showOnly(gameView);
+            default -> showOnlyWithSlide(gameView, dir);
         }
     }
 

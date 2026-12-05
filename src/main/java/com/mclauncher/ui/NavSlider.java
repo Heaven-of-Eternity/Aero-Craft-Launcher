@@ -119,11 +119,29 @@ public final class NavSlider {
         if (anim != null) {
             anim.stop();   // 从当前位置继续，而不是跳回起点
         }
-        anim = new Timeline(new KeyFrame(DURATION,
-                new KeyValue(pill.layoutXProperty(), x, EASE),
-                new KeyValue(pill.layoutYProperty(), y, EASE),
-                new KeyValue(pill.prefWidthProperty(), w, EASE),
-                new KeyValue(pill.prefHeightProperty(), h, EASE)));
+        double startX = pill.getLayoutX();
+        double startW = pill.getPrefWidth();
+        if (orientation == Orientation.HORIZONTAL) {
+            // 毛毛虫：前沿先走，宽度中途被拉长，再收尾到目标宽度
+            double stretch = Math.max(startW, w) + 14;
+            anim = new Timeline(
+                    new KeyFrame(Duration.ZERO,
+                            new KeyValue(pill.layoutXProperty(), startX),
+                            new KeyValue(pill.prefWidthProperty(), startW)),
+                    new KeyFrame(Duration.millis(150),
+                            new KeyValue(pill.layoutXProperty(), startX + (x - startX) * 0.72, EASE),
+                            new KeyValue(pill.prefWidthProperty(), stretch, EASE)),
+                    new KeyFrame(Duration.millis(240),
+                            new KeyValue(pill.layoutXProperty(), x, EASE),
+                            new KeyValue(pill.prefWidthProperty(), w, EASE),
+                            new KeyValue(pill.prefHeightProperty(), h, EASE)));
+        } else {
+            anim = new Timeline(new KeyFrame(DURATION,
+                    new KeyValue(pill.layoutXProperty(), x, EASE),
+                    new KeyValue(pill.layoutYProperty(), y, EASE),
+                    new KeyValue(pill.prefWidthProperty(), w, EASE),
+                    new KeyValue(pill.prefHeightProperty(), h, EASE)));
+        }
         anim.play();
         placed = true;
     }
