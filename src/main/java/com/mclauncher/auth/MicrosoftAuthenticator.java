@@ -149,6 +149,18 @@ public class MicrosoftAuthenticator {
         Exception last = null;
         // Windows 上 shell 启动最容易把浏览器带到前台；HostServices/Desktop 可能只开在后台
         if (os.contains("win")) {
+            // Edge 存在时用 --new-window：新窗口一定在前台，不受旧窗口最小化影响
+            String edge = findEdge();
+            if (edge != null) {
+                try {
+                    new ProcessBuilder(edge, "--new-window", url).start();
+                    com.mclauncher.AuditLog.write("auth", "browser opened via Edge: " + url);
+                    return;
+                } catch (Exception e) {
+                    last = e;
+                    com.mclauncher.AuditLog.write("auth", "Edge failed: " + e);
+                }
+            }
             String[][] cmds = {
                     {"rundll32", "url.dll,FileProtocolHandler", url},
                     {"cmd", "/c", "start", "", url},
@@ -206,16 +218,46 @@ public class MicrosoftAuthenticator {
         throw new IOException("无法打开系统浏览器", last);
     }
 
-    /** 尽力把已打开的浏览器窗口带到前台（Windows，Edge/Chrome/Firefox） */
+    /** 找 Edge 可执行文件；找不到返回 null */
+    private static String findEdge() {
+        String[] bases = {System.getenv("ProgramFiles(x86)"),
+                System.getenv("ProgramFiles"), System.getenv("LOCALAPPDATA")};
+        for (String base : bases) {
+            if (base == null || base.isBlank()) {
+                continue;
+            }
+            java.nio.file.Path p = java.nio.file.Path.of(base,
+                    "Microsoft", "Edge", "Application", "msedge.exe");
+            if (java.nio.file.Files.isRegularFile(p)) {
+                return p.toString();
+            }
+        }
+        return null;
+    }
+
+    /** 尽力把已打开的浏览器窗口还原并带到前台（Windows） */
     public static void bringBrowserToFront() {
         String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
         if (!os.contains("win")) {
             return;
         }
         String script = """
-                $names = @('Microsoft Edge','Chrome','Firefox')
-                $sh = New-Object -ComObject WScript.Shell
-                foreach ($n in $names) { try { if ($sh.AppActivate($n)) { break } } catch {} }
+                Start-Sleep -Milliseconds 1200
+                Add-Type @"
+                using System;
+                using System.Runtime.InteropServices;
+                public class WinApi {
+                  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+                  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+                }
+                "@
+                $procs = Get-Process msedge,chrome,firefox -ErrorAction SilentlyContinue |
+                    Where-Object { $_.MainWindowHandle -ne 0 }
+                foreach ($p in $procs) {
+                    [WinApi]::ShowWindow($p.MainWindowHandle, 9) | Out-Null
+                    [WinApi]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
+                    break
+                }
                 """;
         try {
             new ProcessBuilder("powershell", "-NoProfile", "-WindowStyle", "Hidden",
