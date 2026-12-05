@@ -69,8 +69,9 @@ public class DownloadPage extends VBox {
     private final List<Button> catTabs = new ArrayList<>();
     private final StackPane content = new StackPane();
     private Button activeTab;
-    // 分类胶囊滑动：底部指示块 + 位置动画（CardAnimator.slideCapsule）
-    private NavSlider tabSlider;
+    private final javafx.scene.layout.Pane tabOverlay = new javafx.scene.layout.Pane();
+    private final javafx.scene.layout.Region tabUnderline = new javafx.scene.layout.Region();
+    private StackPane tabStack;
     private double tabBaseline = 0;
 
     // ---- 各板块 ----
@@ -162,10 +163,18 @@ public class DownloadPage extends VBox {
             tabRow.getChildren().add(tab);
         }
         catTabs.get(0).getStyleClass().add("active");
-
-        // 分类选中块：与其它导航一致，使用滑动块（位置 + 宽度一起动）
-        tabSlider = NavSlider.horizontal(tabRow, "nav-slider-pill");
-        Platform.runLater(() -> tabSlider.jumpTo(catTabs.get(0)));
+        tabUnderline.getStyleClass().add("cat-underline");
+        tabUnderline.setManaged(false);
+        tabUnderline.setMouseTransparent(true);
+        tabUnderline.setPrefHeight(2);
+        tabUnderline.setPrefWidth(40);
+        tabOverlay.getChildren().add(tabUnderline);
+        tabOverlay.setPickOnBounds(false);
+        tabOverlay.prefWidthProperty().bind(tabRow.widthProperty());
+        tabOverlay.prefHeightProperty().bind(tabRow.heightProperty());
+        tabStack = new StackPane(tabRow, tabOverlay);
+        tabStack.setAlignment(Pos.CENTER_LEFT);
+        Platform.runLater(() -> moveUnderline(catTabs.get(0), false));
 
         // ---- 游戏板块 ----
         buildGameView();
@@ -189,81 +198,70 @@ public class DownloadPage extends VBox {
         }
 
         content.getChildren().addAll(gameView, packPage, modPage, resPage, shaderPage, datapackPage);
-        // 内容左右滑动：跟手位移，松手按距离/方向切到相邻分类
-        final double[] drag = {0, 0};
-        final boolean[] dragging = {false};
-        content.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> {
-            drag[0] = e.getScreenX();
-            drag[1] = e.getScreenY();
-            dragging[0] = false;
-        });
-        content.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_DRAGGED, e -> {
-            double dx = e.getScreenX() - drag[0];
-            double dy = e.getScreenY() - drag[1];
-            if (!dragging[0] && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-                dragging[0] = true;
-            }
-            if (!dragging[0] || activeTab == null) {
-                return;
-            }
-            int idx = catTabs.indexOf(activeTab);
-            if ((idx == 0 && dx > 0) || (idx == catTabs.size() - 1 && dx < 0)) {
-                dx *= 0.28;
-            }
-            javafx.scene.Node page = content.getChildren().get(Math.max(0,
-                    Math.min(content.getChildren().size() - 1, idx)));
-            page.setTranslateX(Math.max(-90, Math.min(90, dx)));
-            page.setOpacity(1 - Math.min(0.35, Math.abs(dx) / 320));
-            e.consume();
-        });
-        content.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> {
-            if (!dragging[0] || activeTab == null) {
-                return;
-            }
-            dragging[0] = false;
-            int idx = catTabs.indexOf(activeTab);
-            javafx.scene.Node page = content.getChildren().get(idx);
-            double dx = page.getTranslateX();
-            int target = idx + (dx < -60 ? 1 : dx > 60 ? -1 : 0);
-            if (target >= 0 && target < catTabs.size() && target != idx) {
-                selectTab(catTabs.get(target));
-            } else {
-                javafx.animation.Timeline back = new javafx.animation.Timeline(
-                        new javafx.animation.KeyFrame(javafx.util.Duration.millis(200),
-                                new javafx.animation.KeyValue(page.translateXProperty(), 0,
-                                        javafx.animation.Interpolator.EASE_OUT),
-                                new javafx.animation.KeyValue(page.opacityProperty(), 1)));
-                back.play();
-            }
-            e.consume();
-        });
         content.setAlignment(Pos.TOP_LEFT);
         VBox.setVgrow(content, Priority.ALWAYS);
 
-        getChildren().addAll(titleRow, tabSlider.node(), content);
+        getChildren().addAll(titleRow, tabStack, content);
         setSpacing(12);
         setPadding(new Insets(20));
     }
 
-    /** 显示某个板块，并沿切换方向做 18px 轻推淡入 */
+    /** 显示某个板块：只做轻微淡入，不横向位移 */
     private void showOnlyWithSlide(VBox target, int dir) {
         showOnly(target);
+        for (javafx.scene.Node n : content.getChildren()) {
+            n.setTranslateX(0);
+        }
         if (target == null || CardAnimator.isReducedMotion()) {
+            target.setOpacity(1);
             return;
         }
-        target.setTranslateX(dir * 18);
-        target.setOpacity(0.72);
+        target.setOpacity(0.85);
         javafx.animation.Timeline t = new javafx.animation.Timeline(
                 new javafx.animation.KeyFrame(javafx.util.Duration.millis(200),
-                        new javafx.animation.KeyValue(target.translateXProperty(), -dir * 2.0,
-                                javafx.animation.Interpolator.EASE_OUT),
                         new javafx.animation.KeyValue(target.opacityProperty(), 1,
-                                javafx.animation.Interpolator.EASE_OUT)),
-                new javafx.animation.KeyFrame(javafx.util.Duration.millis(300),
-                        new javafx.animation.KeyValue(target.translateXProperty(), 0,
                                 javafx.animation.Interpolator.EASE_BOTH)));
-        t.setOnFinished(e -> target.setTranslateX(0));
         t.play();
+    }
+
+    /** 下划线跟随选中标签，切换时先拉宽再收尾 */
+    private void moveUnderline(Button tab, boolean animated) {
+        if (tab == null) {
+            return;
+        }
+        Platform.runLater(() -> {
+            javafx.geometry.Bounds b = tab.localToScene(tab.getBoundsInLocal());
+            javafx.geometry.Bounds o = tabOverlay.localToScene(tabOverlay.getBoundsInLocal());
+            if (o.getWidth() <= 0 || b.getWidth() <= 0) {
+                Platform.runLater(() -> moveUnderline(tab, animated));
+                return;
+            }
+            double x = b.getMinX() - o.getMinX();
+            double w = b.getWidth();
+            tabUnderline.setLayoutY(Math.max(0, o.getHeight() - 3));
+            if (!animated) {
+                tabUnderline.setLayoutX(x);
+                tabUnderline.setPrefWidth(w);
+                return;
+            }
+            double sx = tabUnderline.getLayoutX();
+            double sw = tabUnderline.getPrefWidth();
+            javafx.animation.Timeline t = new javafx.animation.Timeline(
+                    new javafx.animation.KeyFrame(javafx.util.Duration.ZERO,
+                            new javafx.animation.KeyValue(tabUnderline.layoutXProperty(), sx),
+                            new javafx.animation.KeyValue(tabUnderline.prefWidthProperty(), sw)),
+                    new javafx.animation.KeyFrame(javafx.util.Duration.millis(150),
+                            new javafx.animation.KeyValue(tabUnderline.layoutXProperty(),
+                                    sx + (x - sx) * 0.72, javafx.animation.Interpolator.EASE_OUT),
+                            new javafx.animation.KeyValue(tabUnderline.prefWidthProperty(),
+                                    Math.max(sw, w) + 12, javafx.animation.Interpolator.EASE_OUT)),
+                    new javafx.animation.KeyFrame(javafx.util.Duration.millis(260),
+                            new javafx.animation.KeyValue(tabUnderline.layoutXProperty(), x,
+                                    javafx.animation.Interpolator.EASE_BOTH),
+                            new javafx.animation.KeyValue(tabUnderline.prefWidthProperty(), w,
+                                    javafx.animation.Interpolator.EASE_BOTH)));
+            t.play();
+        });
     }
 
     /** 切换分类 Tab（选中态高亮 + 内容切换） */
@@ -320,7 +318,7 @@ public class DownloadPage extends VBox {
                                 javafx.animation.Interpolator.EASE_BOTH)));
         fadeIn.play();
         activeTab = tab;
-        tabSlider.moveTo(tab, true);
+        moveUnderline(tab, true);
         switch (tab.getText()) {
             case "游戏" -> {
                 showOnlyWithSlide(gameView, dir);
