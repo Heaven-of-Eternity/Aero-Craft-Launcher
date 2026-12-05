@@ -37,10 +37,14 @@ jobs:
           Copy-Item tools\installer\install.bat $stage
           Copy-Item "$lib\ACL-$v.jar" "build\ACL-$v.jar"
           Compress-Archive -Path "$stage\*" -DestinationPath "build\ACL-$v-portable.zip" -Force
+          $payload = "build\ACL-$v-payload.zip"
+          Compress-Archive -Path "$stage\*" -DestinationPath $payload -Force
+          & $csc /nologo /target:winexe "/out:build\ACL-$v-Setup.exe" /win32icon:"$PWD\tools\launcher\acl.ico" "/resource:$payload,payload.zip" /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Management.dll /r:System.Windows.Forms.dll "$PWD\tools\installer\Installer.cs"
           Get-ChildItem build\ACL-$v* | Select-Object Name,Length
       - name: Upload assets
         uses: softprops/action-gh-release@v2
         with:
           files: |
             build/ACL-*-portable.zip
+            build/ACL-*-Setup.exe
             build/ACL-*.jar
