@@ -202,67 +202,6 @@ public class DownloadPage extends VBox {
         }
 
         content.getChildren().addAll(gameView, packPage, modPage, resPage, shaderPage, datapackPage);
-        // 内容左右滑：跟手 + 按距离/速度吸附，松手带轻微回弹
-        final double[] dragStart = {0, 0};
-        final double[] lastX = {0};
-        final long[] lastT = {0};
-        final boolean[] dragging = {false};
-        content.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> {
-            dragStart[0] = e.getScreenX();
-            dragStart[1] = e.getScreenY();
-            lastX[0] = e.getScreenX();
-            lastT[0] = System.currentTimeMillis();
-            dragging[0] = false;
-        });
-        content.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_DRAGGED, e -> {
-            double dx = e.getScreenX() - dragStart[0];
-            double dy = e.getScreenY() - dragStart[1];
-            if (!dragging[0] && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-                dragging[0] = true;
-            }
-            if (!dragging[0] || activeTab == null) {
-                return;
-            }
-            int idx = catTabs.indexOf(activeTab);
-            if ((idx == 0 && dx > 0) || (idx == catTabs.size() - 1 && dx < 0)) {
-                dx *= 0.25;
-            }
-            javafx.scene.Node page = content.getChildren().get(idx);
-            page.setTranslateX(Math.max(-90, Math.min(90, dx)));
-            page.setOpacity(1 - Math.min(0.3, Math.abs(dx) / 360));
-            lastX[0] = e.getScreenX();
-            lastT[0] = System.currentTimeMillis();
-            e.consume();
-        });
-        content.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> {
-            if (!dragging[0] || activeTab == null) {
-                return;
-            }
-            dragging[0] = false;
-            int idx = catTabs.indexOf(activeTab);
-            javafx.scene.Node page = content.getChildren().get(idx);
-            double dx = page.getTranslateX();
-            long now = System.currentTimeMillis();
-            double velocity = (e.getScreenX() - lastX[0]) / Math.max(1, now - lastT[0]);
-            boolean fling = Math.abs(velocity) > 0.55;
-            boolean pass = Math.abs(dx) > 60 || (fling && Math.signum(velocity) == Math.signum(dx));
-            int step = dx < 0 ? 1 : -1;
-            int target = pass ? idx + step : idx;
-            if (target >= 0 && target < catTabs.size() && target != idx) {
-                selectTab(catTabs.get(target));
-            } else {
-                javafx.animation.Timeline back = new javafx.animation.Timeline(
-                        new javafx.animation.KeyFrame(javafx.util.Duration.millis(120),
-                                new javafx.animation.KeyValue(page.translateXProperty(), -dx * 0.08,
-                                        javafx.animation.Interpolator.EASE_OUT)),
-                        new javafx.animation.KeyFrame(javafx.util.Duration.millis(260),
-                                new javafx.animation.KeyValue(page.translateXProperty(), 0,
-                                        javafx.animation.Interpolator.EASE_BOTH),
-                                new javafx.animation.KeyValue(page.opacityProperty(), 1)));
-                back.play();
-            }
-            e.consume();
-        });
         content.setAlignment(Pos.TOP_LEFT);
         VBox.setVgrow(content, Priority.ALWAYS);
 
@@ -271,31 +210,13 @@ public class DownloadPage extends VBox {
         setPadding(new Insets(20));
     }
 
-    /** 显示某个板块：沿切换方向轻推淡入（仅内容区，不影响整页） */
+    /** 显示某个板块：不做任何横向位移，仅切换可见性 */
     private void showOnlyWithSlide(VBox target, int dir) {
         showOnly(target);
-        if (target == null || CardAnimator.isReducedMotion()) {
-            return;
-        }
         for (javafx.scene.Node n : content.getChildren()) {
-            if (n != target) {
-                n.setTranslateX(0);
-                n.setOpacity(1);
-            }
+            n.setTranslateX(0);
+            n.setOpacity(1);
         }
-        target.setTranslateX(dir * 18);
-        target.setOpacity(0.8);
-        javafx.animation.Timeline t = new javafx.animation.Timeline(
-                new javafx.animation.KeyFrame(javafx.util.Duration.millis(170),
-                        new javafx.animation.KeyValue(target.translateXProperty(), -dir * 2.0,
-                                javafx.animation.Interpolator.EASE_OUT),
-                        new javafx.animation.KeyValue(target.opacityProperty(), 1,
-                                javafx.animation.Interpolator.EASE_OUT)),
-                new javafx.animation.KeyFrame(javafx.util.Duration.millis(280),
-                        new javafx.animation.KeyValue(target.translateXProperty(), 0,
-                                javafx.animation.Interpolator.EASE_BOTH)));
-        t.setOnFinished(e -> target.setTranslateX(0));
-        t.play();
     }
 
     /** 下划线直接吸附到选中标签（不做滑动/拉伸动画） */
