@@ -219,7 +219,7 @@ public class DownloadPage extends VBox {
         }
     }
 
-    /** 下划线直接吸附到选中标签（不做滑动/拉伸动画） */
+    /** 下划线平滑移动到选中标签：先快后慢，带一点阻尼落点 */
     private void moveUnderline(Button tab, boolean animated) {
         if (tab == null) {
             return;
@@ -231,9 +231,22 @@ public class DownloadPage extends VBox {
                 Platform.runLater(() -> moveUnderline(tab, false));
                 return;
             }
+            double x = b.getMinX() - o.getMinX();
+            double w = b.getWidth();
             tabUnderline.setLayoutY(Math.max(0, o.getHeight() - 3));
-            tabUnderline.setLayoutX(b.getMinX() - o.getMinX());
-            tabUnderline.setPrefWidth(b.getWidth());
+            if (!animated || tabUnderline.getPrefWidth() <= 0) {
+                tabUnderline.setLayoutX(x);
+                tabUnderline.setPrefWidth(w);
+                return;
+            }
+            // 先快后慢：前 60% 时间走完大部分位移，末段缓慢贴合
+            javafx.animation.Interpolator damp =
+                    javafx.animation.Interpolator.SPLINE(0.16, 0.84, 0.24, 1.0);
+            javafx.animation.Timeline t = new javafx.animation.Timeline(
+                    new javafx.animation.KeyFrame(javafx.util.Duration.millis(260),
+                            new javafx.animation.KeyValue(tabUnderline.layoutXProperty(), x, damp),
+                            new javafx.animation.KeyValue(tabUnderline.prefWidthProperty(), w, damp)));
+            t.play();
         });
     }
 
