@@ -250,7 +250,7 @@ public class InstancePage extends VBox {
                     if (!CardAnimator.isReducedMotion()) {
                         for (javafx.scene.Node card : cards) {
                             card.setOpacity(0);
-                            card.setTranslateY(9);
+                            card.setTranslateY(0);
                         }
                     }
                     list.getChildren().addAll(cards);
@@ -258,11 +258,10 @@ public class InstancePage extends VBox {
                 if (instanceScroll != null) {
                     instanceScroll.setVvalue(0);
                 }
-                // 与资源包列表一致：内容到位后再播放入场；等页面切换动画先完成，
-                // 避免两种动画叠加导致"看不出动画"
+                // 错峰淡入：按列表顺序每张间隔 50ms，不做位移
                 javafx.animation.PauseTransition delay =
-                        new javafx.animation.PauseTransition(javafx.util.Duration.millis(60));
-                delay.setOnFinished(e -> CardAnimator.playStaggered(
+                        new javafx.animation.PauseTransition(javafx.util.Duration.millis(40));
+                delay.setOnFinished(e -> staggeredFade(
                         new java.util.ArrayList<>(list.getChildren())));
                 delay.play();
                 statusLabel.setText("");
@@ -895,7 +894,31 @@ public class InstancePage extends VBox {
         refresh();
         // 卡片上的勾选标记错峰浮现，给一点“进入选择”的过渡
         if (!list.getChildren().isEmpty()) {
-            CardAnimator.playStaggered(new java.util.ArrayList<>(list.getChildren()));
+            staggeredFade(new java.util.ArrayList<>(list.getChildren()));
+        }
+    }
+
+    /** 卡片错峰淡入：每张间隔 50ms，只改透明度，不做位移 */
+    private void staggeredFade(java.util.List<javafx.scene.Node> cards) {
+        if (cards == null || cards.isEmpty()) {
+            return;
+        }
+        if (CardAnimator.isReducedMotion()) {
+            for (javafx.scene.Node n : cards) {
+                n.setOpacity(1);
+            }
+            return;
+        }
+        int i = 0;
+        for (javafx.scene.Node n : cards) {
+            n.setOpacity(0);
+            javafx.animation.FadeTransition f = new javafx.animation.FadeTransition(
+                    javafx.util.Duration.millis(160), n);
+            f.setFromValue(0);
+            f.setToValue(1);
+            f.setDelay(javafx.util.Duration.millis(i * 50));
+            f.play();
+            i++;
         }
     }
 
