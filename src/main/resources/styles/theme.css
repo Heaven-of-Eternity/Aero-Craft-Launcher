@@ -11588,3 +11588,79 @@
 .ms-code-value {
     -fx-text-fill: -mc-primary-deep;
 }
+
+
+/* 设置页统一：中性灰边框与文字，去掉暖色残留；日志页按钮分层 */
+.hmcl-card {
+    -fx-border-color: #E7EAF0;
+    -fx-background-color: #FFFFFF;
+    -fx-effect: dropshadow(gaussian, rgba(31, 35, 41, 0.05), 12, 0, 0, 2);
+}
+.hmcl-card-head {
+    -fx-border-color: transparent transparent #EFF1F5 transparent;
+    -fx-padding: 14 18 10 18;
+}
+.hmcl-card-title {
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1F2329;
+}
+.hmcl-row {
+    -fx-border-color: transparent transparent #F2F4F7 transparent;
+}
+.hmcl-row:hover {
+    -fx-background-color: #F7F9FC;
+}
+.hmcl-row-title {
+    -fx-font-size: 13px;
+    -fx-text-fill: #2B3038;
+}
+.hmcl-row-desc {
+    -fx-font-size: 12px;
+    -fx-text-fill: #6E7683;
+}
+
+.logs-primary {
+    -fx-background-color: -mc-primary-deep;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 12.5px;
+    -fx-background-radius: 10;
+    -fx-padding: 7 14 7 14;
+    -fx-cursor: hand;
+}
+.logs-primary:hover {
+    -fx-opacity: 0.9;
+}
+.logs-primary .lucide-icon {
+    -fx-stroke: #FFFFFF;
+    -fx-stroke-width: 1.5;
+}
+.logs-secondary {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E1E6EE;
+    -fx-border-width: 1;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-text-fill: #2B3038;
+    -fx-font-size: 12.5px;
+    -fx-padding: 7 14 7 14;
+    -fx-cursor: hand;
+}
+.logs-secondary:hover {
+    -fx-background-color: #F7F9FC;
+}
+.logs-secondary .lucide-icon {
+    -fx-stroke: #2B3038;
+    -fx-stroke-width: 1.5;
+}
+.logs-link {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+    -fx-text-fill: #6E7683;
+    -fx-font-size: 12px;
+    -fx-padding: 4 2 4 2;
+    -fx-cursor: hand;
+}
+.logs-link:hover {
+    -fx-text-fill: #1F2329;
+}
