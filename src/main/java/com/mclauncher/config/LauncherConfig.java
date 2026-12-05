@@ -322,7 +322,13 @@ public class LauncherConfig {
     public String getCurrentAccountId() { return currentAccountId; }
     public void setCurrentAccountId(String currentAccountId) { this.currentAccountId = currentAccountId; }
 
-    public boolean isVersionIsolation() { return versionIsolation; }
+    /**
+     * 是否按实例隔离：默认 auto 视为隔离（--gameDir 指向 versions/<id>），
+     * 只有明确选择「不隔离」（global）时才会共用根目录。
+     */
+    public boolean isVersionIsolation() {
+        return versionIsolation || !"global".equalsIgnoreCase(getIsolationPolicy());
+    }
     public void setVersionIsolation(boolean versionIsolation) { this.versionIsolation = versionIsolation; }
 
     public String getCurseForgeApiKey() { return curseForgeApiKey; }
