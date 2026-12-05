@@ -93,15 +93,33 @@ public class LauncherApplication extends Application {
         stage.setAlwaysOnTop(false);
         stage.setScene(scene);
         stage.show();
-        // 关闭窗口必须真正退出：托盘/AWT 线程会拖住 javaw，导致锁不释放、旧版本一直占着
+        // 关闭窗口必须真正退出：托盘/AWT/下载线程会拖住进程，导致锁不释放、旧进程一直占着
         stage.setOnCloseRequest(e -> {
+            // 看门狗：无论清理逻辑是否卡住，1.5 秒后强制结束进程
+            Thread killer = new Thread(() -> {
+                try {
+                    Thread.sleep(1500);
+                } catch (InterruptedException ignored) {
+                }
+                Runtime.getRuntime().halt(0);
+            }, "acl-exit-watchdog");
+            killer.setDaemon(true);
+            killer.start();
             try {
                 com.mclauncher.ui.Notifier.shutdown();
             } catch (Exception ignored) {
             }
-            com.mclauncher.SingleInstance.release();
+            try {
+                com.mclauncher.SingleInstance.release();
+            } catch (Exception ignored) {
+            }
             javafx.application.Platform.exit();
-            System.exit(0);
+            Runtime.getRuntime().halt(0);
+        });
+        // 兜底：窗口无论以何种方式隐藏/关闭，都强制结束进程（避免任务管理器残留）
+        stage.setOnHidden(e -> {
+            com.mclauncher.AuditLog.write("ui", "main window hidden -> halt");
+            Runtime.getRuntime().halt(0);
         });
 
         // 外部启动脚本：-Dacl.quickplay.instance / -Dacl.quickplay.world
