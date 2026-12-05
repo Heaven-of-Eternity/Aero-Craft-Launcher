@@ -94,9 +94,11 @@ public final class MicrosoftCodeDialog {
             ClipboardContent link = new ClipboardContent();
             link.putString(url);
             Clipboard.getSystemClipboard().setContent(link);
-            // 系统浏览器在部分 Windows 上无法置前：这里直接用应用内浏览器，保证一定能看到页面
-            com.mclauncher.ui.InlineBrowserDialog.open(
-                    stage.getOwner(), url, "微软账号登录");
+            try {
+                com.mclauncher.auth.MicrosoftAuthenticator.openSystemBrowser(url);
+            } catch (Exception ex) {
+                com.mclauncher.AuditLog.write("auth", "open browser failed: " + ex);
+            }
         });
     }
 
