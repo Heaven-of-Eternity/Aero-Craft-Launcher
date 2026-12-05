@@ -652,7 +652,12 @@ public class LoaderSelectPage extends VBox {
                             onInstalled.run();
                         });
                         if (fabricApiVersion != null && "Fabric".equals(loaderName)) {
-                            installFabricApiInto(result.versionDir(), mc, task);
+                            java.nio.file.Path apiDir = java.nio.file.Path.of(config.getGameDir())
+                                    .toAbsolutePath().resolve("versions").resolve(installedId);
+                            if (!java.nio.file.Files.isDirectory(apiDir)) {
+                                apiDir = result.versionDir();
+                            }
+                            installFabricApiInto(apiDir, mc, task);
                         }
                     } catch (Exception ex) {
                         com.mclauncher.AuditLog.write("loader", loaderName + " failed: " + ex);
@@ -667,6 +672,19 @@ public class LoaderSelectPage extends VBox {
                 try {
                     var base = java.nio.file.Path.of(config.getGameDir()).toAbsolutePath();
                     java.nio.file.Path target = null;
+                    String selected = config.getLastVersion();
+                    if (selected != null && !selected.isBlank()) {
+                        java.nio.file.Path selDir = base.resolve("versions").resolve(selected);
+                        java.nio.file.Path json = selDir.resolve(selected + ".json");
+                        try {
+                            if (java.nio.file.Files.isRegularFile(json)
+                                    && java.nio.file.Files.readString(json)
+                                            .contains("fabric-loader")) {
+                                target = selDir;
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
                     try (var stream = java.nio.file.Files.list(base.resolve("versions"))) {
                         for (var d : stream.toList()) {
                             String name = d.getFileName().toString().toLowerCase(
