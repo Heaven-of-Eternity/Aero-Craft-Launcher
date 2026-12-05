@@ -11556,6 +11556,6 @@
 
 /* 下载分类：独立 2px 下划线 */
 .cat-underline {
-    -fx-background-color: -mc-primary;
+    -fx-background-color: -mc-primary-deep;
     -fx-background-radius: 1;
 }

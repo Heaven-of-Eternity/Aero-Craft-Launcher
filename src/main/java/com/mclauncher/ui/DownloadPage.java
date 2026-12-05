@@ -168,6 +168,10 @@ public class DownloadPage extends VBox {
         tabUnderline.setMouseTransparent(true);
         tabUnderline.setPrefHeight(2);
         tabUnderline.setPrefWidth(40);
+        // unmanaged 节点不会被父容器布局，宽度变化必须自己 resize
+        tabUnderline.prefWidthProperty().addListener((o, a, b) ->
+                tabUnderline.resize(b.doubleValue(), 2));
+        tabUnderline.resize(40, 2);
         tabOverlay.getChildren().add(tabUnderline);
         tabOverlay.setPickOnBounds(false);
         tabOverlay.prefWidthProperty().bind(tabRow.widthProperty());
