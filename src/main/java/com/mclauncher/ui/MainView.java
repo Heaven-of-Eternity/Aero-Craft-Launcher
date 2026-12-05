@@ -435,35 +435,23 @@ public class MainView {
             placePill(target, true);
             return;
         }
-        // 目标几何：宽度铺满、左缘固定不变，仅 Y 需要插值（滑块全程保持横向长条形态）
+        // 目标几何：先按目标按钮更新尺寸/水平位，再只对 Y 做过渡
         double py = nav.getBoundsInParent().getMinY() + target.getBoundsInParent().getMinY();
-        // 防抖：快速连续点击时先停旧动画
         if (pillAnim != null) pillAnim.stop();
+        placePill(target, false);
+        pillSlider.setScaleX(1.0);
+        pillSlider.setScaleY(1.0);
         double startY = pillSlider.getTranslateY();
         if (Math.abs(startY - py) < 0.5) {
             placePill(target, true);
             return;
         }
-        // 水滴感：前缘先到、后缘拖半拍，中途拉长（scaleY>1），到位时略压扁再弹回
-        Interpolator spring = Interpolator.SPLINE(0.34, 1.42, 0.62, 1.0);
         Timeline t = new Timeline(
                 new KeyFrame(Duration.ZERO,
-                        new KeyValue(pillSlider.translateYProperty(), startY),
-                        new KeyValue(pillSlider.scaleYProperty(), 1.0),
-                        new KeyValue(pillSlider.scaleXProperty(), 1.0)),
-                new KeyFrame(Duration.millis(170),
-                        new KeyValue(pillSlider.translateYProperty(),
-                                startY + (py - startY) * 0.62, Interpolator.EASE_OUT),
-                        new KeyValue(pillSlider.scaleYProperty(), 1.10),
-                        new KeyValue(pillSlider.scaleXProperty(), 0.985)),
-                new KeyFrame(Duration.millis(300),
-                        new KeyValue(pillSlider.translateYProperty(), py, spring),
-                        new KeyValue(pillSlider.scaleYProperty(), 0.955),
-                        new KeyValue(pillSlider.scaleXProperty(), 1.0)),
-                new KeyFrame(Duration.millis(420),
-                        new KeyValue(pillSlider.translateYProperty(), py),
-                        new KeyValue(pillSlider.scaleYProperty(), 1.0),
-                        new KeyValue(pillSlider.scaleXProperty(), 1.0)));
+                        new KeyValue(pillSlider.translateYProperty(), startY)),
+                new KeyFrame(Duration.millis(240),
+                        new KeyValue(pillSlider.translateYProperty(), py,
+                                Interpolator.SPLINE(0.2, 0.0, 0.2, 1.0))));
         pillAnim = new ParallelTransition(t);
         pillAnim.play();
     }
