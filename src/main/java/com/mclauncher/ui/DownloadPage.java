@@ -69,6 +69,10 @@ public class DownloadPage extends VBox {
     private final List<Button> catTabs = new ArrayList<>();
     private final StackPane content = new StackPane();
     private Button activeTab;
+    /** 已经播放过入场动画的版本卡（只播一次） */
+    private final java.util.Set<javafx.scene.Node> revealedCards =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private boolean revealBound;
     private final javafx.scene.layout.Pane tabOverlay = new javafx.scene.layout.Pane();
     private final javafx.scene.layout.Region tabUnderline = new javafx.scene.layout.Region();
     private StackPane tabStack;
@@ -205,6 +209,7 @@ public class DownloadPage extends VBox {
         content.setAlignment(Pos.TOP_LEFT);
         VBox.setVgrow(content, Priority.ALWAYS);
 
+        bindScrollReveal();
         getChildren().addAll(titleRow, tabStack, content);
         setSpacing(12);
         setPadding(new Insets(20));
@@ -534,6 +539,7 @@ public class DownloadPage extends VBox {
                 .toList();
         versionList.getChildren().clear();
         cards.clear();
+        revealedCards.clear();
         progressLabel.setText("显示 " + shown.size() + " / " + allVersions.size() + " 个版本");
         fillCards(shown, 0, generation);
     }
@@ -563,16 +569,20 @@ public class DownloadPage extends VBox {
             HBox card = buildCard(shown.get(i));
             if (!com.mclauncher.ui.CardAnimator.isReducedMotion()) {
                 card.setOpacity(0);
-                card.setTranslateY(9);
+                card.setTranslateY(8);
+                javafx.scene.effect.GaussianBlur blur =
+                        new javafx.scene.effect.GaussianBlur(6);
+                card.setEffect(blur);
+                card.getProperties().put("reveal-blur", blur);
             }
             cards.add(card);
             versionList.getChildren().add(card);
             batch.add(card);
         }
 
-        // 全部卡片构建完后统一播放一次入场，避免每批各自从 0 开始错峰导致"整块闪出"
+        // 进入可视区域时才播放；已播过的卡片不会重播
         if (to >= shown.size()) {
-            CardAnimator.playStaggered(new java.util.ArrayList<>(cards));
+            revealVisibleCards();
         }
         if (to < shown.size()) {
             // 用 1ms 定时器而不是 runLater：给输入/滚动留出真正的一帧
@@ -610,6 +620,73 @@ public class DownloadPage extends VBox {
             return id.contains("latest-snapshot");
         }
         return id.contains("pre") || id.contains("rc") || id.contains("snapshot");
+    }
+
+    /** 滚动/尺寸变化时检查哪些版本卡进入可视区域 */
+    private void bindScrollReveal() {
+        if (revealBound) {
+            return;
+        }
+        revealBound = true;
+        versionScroll.vvalueProperty().addListener((o, a, b) -> revealVisibleCards());
+        versionScroll.viewportBoundsProperty().addListener((o, a, b) -> revealVisibleCards());
+        versionList.heightProperty().addListener((o, a, b) -> revealVisibleCards());
+        javafx.application.Platform.runLater(this::revealVisibleCards);
+    }
+
+    private void revealVisibleCards() {
+        if (versionScroll.getScene() == null || versionList.getChildren().isEmpty()) {
+            return;
+        }
+        javafx.geometry.Bounds vb =
+                versionScroll.localToScene(versionScroll.getViewportBounds());
+        int stagger = 0;
+        for (javafx.scene.Node card : versionList.getChildren()) {
+            if (revealedCards.contains(card) || card.getOpacity() > 0.01) {
+                continue;
+            }
+            javafx.geometry.Bounds cb = card.localToScene(card.getBoundsInLocal());
+            if (cb.getMaxY() < vb.getMinY() || cb.getMinY() > vb.getMaxY()) {
+                continue;
+            }
+            revealCard(card, stagger++);
+            revealedCards.add(card);
+        }
+    }
+
+    /** 单张卡片入场：上浮 + 淡入 + 模糊收敛，各卡片间隔 80ms */
+    private void revealCard(javafx.scene.Node card, int index) {
+        if (com.mclauncher.ui.CardAnimator.isReducedMotion()) {
+            card.setOpacity(1);
+            card.setTranslateY(0);
+            card.setEffect(null);
+            return;
+        }
+        javafx.util.Duration delay = javafx.util.Duration.millis(index * 80L);
+        javafx.animation.FadeTransition fade = new javafx.animation.FadeTransition(
+                javafx.util.Duration.millis(220), card);
+        fade.setFromValue(0);
+        fade.setToValue(1);
+        fade.setDelay(delay);
+        fade.play();
+        javafx.animation.TranslateTransition slide = new javafx.animation.TranslateTransition(
+                javafx.util.Duration.millis(220), card);
+        slide.setFromY(8);
+        slide.setToY(0);
+        slide.setDelay(delay);
+        slide.setInterpolator(Motion.EASE_OUT);
+        slide.play();
+        Object b = card.getProperties().get("reveal-blur");
+        if (b instanceof javafx.scene.effect.GaussianBlur blur) {
+            javafx.animation.Timeline tl = new javafx.animation.Timeline(
+                    new javafx.animation.KeyFrame(delay, new javafx.animation.KeyValue(
+                            blur.radiusProperty(), 6)),
+                    new javafx.animation.KeyFrame(delay.add(javafx.util.Duration.millis(240)),
+                            new javafx.animation.KeyValue(blur.radiusProperty(), 0,
+                                    Motion.EASE_OUT)));
+            tl.setOnFinished(e -> card.setEffect(null));
+            tl.play();
+        }
     }
 
     private String typeLabel(VersionInfo v) {
