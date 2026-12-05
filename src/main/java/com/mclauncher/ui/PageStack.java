@@ -15,6 +15,8 @@ public class PageStack {
     private final StackPane contentPane;
     private final Deque<Node> stack = new ArrayDeque<>();
     private Runnable onChanged;
+    /** 导航方向：1=向右，-1=向左，0=无方向 */
+    private int navDirection;
 
     public PageStack(StackPane contentPane) {
         this.contentPane = contentPane;
@@ -23,6 +25,10 @@ public class PageStack {
         clip.widthProperty().bind(contentPane.widthProperty());
         clip.heightProperty().bind(contentPane.heightProperty());
         contentPane.setClip(clip);
+    }
+
+    public void setNavDirection(int direction) {
+        this.navDirection = Integer.signum(direction);
     }
 
     public void setOnChanged(Runnable onChanged) {
@@ -67,6 +73,7 @@ public class PageStack {
     }
 
     private void apply(Node node) {
+        node.getProperties().put("nav-dir", navDirection);
         // 切换即彻底移除旧页面：只置 opacity 的旧节点仍留在 StackPane 拦截鼠标，是“幽灵层”根因
         Animator.switchPage(contentPane, node);
         if (onChanged != null) {

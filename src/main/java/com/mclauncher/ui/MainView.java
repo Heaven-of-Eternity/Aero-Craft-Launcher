@@ -15,6 +15,9 @@ import com.mclauncher.download.DownloadManager;
 import com.mclauncher.version.VersionInfo;
 import com.mclauncher.version.VersionManager;
 import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.animation.ParallelTransition;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
@@ -423,7 +426,7 @@ public class MainView {
      */
     private void movePillTo(Button target, boolean animated) {
         if (target == null || !pillReady) return;
-        if (!animated) {
+        if (!animated || CardAnimator.isReducedMotion()) {
             placePill(target, true);
             return;
         }
@@ -431,15 +434,67 @@ public class MainView {
         double py = nav.getBoundsInParent().getMinY() + target.getBoundsInParent().getMinY();
         // 防抖：快速连续点击时先停旧动画
         if (pillAnim != null) pillAnim.stop();
-        Interpolator ease = Interpolator.SPLINE(0.25, 0.1, 0.25, 1.0); // 丝滑缓动曲线
-
-        TranslateTransition slide = new TranslateTransition(Duration.millis(250), pillSlider);
-        slide.setFromY(pillSlider.getTranslateY());
-        slide.setToY(py);
-        slide.setInterpolator(ease);
-
-        pillAnim = new ParallelTransition(slide);
+        double startY = pillSlider.getTranslateY();
+        if (Math.abs(startY - py) < 0.5) {
+            placePill(target, true);
+            return;
+        }
+        // 水滴感：前缘先到、后缘拖半拍，中途拉长（scaleY>1），到位时略压扁再弹回
+        Interpolator spring = Interpolator.SPLINE(0.34, 1.42, 0.62, 1.0);
+        Timeline t = new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(pillSlider.translateYProperty(), startY),
+                        new KeyValue(pillSlider.scaleYProperty(), 1.0),
+                        new KeyValue(pillSlider.scaleXProperty(), 1.0)),
+                new KeyFrame(Duration.millis(170),
+                        new KeyValue(pillSlider.translateYProperty(),
+                                startY + (py - startY) * 0.62, Interpolator.EASE_OUT),
+                        new KeyValue(pillSlider.scaleYProperty(), 1.10),
+                        new KeyValue(pillSlider.scaleXProperty(), 0.985)),
+                new KeyFrame(Duration.millis(300),
+                        new KeyValue(pillSlider.translateYProperty(), py, spring),
+                        new KeyValue(pillSlider.scaleYProperty(), 0.955),
+                        new KeyValue(pillSlider.scaleXProperty(), 1.0)),
+                new KeyFrame(Duration.millis(420),
+                        new KeyValue(pillSlider.translateYProperty(), py),
+                        new KeyValue(pillSlider.scaleYProperty(), 1.0),
+                        new KeyValue(pillSlider.scaleXProperty(), 1.0)));
+        pillAnim = new ParallelTransition(t);
         pillAnim.play();
+    }
+
+    /** 新选中的图标先缩小再弹回 */
+    private void animateNavIcon(Button btn) {
+        if (btn == null || btn.getGraphic() == null || CardAnimator.isReducedMotion()) {
+            return;
+        }
+        javafx.scene.Node g = btn.getGraphic();
+        g.setScaleX(0.86);
+        g.setScaleY(0.86);
+        Timeline t = new Timeline(
+                new KeyFrame(Duration.millis(120),
+                        new KeyValue(g.scaleXProperty(), 1.07, Interpolator.EASE_OUT),
+                        new KeyValue(g.scaleYProperty(), 1.07, Interpolator.EASE_OUT)),
+                new KeyFrame(Duration.millis(260),
+                        new KeyValue(g.scaleXProperty(), 1.0, Interpolator.EASE_BOTH),
+                        new KeyValue(g.scaleYProperty(), 1.0, Interpolator.EASE_BOTH)));
+        t.play();
+    }
+
+    /** 文字颜色过渡：用短暂透明度回落近似颜色渐变，避免读不到 CSS 解析色 */
+    private void animateNavText(Button prev, Button next) {
+        if (CardAnimator.isReducedMotion()) {
+            return;
+        }
+        for (Button b : new Button[]{prev, next}) {
+            if (b == null) {
+                continue;
+            }
+            b.setOpacity(0.55);
+            Timeline t = new Timeline(new KeyFrame(Duration.millis(300),
+                    new KeyValue(b.opacityProperty(), 1, Interpolator.EASE_BOTH)));
+            t.play();
+        }
     }
 
     /**
@@ -757,6 +812,13 @@ public class MainView {
         if (selectedNav == btn && pillReady) {
             return;
         }
+        Button prevNav = selectedNav;
+        int dir = 0;
+        if (prevNav != null) {
+            int oldIdx = nav.getChildren().indexOf(prevNav);
+            int newIdx = nav.getChildren().indexOf(btn);
+            dir = Integer.compare(newIdx, oldIdx);
+        }
         if (selectedNav != null) {
             selectedNav.getStyleClass().remove("selected");
         }
@@ -764,8 +826,11 @@ public class MainView {
         selectedNav.getStyleClass().add("selected");
         pillSlider.setVisible(true);
         accountBar.getStyleClass().remove("account-bar-selected");
-        // 侧栏不做滑动动画：切页面时选中块直接到位
-        movePillTo(btn, false);
+        // 胶囊水滴式滑动 + 图标回弹 + 文字颜色过渡
+        movePillTo(btn, true);
+        animateNavIcon(btn);
+        animateNavText(prevNav, btn);
+        pageStack.setNavDirection(dir);
         // 4.4 根页面切换走 PageStack（带 4.2 淡入过渡）
         // 点到别的页面后，「返回实例」不再保留
         if (downloadPage != null) {

@@ -143,20 +143,31 @@ public final class Motion {
         if (reduced()) {
             node.setOpacity(1);
             node.setTranslateY(0);
+            node.setTranslateX(0);
             return;
         }
+        int dir = 0;
+        Object d = node.getProperties().get("nav-dir");
+        if (d instanceof Integer i) {
+            dir = i;
+        }
+        final int fdir = dir;
         node.setEffect(null);
-        node.setOpacity(1);
+        node.setOpacity(fdir == 0 ? 1 : 0.72);
         node.setTranslateY(6);
+        node.setTranslateX(dir * 14);
         stop(node, "motion-page");
         javafx.beans.property.DoubleProperty progress =
                 new javafx.beans.property.SimpleDoubleProperty(0);
         progress.addListener((o, a, b) -> {
-            node.setTranslateY(6 * (1 - b.doubleValue()));
+            double p = b.doubleValue();
+            node.setTranslateY(6 * (1 - p));
+            node.setTranslateX(fdir * 14 * (1 - p));
         });
         Timeline timeline = new Timeline(new KeyFrame(
-                javafx.util.Duration.millis(140),
-                new KeyValue(progress, 1, EASE_OUT)));
+                javafx.util.Duration.millis(fdir == 0 ? 140 : 320),
+                new KeyValue(progress, 1, EASE_OUT),
+                new KeyValue(node.opacityProperty(), 1, EASE_OUT)));
         node.getProperties().put("motion-page", timeline);
         timeline.play();
     }
