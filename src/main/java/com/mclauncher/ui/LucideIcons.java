@@ -77,6 +77,11 @@ public final class LucideIcons {
                     + "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z M12 16v-4 M12 8h.01";
     public static final String INFO =
             "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z M12 16v-4 M12 8h.01";
+    public static final String PLUS = "M5 12h14 M12 5v14";
+    public static final String SERVER =
+            "M4 3h16a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z "
+                    + "M4 15h16a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1Z "
+                    + "M7 6h.01 M7 18h.01";
     public static final String USER =
             "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 "
                     + "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z";
