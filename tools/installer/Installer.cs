@@ -2,7 +2,9 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Management;
 using System.Reflection;
+using System.Threading;
 using System.Windows.Forms;
 
 // Aero Craft Launcher 单文件安装器：
@@ -26,10 +28,41 @@ internal static class Installer
         }
     }
 
+    private static void KillRunningInstances(string target)
+    {
+        try
+        {
+            using (ManagementObjectSearcher searcher = new ManagementObjectSearcher(
+                "SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name='java.exe' OR Name='javaw.exe' OR Name='Aero Craft Launcher.exe' OR Name='ACL.exe'"))
+            {
+                foreach (ManagementObject mo in searcher.Get())
+                {
+                    string cmd = Convert.ToString(mo["CommandLine"]);
+                    if (cmd == null) { continue; }
+                    if (cmd.IndexOf(target, StringComparison.OrdinalIgnoreCase) < 0) { continue; }
+                    try
+                    {
+                        int pid = Convert.ToInt32(mo["ProcessId"]);
+                        Process.GetProcessById(pid).Kill();
+                        Log("killed pid=" + pid);
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log("kill failed: " + ex.Message);
+        }
+    }
+
     [STAThread]
     private static void Main()
     {
         Log("start");
+        Log("user=" + Environment.UserName + " targetBase=" + Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         bool hasAclLauncher = false;
         try
         {
@@ -38,6 +71,10 @@ internal static class Installer
                 "Programs", "ACL");
             Directory.CreateDirectory(target);
             Log("target=" + target);
+
+            // 先结束正在运行的启动器，否则 jar/exe 被占用会“访问被拒绝”
+            KillRunningInstances(target);
+            Thread.Sleep(1200);
 
             // 直接从内嵌资源解压，不写临时文件（临时目录可能被安全软件拦截）
             using (Stream res = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"))
@@ -61,7 +98,23 @@ internal static class Installer
                             continue;
                         }
                         Directory.CreateDirectory(Path.GetDirectoryName(dest));
-                        entry.ExtractToFile(dest, true);
+                        for (int i = 0; i < 5; i++)
+                        {
+                            try
+                            {
+                                entry.ExtractToFile(dest, true);
+                                break;
+                            }
+                            catch (IOException)
+                            {
+                                if (i == 4)
+                                {
+                                    Log("denied: " + entry.FullName);
+                                    throw;
+                                }
+                                Thread.Sleep(400);
+                            }
+                        }
                         if (string.Equals(entry.FullName, "ACL.exe", StringComparison.OrdinalIgnoreCase))
                         {
                             hasAclLauncher = true;

@@ -15,7 +15,7 @@ copy /y "%ROOT%\build\install\MinecraftLauncher\lib\javafx\*.jar" "%STAGE%\app\"
 
 powershell -NoProfile -Command "Compress-Archive -Path '%STAGE%\*' -DestinationPath '%ROOT%\build\acl-payload-lite.zip' -Force"
 
-"%CSC%" /nologo /target:winexe /out:"%OUT%" /win32icon:"%ROOT%\tools\launcher\acl.ico" /resource:"%ROOT%\build\acl-payload-lite.zip",payload.zip /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "%ROOT%\tools\installer\Installer.cs"
+"%CSC%" /nologo /target:winexe /out:"%OUT%" /win32icon:"%ROOT%\tools\launcher\acl.ico" /resource:"%ROOT%\build\acl-payload-lite.zip",payload.zip /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Management.dll "%ROOT%\tools\installer\Installer.cs"
 if errorlevel 1 exit /b 1
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$c=Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq 'CN=Aero Craft Launcher, O=ACL' -and $_.HasPrivateKey } | Select-Object -First 1; if($c){ (Get-Item '%OUT%').Attributes='Normal'; Set-AuthenticodeSignature -FilePath '%OUT%' -Certificate $c -HashAlgorithm SHA256 | Out-Null }"
