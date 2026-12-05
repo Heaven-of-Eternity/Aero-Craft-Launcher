@@ -676,9 +676,65 @@ public final class LoaderInstaller {
         JsonObject root = JsonParser.parseString(Files.readString(srcJson, StandardCharsets.UTF_8))
                 .getAsJsonObject();
         root.addProperty("id", instanceId);
-        Path target = gameDir.resolve("versions").resolve(instanceId).resolve(instanceId + ".json");
+        Path instanceDir = gameDir.resolve("versions").resolve(instanceId);
+        Path target = instanceDir.resolve(instanceId + ".json");
         Files.createDirectories(target.getParent());
         Files.writeString(target, root.toString(), StandardCharsets.UTF_8);
+
+        // 加载器底座目录只是临时产物：把 mods 合并进实例后删除，
+        // 否则实例列表会同时出现“fabric-loader-…”和自定义实例两个 Fabric。
+        Path baseDir = installed.versionDir();
+        if (!baseDir.equals(instanceDir)) {
+            Path baseMods = baseDir.resolve("mods");
+            if (Files.isDirectory(baseMods)) {
+                Path instMods = instanceDir.resolve("mods");
+                Files.createDirectories(instMods);
+                try (var s = Files.walk(baseMods)) {
+                    for (Path file : s.filter(Files::isRegularFile).toList()) {
+                        Path out = instMods.resolve(baseMods.relativize(file).toString());
+                        Files.createDirectories(out.getParent());
+                        if (!Files.exists(out)) {
+                            Files.copy(file, out);
+                        }
+                    }
+                }
+            }
+            if (!isInheritedByOthers(gameDir, installed.versionId(), instanceId)) {
+                deleteRecursively(baseDir);
+            }
+        }
+    }
+
+    /** 是否还有其他版本继承自该加载器版本（有的话不能删底座） */
+    private static boolean isInheritedByOthers(Path gameDir, String baseId, String exceptId) {
+        Path versions = gameDir.resolve("versions");
+        if (!Files.isDirectory(versions)) {
+            return false;
+        }
+        try (var dirs = Files.list(versions)) {
+            for (Path dir : dirs.toList()) {
+                String name = dir.getFileName().toString();
+                if (name.equals(exceptId)) {
+                    continue;
+                }
+                Path json = dir.resolve(name + ".json");
+                if (Files.isRegularFile(json)
+                        && Files.readString(json).contains("\"" + baseId + "\"")) {
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private static void deleteRecursively(Path dir) {
+        try (var s = Files.walk(dir)) {
+            for (Path p : s.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(p);
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     /** 未开启版本隔离时，把实例里的 mods/config 合并到游戏根目录，保证能加载 */
