@@ -425,7 +425,12 @@ public class MainView {
      * （250ms，SPLINE 微弹曲线吸附到位）。animated=false 仅用于首次定位。
      */
     private void movePillTo(Button target, boolean animated) {
-        if (target == null || !pillReady) return;
+        if (target == null) return;
+        if (!pillReady) {
+            // 首次布局完成前直接吸附，并把 pillReady 置位；否则后续动画永远被 return 掉
+            initPill(target);
+            return;
+        }
         if (!animated || CardAnimator.isReducedMotion()) {
             placePill(target, true);
             return;
