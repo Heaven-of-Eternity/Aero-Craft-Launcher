@@ -764,8 +764,8 @@ public class MainView {
         selectedNav.getStyleClass().add("selected");
         pillSlider.setVisible(true);
         accountBar.getStyleClass().remove("account-bar-selected");
-        // 首次（布局未完成，pillReady=false）无动画吸附，由 runLater initPill 精确定位；之后平滑滑动
-        movePillTo(btn, pillReady);
+        // 侧栏不做滑动动画：切页面时选中块直接到位
+        movePillTo(btn, false);
         // 4.4 根页面切换走 PageStack（带 4.2 淡入过渡）
         // 点到别的页面后，「返回实例」不再保留
         if (downloadPage != null) {
