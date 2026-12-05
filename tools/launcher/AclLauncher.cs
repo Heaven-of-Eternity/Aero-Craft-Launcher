@@ -142,9 +142,11 @@ static class AclLauncher
         }
         var dir = AppDomain.CurrentDomain.BaseDirectory;
         var app = Path.Combine(dir, "app");
-        var psi = new ProcessStartInfo(java)
+        // 用 java.exe + CREATE_NO_WINDOW：javaw 没有控制台，子进程（浏览器）会启动后立即退出
+        var psi = new ProcessStartInfo(java.Replace("javaw.exe", "java.exe"))
         {
             UseShellExecute = false,
+            CreateNoWindow = true,
             WorkingDirectory = dir
         };
         var sb = new System.Text.StringBuilder();

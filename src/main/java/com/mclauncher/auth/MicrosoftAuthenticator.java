@@ -153,69 +153,58 @@ public class MicrosoftAuthenticator {
 
     /** 打开系统默认浏览器；全部方式失败时抛出异常，由调用方提示用户手动访问 */
     public static void openSystemBrowser(String url) throws IOException {
+        // 与 HMCL 一致：放到后台线程里打开，避免在 JavaFX 线程上创建子进程
+        Thread t = new Thread(() -> {
+            try {
+                openSystemBrowserBlocking(url);
+            } catch (Exception e) {
+                com.mclauncher.AuditLog.write("auth", "open browser failed: " + e);
+            }
+        }, "acl-open-browser");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void openSystemBrowserBlocking(String url) throws IOException {
         String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
         Exception last = null;
-        // Windows：用 shell 关联打开（与 PCL/HMCL 一致），再按需兜底
+        // Windows：完全按 HMCL 的顺序：rundll32 优先，失败再 explorer / cmd / Edge
         if (os.contains("win")) {
-            // explorer 始终以普通权限运行，由它转交 URL 最稳
             try {
-                spawn("explorer.exe", url);
+                new ProcessBuilder("rundll32.exe", "url.dll,FileProtocolHandler", url)
+                        .start();
+                com.mclauncher.AuditLog.write("auth", "browser opened via rundll32: " + url);
+                return;
+            } catch (Exception e) {
+                last = e;
+                com.mclauncher.AuditLog.write("auth", "rundll32 failed: " + e);
+            }
+            try {
+                new ProcessBuilder("explorer.exe", url).start();
                 com.mclauncher.AuditLog.write("auth", "browser opened via explorer: " + url);
                 return;
             } catch (Exception e) {
                 last = e;
                 com.mclauncher.AuditLog.write("auth", "explorer failed: " + e);
             }
-            // 管理员运行时，交给普通权限的 explorer 打开，避免 Edge 的完整性级别冲突
-            if (isElevated()) {
-                try {
-                    spawn("explorer.exe", url);
-                    com.mclauncher.AuditLog.write("auth",
-                            "browser opened via explorer (elevated launcher): " + url);
-                    return;
-                } catch (Exception e) {
-                    last = e;
-                    com.mclauncher.AuditLog.write("auth", "explorer failed: " + e);
-                }
-            }
-            // 1) cmd start：走系统默认浏览器，窗口会正常创建
             try {
-                spawn("cmd", "/c", "start", "", url);
+                new ProcessBuilder("cmd", "/c", "start", "", url).start();
                 com.mclauncher.AuditLog.write("auth", "browser opened via cmd start: " + url);
                 return;
             } catch (Exception e) {
                 last = e;
                 com.mclauncher.AuditLog.write("auth", "cmd start failed: " + e);
             }
-            // 2) explorer
-            try {
-                spawn("explorer.exe", url);
-                com.mclauncher.AuditLog.write("auth", "browser opened via explorer: " + url);
-                return;
-            } catch (Exception e) {
-                last = e;
-                com.mclauncher.AuditLog.write("auth", "explorer failed: " + e);
-            }
-            // 3) Edge 新窗口
             String edge = findEdge();
             if (edge != null) {
                 try {
-                    spawn(edge, "--new-window", url);
+                    new ProcessBuilder(edge, "--new-window", url).start();
                     com.mclauncher.AuditLog.write("auth", "browser opened via Edge: " + url);
                     return;
                 } catch (Exception e) {
                     last = e;
                     com.mclauncher.AuditLog.write("auth", "Edge failed: " + e);
                 }
-            }
-            // 4) rundll32
-            try {
-                spawn("rundll32", "url.dll,FileProtocolHandler", url);
-                com.mclauncher.AuditLog.write("auth", "browser opened via rundll32: " + url);
-                return;
-            } catch (Exception e) {
-                last = e;
-                com.mclauncher.AuditLog.write("auth", "rundll32 failed: " + e);
             }
         } else {
             String[] cmd = os.contains("mac")
