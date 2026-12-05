@@ -11559,3 +11559,14 @@
     -fx-background-color: -mc-primary-deep;
     -fx-background-radius: 1;
 }
+
+/* 实例详情侧栏：取消滑块后，用底色表达选中 */
+.inst-nav-item.selected {
+    -fx-background-color: -mc-primary-tint;
+    -fx-background-radius: 8;
+    -fx-text-fill: -mc-primary-deep;
+    -fx-font-weight: bold;
+}
+.inst-nav-item.selected .lucide-icon {
+    -fx-stroke: -mc-primary-deep;
+}
