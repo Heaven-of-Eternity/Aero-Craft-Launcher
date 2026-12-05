@@ -170,6 +170,17 @@ public class MicrosoftAuthenticator {
         Exception last = null;
         // Windows：完全按 HMCL 的顺序：rundll32 优先，失败再 explorer / cmd / Edge
         if (os.contains("win")) {
+            // 先让 PowerShell 的 Start-Process 打开（它走 shell COM，兼容性最好）
+            try {
+                new ProcessBuilder("powershell.exe", "-NoProfile", "-WindowStyle", "Hidden",
+                        "-Command", "Start-Process '" + url.replace("'", "''") + "'")
+                        .start();
+                com.mclauncher.AuditLog.write("auth", "browser opened via powershell: " + url);
+                return;
+            } catch (Exception e) {
+                last = e;
+                com.mclauncher.AuditLog.write("auth", "powershell failed: " + e);
+            }
             try {
                 new ProcessBuilder("rundll32.exe", "url.dll,FileProtocolHandler", url)
                         .start();
