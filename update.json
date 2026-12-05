@@ -1,10 +1,10 @@
 {
-  "version": "1.04",
-  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04/ACL-1.04.jar",
-  "jarsha1": "f3ebebf85dd814cc599f335aba03b148babc29e7",
+  "version": "1.04.1",
+  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.1/ACL-1.04.1.jar",
+  "jarsha1": "9d074dbed03619fb7ffa0deaa89fa03f4adede2c",
   "mirrors": [
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "ACL 1.04"
+  "notes": "ACL 1.04.1"
 }
