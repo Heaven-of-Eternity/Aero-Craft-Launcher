@@ -333,6 +333,16 @@ public class LauncherEngine {
                         + "，已切换到 Java " + better.majorVersion());
                 javaInfo = better;
             }
+        } else if (isZulu(javaInfo.path()) && javaInfo.majorVersion() >= 25) {
+            // Zulu 25.0.4 在 MC 26.3 切换语言/重载资源时会于 jvm.dll 原生崩溃；
+            // 同版本优先换成非 Zulu 的 JDK（如 Oracle / Temurin）。
+            JavaDetector.JavaInfo alt = resolveJavaAtLeast(
+                    requiredJava > 0 ? requiredJava : 25);
+            if (alt != null && !isZulu(alt.path()) && alt.majorVersion() >= 25) {
+                log.accept("[" + AppInfo.SHORT + "] Zulu 25 与 MC 26.3 存在原生崩溃风险，"
+                        + "已改用 Java " + alt.majorVersion() + "（" + alt.path() + "）");
+                javaInfo = alt;
+            }
         } else if (vidLower.contains("forge") && requiredJava > 0 && requiredJava <= 21
                 && javaInfo.majorVersion() > 21) {
             JavaDetector.JavaInfo j21 = resolveJava21();
