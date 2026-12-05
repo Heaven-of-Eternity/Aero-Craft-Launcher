@@ -1112,6 +1112,11 @@ public class LaunchPage extends VBox {
         scroll.getStyleClass().add("inst-switch-scroll");
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         SmoothScroll.install(scroll);
+        // 弹层投影：外层留白避免被窗口裁掉，白底容器单独承载阴影
+        javafx.scene.effect.DropShadow popupShadow = new javafx.scene.effect.DropShadow();
+        popupShadow.setRadius(14);
+        popupShadow.setOffsetY(4);
+        popupShadow.setColor(javafx.scene.paint.Color.rgb(15, 23, 42, 0.20));
 
         double width = Math.max(320, Math.round(card.getLayoutBounds().getWidth()) - 2);
         scroll.setPrefViewportWidth(width);
@@ -1135,9 +1140,14 @@ public class LaunchPage extends VBox {
             }
             e.consume();
         });
-        // 包一层透明容器留出边距，让投影不被弹窗边界裁掉
-        javafx.scene.layout.StackPane popupShell = new javafx.scene.layout.StackPane(scroll);
-        popupShell.setPadding(new Insets(10));
+        // 白底容器承载投影，透明外壳留出投影空间
+        javafx.scene.layout.StackPane popupCard = new javafx.scene.layout.StackPane(scroll);
+        popupCard.setStyle("-fx-background-color: #FFFFFF; -fx-background-radius: 16;"
+                + " -fx-border-color: #E6E8EB; -fx-border-radius: 16; -fx-border-width: 1;");
+        popupCard.setEffect(popupShadow);
+        scroll.setStyle("-fx-background-color: transparent; -fx-border-width: 0;");
+        javafx.scene.layout.StackPane popupShell = new javafx.scene.layout.StackPane(popupCard);
+        popupShell.setPadding(new Insets(20));
         popupShell.setStyle("-fx-background-color: transparent;");
         popup.getContent().add(popupShell);
 
