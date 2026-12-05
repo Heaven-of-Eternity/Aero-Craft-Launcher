@@ -32,6 +32,10 @@ public final class ConfirmDialog {
 
     /** 兼容旧接口：只有一个"知道了"按钮的提示弹窗 */
     public static void info(javafx.scene.Node ownerNode, String title, String message) {
+        if (!javafx.application.Platform.isFxApplicationThread()) {
+            javafx.application.Platform.runLater(() -> info(ownerNode, title, message));
+            return;
+        }
         javafx.stage.Window owner = ownerNode != null && ownerNode.getScene() != null
                 ? ownerNode.getScene().getWindow() : null;
         Stage stage = new Stage();
@@ -75,6 +79,24 @@ public final class ConfirmDialog {
     /** @return true = 用户确认 */
     public static boolean ask(javafx.stage.Window owner, String title, String message,
                               String confirmText, boolean danger) {
+        // 可能在启动线程里被调用（启动失败提示），Stage 只能在 FX 线程创建
+        if (!javafx.application.Platform.isFxApplicationThread()) {
+            boolean[] result = {false};
+            java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+            javafx.application.Platform.runLater(() -> {
+                try {
+                    result[0] = ask(owner, title, message, confirmText, danger);
+                } finally {
+                    latch.countDown();
+                }
+            });
+            try {
+                latch.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return result[0];
+        }
         boolean[] ok = {false};
         Stage stage = new Stage();
         stage.initModality(Modality.APPLICATION_MODAL);
