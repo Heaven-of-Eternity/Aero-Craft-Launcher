@@ -30,3 +30,4 @@ jobs:
           files: |
             build/ACL-Setup-*.exe
             build/ACL-*-Setup.zip
+            build/install/MinecraftLauncher/lib/ACL-*.jar
