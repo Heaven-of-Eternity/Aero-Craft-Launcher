@@ -135,24 +135,42 @@ public class MicrosoftAuthenticator {
         return finishLogin(accessToken, refreshToken, callback);
     }
 
-    /** 打开系统默认浏览器 */
+    /** 打开系统默认浏览器；全部方式失败时抛出异常，由调用方提示用户手动访问 */
     public static void openSystemBrowser(String url) throws IOException {
         try {
             if (java.awt.Desktop.isDesktopSupported()
                     && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.BROWSE)) {
                 java.awt.Desktop.getDesktop().browse(URI.create(url));
+                com.mclauncher.AuditLog.write("auth", "browser opened via Desktop: " + url);
                 return;
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            com.mclauncher.AuditLog.write("auth", "Desktop browse failed: " + e);
         }
-        String os = System.getProperty("os.name").toLowerCase();
+        String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
+        java.util.List<String[]> candidates = new java.util.ArrayList<>();
         if (os.contains("win")) {
-            new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", url).start();
+            candidates.add(new String[]{"rundll32", "url.dll,FileProtocolHandler", url});
+            candidates.add(new String[]{"cmd", "/c", "start", "", url});
+            candidates.add(new String[]{"explorer", url});
         } else if (os.contains("mac")) {
-            new ProcessBuilder("open", url).start();
+            candidates.add(new String[]{"open", url});
         } else {
-            new ProcessBuilder("xdg-open", url).start();
+            candidates.add(new String[]{"xdg-open", url});
         }
+        Exception last = null;
+        for (String[] cmd : candidates) {
+            try {
+                new ProcessBuilder(cmd).start();
+                com.mclauncher.AuditLog.write("auth",
+                        "browser opened via " + cmd[0] + ": " + url);
+                return;
+            } catch (Exception e) {
+                last = e;
+                com.mclauncher.AuditLog.write("auth", cmd[0] + " failed: " + e);
+            }
+        }
+        throw new IOException("无法打开系统浏览器", last);
     }
 
     /* ---------------- 浏览器登录（Authorization Code + PKCE） ---------------- */

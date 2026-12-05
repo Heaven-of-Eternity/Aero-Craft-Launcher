@@ -26,6 +26,8 @@ public final class MicrosoftCodeDialog {
     private final Label codeLabel = new Label();
     private final Label hintLabel = new Label();
     private Runnable onCancel;
+    /** 由设备码响应给出，通常是 https://microsoft.com/devicelogin */
+    private String verificationUri = "https://microsoft.com/devicelogin";
 
     public MicrosoftCodeDialog(javafx.stage.Window owner) {
         stage.initModality(Modality.APPLICATION_MODAL);
@@ -94,15 +96,23 @@ public final class MicrosoftCodeDialog {
 
         open.setOnAction(e -> {
             try {
-                com.mclauncher.auth.MicrosoftAuthenticator.openSystemBrowser(
-                        "https://www.microsoft.com/link");
-            } catch (Exception ignored) {
+                com.mclauncher.auth.MicrosoftAuthenticator.openSystemBrowser(verificationUri);
+                hintLabel.setText("已在浏览器打开登录页 · 代码已复制");
+            } catch (Exception ex) {
+                hintLabel.setText("打不开浏览器，请手动访问 " + verificationUri + " 并输入代码");
             }
         });
     }
 
     /** 展示设备码；expiresMinutes 为有效期 */
     public void show(String userCode, int expiresMinutes) {
+        show(userCode, expiresMinutes, null);
+    }
+
+    public void show(String userCode, int expiresMinutes, String uri) {
+        if (uri != null && !uri.isBlank()) {
+            verificationUri = uri;
+        }
         codeLabel.setText(userCode);
         hintLabel.setText(expiresMinutes + " 分钟内有效 · 已复制到剪贴板");
         ClipboardContent content = new ClipboardContent();

@@ -805,7 +805,8 @@ public class AccountPage extends VBox {
                         }
                         dialogRef[0] = new MicrosoftCodeDialog(
                                 getScene() == null ? null : getScene().getWindow());
-                        dialogRef[0].show(info.userCode(), (int) (info.expiresIn() / 60));
+                        dialogRef[0].show(info.userCode(), (int) (info.expiresIn() / 60),
+                                info.verificationUri());
                     });
                 }
 
