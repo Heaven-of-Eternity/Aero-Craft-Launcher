@@ -149,6 +149,19 @@ public class MicrosoftAuthenticator {
         Exception last = null;
         // Windows 上 shell 启动最容易把浏览器带到前台；HostServices/Desktop 可能只开在后台
         if (os.contains("win")) {
+            // 关键：启动器以管理员运行时，直接拉起 Edge 会被拒绝（Edge 提示“现有实例以提升的权限运行”）。
+            // 交给已在普通权限下运行的 explorer 去打开，浏览器就会以普通权限启动。
+            if (isElevated()) {
+                try {
+                    new ProcessBuilder("explorer.exe", url).start();
+                    com.mclauncher.AuditLog.write("auth",
+                            "browser opened via explorer (elevated launcher): " + url);
+                    return;
+                } catch (Exception e) {
+                    last = e;
+                    com.mclauncher.AuditLog.write("auth", "explorer failed: " + e);
+                }
+            }
             // Edge 存在时用 --new-window：新窗口一定在前台，不受旧窗口最小化影响
             String edge = findEdge();
             if (edge != null) {
@@ -216,6 +229,28 @@ public class MicrosoftAuthenticator {
             com.mclauncher.AuditLog.write("auth", "Desktop browse failed: " + e);
         }
         throw new IOException("无法打开系统浏览器", last);
+    }
+
+    private static volatile Boolean elevatedCache;
+
+    /** 当前进程是否以管理员（高完整性）运行；结果缓存 */
+    private static boolean isElevated() {
+        Boolean cached = elevatedCache;
+        if (cached != null) {
+            return cached;
+        }
+        boolean elevated = false;
+        try {
+            Process p = new ProcessBuilder("whoami", "/groups")
+                    .redirectErrorStream(true).start();
+            String out = new String(p.getInputStream().readAllBytes(),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            p.waitFor();
+            elevated = out.contains("S-1-16-12288") || out.contains("S-1-16-16384");
+        } catch (Exception ignored) {
+        }
+        elevatedCache = elevated;
+        return elevated;
     }
 
     /** 找 Edge 可执行文件；找不到返回 null */
