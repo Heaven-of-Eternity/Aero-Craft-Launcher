@@ -714,7 +714,8 @@ public final class LoaderInstaller {
         try (var dirs = Files.list(versions)) {
             for (Path dir : dirs.toList()) {
                 String name = dir.getFileName().toString();
-                if (name.equals(exceptId)) {
+                // 跳过实例本身和加载器底座自身，否则底座永远被自己"引用"，删不掉
+                if (name.equals(exceptId) || name.equals(baseId)) {
                     continue;
                 }
                 Path json = dir.resolve(name + ".json");
