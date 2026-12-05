@@ -11682,3 +11682,16 @@
     -fx-background-color: #F2F4F7;
     -fx-border-width: 0;
 }
+
+
+/* 实例卡片 / 实例切换列表：与右栏卡片统一投影 */
+.instance-card {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.04), 10, 0, 0, 2);
+}
+.instance-card:hover,
+.instance-card.selected {
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.08), 12, 0, 0, 3);
+}
+.inst-switch-scroll {
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.12), 16, 0, 0, 6);
+}

@@ -1135,7 +1135,11 @@ public class LaunchPage extends VBox {
             }
             e.consume();
         });
-        popup.getContent().add(scroll);
+        // 包一层透明容器留出边距，让投影不被弹窗边界裁掉
+        javafx.scene.layout.StackPane popupShell = new javafx.scene.layout.StackPane(scroll);
+        popupShell.setPadding(new Insets(10));
+        popupShell.setStyle("-fx-background-color: transparent;");
+        popup.getContent().add(popupShell);
 
         var b = card.localToScreen(card.getBoundsInLocal());
         animateCaret(true);
