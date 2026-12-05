@@ -648,12 +648,6 @@ public final class HmclSettingsPage extends HBox {
                 switchRow("不启用愚人节功能", "重启后生效", config.isDisableAprilFools(),
                         v -> save(c -> c.setDisableAprilFools(v))));
 
-        VBox debug = card("调试",
-                iconActionRow("日志文件夹", "打开启动器日志所在目录",
-                        "M 3 5.5 L 8 4 L 9.5 5.6 L 16.4 5.6 L 16.4 15 L 3 15 Z",
-                        this::openLog),
-                actionRow("导出启动器日志", "把 logs 目录打包成 zip", "导出", this::exportLogs));
-
         VBox update = card("启动器更新",
                 updateRow(),
                 choice("更新通道", "稳定版经过完整测试；预览版可提前体验新功能",
@@ -665,7 +659,7 @@ public final class HmclSettingsPage extends HBox {
                         config.isSuppressUpdatePopup(),
                         v -> save(c -> c.setSuppressUpdatePopup(v))));
 
-        return scroll(new VBox(12, main, update, language, misc, debug));
+        return scroll(new VBox(12, main, update, language, misc));
     }
 
     private Node jvmSection() {
@@ -2794,43 +2788,6 @@ public final class HmclSettingsPage extends HBox {
     }
 
     /** 导出日志：把 logs 目录打包到 .exports */
-    private void exportLogs() {
-        try {
-            java.nio.file.Path gameDir = java.nio.file.Path.of(config.getGameDir()).toAbsolutePath();
-            java.nio.file.Path logs = gameDir.resolve("logs");
-            if (!java.nio.file.Files.isDirectory(logs)) {
-                return;
-            }
-            String stamp = java.time.format.DateTimeFormatter
-                    .ofPattern("yyyyMMdd-HHmmss").format(java.time.LocalDateTime.now());
-            java.nio.file.Path out = gameDir.resolve(".exports")
-                    .resolve("launcher-logs-" + stamp + ".zip");
-            java.nio.file.Files.createDirectories(out.getParent());
-            try (var zip = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(out))) {
-                try (var stream = java.nio.file.Files.walk(logs)) {
-                    for (java.nio.file.Path f : stream.filter(java.nio.file.Files::isRegularFile).toList()) {
-                        zip.putNextEntry(new java.util.zip.ZipEntry(
-                                logs.relativize(f).toString().replace(java.io.File.separatorChar, '/')));
-                        java.nio.file.Files.copy(f, zip);
-                        zip.closeEntry();
-                    }
-                }
-            }
-            java.awt.Desktop.getDesktop().open(out.getParent().toFile());
-        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
-        }
-    }
-
-    private void openLog() {
-        // 直接打开日志目录：日志窗口在启动页/下载页已有入口
-        try {
-            java.nio.file.Path logs = java.nio.file.Path.of(config.getGameDir())
-                    .toAbsolutePath().resolve("logs");
-            java.nio.file.Files.createDirectories(logs);
-            java.awt.Desktop.getDesktop().open(logs.toFile());
-        } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程
-        }
-    }
 
     private void pickJava() {
         javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
