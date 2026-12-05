@@ -298,7 +298,7 @@ public class DownloadPage extends VBox {
         t.play();
     }
 
-    /** 下划线跟随选中标签，切换时先拉宽再收尾 */
+    /** 下划线直接吸附到选中标签（不做滑动/拉伸动画） */
     private void moveUnderline(Button tab, boolean animated) {
         if (tab == null) {
             return;
@@ -307,34 +307,12 @@ public class DownloadPage extends VBox {
             javafx.geometry.Bounds b = tab.localToScene(tab.getBoundsInLocal());
             javafx.geometry.Bounds o = tabOverlay.localToScene(tabOverlay.getBoundsInLocal());
             if (o.getWidth() <= 0 || b.getWidth() <= 0) {
-                Platform.runLater(() -> moveUnderline(tab, animated));
+                Platform.runLater(() -> moveUnderline(tab, false));
                 return;
             }
-            double x = b.getMinX() - o.getMinX();
-            double w = b.getWidth();
             tabUnderline.setLayoutY(Math.max(0, o.getHeight() - 3));
-            if (!animated) {
-                tabUnderline.setLayoutX(x);
-                tabUnderline.setPrefWidth(w);
-                return;
-            }
-            double sx = tabUnderline.getLayoutX();
-            double sw = tabUnderline.getPrefWidth();
-            javafx.animation.Timeline t = new javafx.animation.Timeline(
-                    new javafx.animation.KeyFrame(javafx.util.Duration.ZERO,
-                            new javafx.animation.KeyValue(tabUnderline.layoutXProperty(), sx),
-                            new javafx.animation.KeyValue(tabUnderline.prefWidthProperty(), sw)),
-                    new javafx.animation.KeyFrame(javafx.util.Duration.millis(150),
-                            new javafx.animation.KeyValue(tabUnderline.layoutXProperty(),
-                                    sx + (x - sx) * 0.72, javafx.animation.Interpolator.EASE_OUT),
-                            new javafx.animation.KeyValue(tabUnderline.prefWidthProperty(),
-                                    Math.max(sw, w) + 12, javafx.animation.Interpolator.EASE_OUT)),
-                    new javafx.animation.KeyFrame(javafx.util.Duration.millis(260),
-                            new javafx.animation.KeyValue(tabUnderline.layoutXProperty(), x,
-                                    javafx.animation.Interpolator.EASE_BOTH),
-                            new javafx.animation.KeyValue(tabUnderline.prefWidthProperty(), w,
-                                    javafx.animation.Interpolator.EASE_BOTH)));
-            t.play();
+            tabUnderline.setLayoutX(b.getMinX() - o.getMinX());
+            tabUnderline.setPrefWidth(b.getWidth());
         });
     }
 
