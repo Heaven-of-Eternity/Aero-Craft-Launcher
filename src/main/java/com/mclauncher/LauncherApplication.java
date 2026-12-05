@@ -23,11 +23,6 @@ public class LauncherApplication extends Application {
     @Override
     public void start(Stage stage) {
         CrashReporter.install();
-        com.mclauncher.AuditLog.write("env", "SESSIONNAME=" + System.getenv("SESSIONNAME")
-                + " TEMP=" + System.getenv("TEMP")
-                + " PATHlen=" + (System.getenv("PATH") == null ? -1 : System.getenv("PATH").length())
-                + " USERPROFILE=" + System.getenv("USERPROFILE")
-                + " windir=" + System.getenv("windir"));
         hostServices = getHostServices();
         // 单实例锁：第二个启动器直接退出，避免同时写配置
         if (getParameters().getRaw().contains("--multi")) {
