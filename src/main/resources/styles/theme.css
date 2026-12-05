@@ -22,6 +22,13 @@
     -mc-nav-bg: #F7EFE0;          /* 导航条：比内容底深 4% */
     -mc-nav-selected-bg: derive(-mc-primary, -42%);
 
+    /* 侧栏（悬浮岛）：之前只被引用、没有定义，导致 JavaFX 解析失败并回退透明 */
+    -mc-sidebar: derive(-mc-primary, 93%);
+    -mc-sidebar-2: derive(-mc-primary, 87%);
+    -mc-sidebar-active: derive(-mc-primary, 78%);
+    -mc-sidebar-text: -mc-text;
+    -mc-sidebar-muted: -mc-text-sub;
+
     -mc-primary: #E8A548;                          /* ★ 主色（动态换色只改这个） */
     -mc-primary-hover: derive(-mc-primary, 12%);
     -mc-primary-pressed: derive(-mc-primary, -18%);

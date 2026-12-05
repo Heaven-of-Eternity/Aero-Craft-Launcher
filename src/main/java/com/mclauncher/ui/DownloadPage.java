@@ -254,11 +254,14 @@ public class DownloadPage extends VBox {
         target.setTranslateX(dir * 18);
         target.setOpacity(0.72);
         javafx.animation.Timeline t = new javafx.animation.Timeline(
-                new javafx.animation.KeyFrame(javafx.util.Duration.millis(280),
-                        new javafx.animation.KeyValue(target.translateXProperty(), 0,
-                                javafx.animation.Interpolator.SPLINE(0.34, 1.12, 0.64, 1.0)),
+                new javafx.animation.KeyFrame(javafx.util.Duration.millis(200),
+                        new javafx.animation.KeyValue(target.translateXProperty(), -dir * 2.0,
+                                javafx.animation.Interpolator.EASE_OUT),
                         new javafx.animation.KeyValue(target.opacityProperty(), 1,
-                                javafx.animation.Interpolator.EASE_OUT)));
+                                javafx.animation.Interpolator.EASE_OUT)),
+                new javafx.animation.KeyFrame(javafx.util.Duration.millis(300),
+                        new javafx.animation.KeyValue(target.translateXProperty(), 0,
+                                javafx.animation.Interpolator.EASE_BOTH)));
         t.setOnFinished(e -> target.setTranslateX(0));
         t.play();
     }

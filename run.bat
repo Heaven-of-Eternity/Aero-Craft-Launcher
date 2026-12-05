@@ -1,9 +1,10 @@
 @echo off
-REM 一键运行：编译并从 Gradle 启动（需要 JDK 21+，首次会联网下载依赖）
+setlocal
 cd /d "%~dp0"
+if exist "C:\Program Files\Zulu\zulu-21\bin\java.exe" set "JAVA_HOME=C:\Program Files\Zulu\zulu-21"
 call gradlew.bat run --console=plain
 if errorlevel 1 (
     echo.
-    echo 启动失败：请确认已安装 JDK 21 并配置 JAVA_HOME。
+    echo Launch failed: install JDK 21 and set JAVA_HOME.
     pause
 )
