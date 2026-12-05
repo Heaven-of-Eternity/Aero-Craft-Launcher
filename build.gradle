@@ -30,6 +30,8 @@ dependencies {
     // 视频壁纸：先用纯 Java 的 JCodec 兜底；更流畅的 FFmpeg 解码器按需下载
     implementation 'org.jcodec:jcodec:0.2.5'
     implementation 'org.jcodec:jcodec-javase:0.2.5'
+    // 微软设备码登录：本地生成二维码，手机扫码即可，不依赖系统浏览器
+    implementation 'com.google.zxing:core:3.5.3'
 }
 
 javafx {

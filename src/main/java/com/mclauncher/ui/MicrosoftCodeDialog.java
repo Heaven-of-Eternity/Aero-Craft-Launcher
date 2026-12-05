@@ -24,6 +24,7 @@ public final class MicrosoftCodeDialog {
 
     private final Stage stage = new Stage();
     private final Label codeLabel = new Label();
+    private final javafx.scene.image.ImageView qrView = new javafx.scene.image.ImageView();
     private Runnable onCancel;
     /** 由设备码响应给出，通常是 https://microsoft.com/devicelogin */
     private String verificationUri = "https://microsoft.com/devicelogin";
@@ -42,6 +43,16 @@ public final class MicrosoftCodeDialog {
         Label desc = new Label("请在浏览器打开微软登录页，并输入下面的代码");
         desc.getStyleClass().add("ms-code-desc");
         desc.setWrapText(true);
+
+        qrView.setFitWidth(118);
+        qrView.setFitHeight(118);
+        qrView.setSmooth(false);
+        Label qrHint = new Label("手机扫码");
+        qrHint.getStyleClass().add("ms-code-hint");
+        javafx.scene.layout.VBox qrBox = new javafx.scene.layout.VBox(4, qrView, qrHint);
+        qrBox.setAlignment(Pos.CENTER);
+        HBox qrRow = new HBox(qrBox);
+        qrRow.setAlignment(Pos.CENTER);
 
         codeLabel.getStyleClass().add("ms-code-value");
         StackPane codeBox = new StackPane(codeLabel);
@@ -73,7 +84,7 @@ public final class MicrosoftCodeDialog {
         });
         actions.getChildren().add(cancel);
 
-        VBox card = new VBox(12, title, desc, codeBox, actions);
+        VBox card = new VBox(12, title, desc, qrRow, codeBox, actions);
         card.getStyleClass().add("ms-code-card");
         card.setPadding(new Insets(22, 24, 18, 24));
         card.setMaxWidth(400);
@@ -114,6 +125,13 @@ public final class MicrosoftCodeDialog {
             verificationUri = uri;
         }
         codeLabel.setText(userCode);
+        String link = verificationUri.contains("microsoft.com/link")
+                ? verificationUri + "?otc=" + userCode
+                : verificationUri;
+        javafx.scene.image.WritableImage qr = QrImages.of(link, 240);
+        if (qr != null) {
+            qrView.setImage(qr);
+        }
         ClipboardContent content = new ClipboardContent();
         content.putString(userCode);
         Clipboard.getSystemClipboard().setContent(content);
