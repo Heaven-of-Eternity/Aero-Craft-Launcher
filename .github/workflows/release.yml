@@ -18,16 +18,29 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Build installer
+      - name: Build jar and portable zip
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $v = "${{ inputs.version }}"
           if (-not $v) { $v = "${{ github.ref_name }}".TrimStart("v") }
-          .\tools\installer\build-installer.ps1 -Version $v
+          Write-Host "Version: $v"
+          .\gradlew.bat installDist "-PaclVersion=$v"
+          $lib = "build\install\MinecraftLauncher\lib"
+          $stage = "build\portable"
+          Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force "$stage\app" | Out-Null
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe "/out:$stage\ACL.exe" /win32icon:"$PWD\tools\launcher\acl.ico" /r:System.Windows.Forms.dll "$PWD\tools\launcher\AclLauncher.cs"
+          Copy-Item "$lib\*.jar" "$stage\app"
+          Copy-Item "$lib\javafx\*.jar" "$stage\app"
+          Copy-Item tools\installer\install.bat $stage
+          Copy-Item "$lib\ACL-$v.jar" "build\ACL-$v.jar"
+          Compress-Archive -Path "$stage\*" -DestinationPath "build\ACL-$v-portable.zip" -Force
+          Get-ChildItem build\ACL-$v* | Select-Object Name,Length
       - name: Upload assets
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            build/ACL-Setup-*.exe
-            build/ACL-*-Setup.zip
-            build/install/MinecraftLauncher/lib/ACL-*.jar
+            build/ACL-*-portable.zip
+            build/ACL-*.jar
