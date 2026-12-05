@@ -90,7 +90,9 @@ public final class MicrosoftCodeDialog {
 
         open.setOnAction(e -> {
             try {
-                com.mclauncher.auth.MicrosoftAuthenticator.openSystemBrowser(verificationUri);
+                com.mclauncher.auth.MicrosoftAuthenticator.openSystemBrowser(
+                        com.mclauncher.auth.MicrosoftAuthenticator
+                                .withUserCode(verificationUri, codeLabel.getText()));
             } catch (Exception ex) {
                 com.mclauncher.AuditLog.write("auth", "open browser failed: " + ex);
             }

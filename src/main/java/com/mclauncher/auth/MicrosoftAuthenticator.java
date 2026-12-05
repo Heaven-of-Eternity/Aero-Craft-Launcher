@@ -135,6 +135,14 @@ public class MicrosoftAuthenticator {
         return finishLogin(accessToken, refreshToken, callback);
     }
 
+    /** 设备码登录地址带上 otc 参数，浏览器会直接预填代码 */
+    public static String withUserCode(String uri, String code) {
+        if (uri == null || uri.isBlank() || code == null || code.isBlank()) {
+            return uri;
+        }
+        return uri + (uri.contains("?") ? "&" : "?") + "otc=" + code.trim();
+    }
+
     /** 打开系统默认浏览器；全部方式失败时抛出异常，由调用方提示用户手动访问 */
     public static void openSystemBrowser(String url) throws IOException {
         try {

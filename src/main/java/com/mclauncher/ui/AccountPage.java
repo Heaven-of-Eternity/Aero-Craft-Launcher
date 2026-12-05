@@ -800,7 +800,9 @@ public class AccountPage extends VBox {
                                 + " 并输入代码 " + info.userCode()
                                 + "（" + (info.expiresIn() / 60) + " 分钟内有效）");
                         try {
-                            MicrosoftAuthenticator.openSystemBrowser(info.verificationUri());
+                            MicrosoftAuthenticator.openSystemBrowser(
+                                    MicrosoftAuthenticator.withUserCode(
+                                            info.verificationUri(), info.userCode()));
                         } catch (Exception ignored) {
                         }
                         dialogRef[0] = new MicrosoftCodeDialog(
