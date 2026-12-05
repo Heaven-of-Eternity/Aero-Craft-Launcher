@@ -89,8 +89,8 @@ public final class MicrosoftCodeDialog {
         stage.setScene(scene);
 
         open.setOnAction(e -> {
-            String url = com.mclauncher.auth.MicrosoftAuthenticator
-                    .withUserCode(verificationUri, codeLabel.getText());
+            // 不要带 otc：微软的设备码页只接受手动输入，预填会落到 consent 错误页
+            String url = verificationUri;
             ClipboardContent link = new ClipboardContent();
             link.putString(url);
             Clipboard.getSystemClipboard().setContent(link);
