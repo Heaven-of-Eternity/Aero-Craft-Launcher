@@ -94,9 +94,9 @@ public final class MicrosoftCodeDialog {
             ClipboardContent link = new ClipboardContent();
             link.putString(url);
             Clipboard.getSystemClipboard().setContent(link);
-            open.setText("链接已复制");
             try {
                 com.mclauncher.auth.MicrosoftAuthenticator.openSystemBrowser(url);
+                com.mclauncher.auth.MicrosoftAuthenticator.bringBrowserToFront();
             } catch (Exception ex) {
                 com.mclauncher.AuditLog.write("auth", "open browser failed: " + ex);
             }

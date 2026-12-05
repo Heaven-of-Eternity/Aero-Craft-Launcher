@@ -206,6 +206,24 @@ public class MicrosoftAuthenticator {
         throw new IOException("无法打开系统浏览器", last);
     }
 
+    /** 尽力把已打开的浏览器窗口带到前台（Windows，Edge/Chrome/Firefox） */
+    public static void bringBrowserToFront() {
+        String os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
+        if (!os.contains("win")) {
+            return;
+        }
+        String script = """
+                $names = @('Microsoft Edge','Chrome','Firefox')
+                $sh = New-Object -ComObject WScript.Shell
+                foreach ($n in $names) { try { if ($sh.AppActivate($n)) { break } } catch {} }
+                """;
+        try {
+            new ProcessBuilder("powershell", "-NoProfile", "-WindowStyle", "Hidden",
+                    "-Command", script).start();
+        } catch (Exception ignored) {
+        }
+    }
+
     /* ---------------- 浏览器登录（Authorization Code + PKCE） ---------------- */
 
     private static final String AUTHORIZE_URL = "https://login.live.com/oauth20_authorize.srf";
