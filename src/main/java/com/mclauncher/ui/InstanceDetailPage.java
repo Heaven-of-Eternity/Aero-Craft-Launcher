@@ -156,7 +156,8 @@ public class InstanceDetailPage extends HBox {
 
         VBox nav = new VBox(4);
         nav.getStyleClass().add("inst-side-nav");
-        // 侧栏不再使用滑动块：选中状态由 .inst-nav-item.selected 的背景表达
+        // 与左侧悬浮菜单一致：用滑动背景块表达选中
+        navSlider = NavSlider.vertical(nav, "nav-pill");
         for (int i = 0; i < NAMES.length; i++) {
             final int index = i;
             Button item = new Button(NAMES[i]);
@@ -169,7 +170,7 @@ public class InstanceDetailPage extends HBox {
             nav.getChildren().add(item);
         }
 
-        side.getChildren().addAll(back, title, nav);
+        side.getChildren().addAll(back, title, navSlider.node());
         side.setMinWidth(128);
         side.setPrefWidth(128);
         side.setMaxWidth(128);

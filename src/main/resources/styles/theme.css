@@ -11570,3 +11570,13 @@
 .inst-nav-item.selected .lucide-icon {
     -fx-stroke: -mc-primary-deep;
 }
+
+/* 实例详情：滑动背景块（与左侧悬浮菜单一致），按钮自身不画底 */
+.inst-nav-item.selected {
+    -fx-background-color: transparent;
+}
+.inst-side-nav .nav-pill {
+    -fx-background-color: -mc-primary-tint;
+    -fx-background-radius: 10;
+    -fx-effect: null;
+}
