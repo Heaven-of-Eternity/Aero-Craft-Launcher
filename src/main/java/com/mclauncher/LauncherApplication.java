@@ -146,6 +146,16 @@ public class LauncherApplication extends Application {
         // 外观设置：窗口不透明度 / 字体等（必须在 show 之后，否则被窗口初始化覆盖）
         ThemeManager.attachStage(stage);
         var startupConfig = new ConfigManager().load();
+        com.mclauncher.AuditLog.setLevel(startupConfig.getLogLevel());
+        com.mclauncher.AuditLog.cleanupOld();
+        if (startupConfig.isHighPerformanceGpu()) {
+            String jp = startupConfig.getJavaPath();
+            if (jp == null || jp.isBlank()) {
+                var best = com.mclauncher.core.JavaDetector.recommend();
+                jp = best == null ? "" : best.path();
+            }
+            com.mclauncher.core.GpuPreference.apply(jp, true);
+        }
         // 网络线路：在第一次 DNS 解析前设置（Fastly 的 IPv4 节点在部分地区被限速）
         String networkMode = startupConfig.getNetworkMode();
         if ("ipv4".equals(networkMode)) {

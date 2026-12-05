@@ -356,6 +356,9 @@ public class LauncherEngine {
                         + "（可在设置中关闭兼容性检查）");
             }
         }
+        if (config.isHighPerformanceGpu()) {
+            com.mclauncher.core.GpuPreference.apply(javaInfo.path(), true);
+        }
         List<String> params = argumentsBuilder.build(version, config, auth, gameDir, instanceDir, javaMajor);
         if (authlibServer != null && !authlibServer.isBlank()) {
             Path injector = ensureAuthlibInjector(gameDir);

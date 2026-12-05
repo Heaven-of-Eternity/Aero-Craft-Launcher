@@ -152,6 +152,10 @@ public class LauncherConfig {
     private boolean autoSwitchGameLanguage = false;
     /** 输出调试日志 */
     private boolean outputDebugLog = false;
+    /** 启动器日志最低等级：INFO / DEBUG / TRACE / WARN / ERROR */
+    private String logLevel = "INFO";
+    /** 启动游戏时自动为 Java 使用高性能显卡 */
+    private boolean highPerformanceGpu = true;
     /** 跳过游戏完整性检查 */
     private boolean skipGameIntegrityCheck = false;
     /** 添加默认 JVM 参数 */
@@ -412,6 +416,10 @@ public class LauncherConfig {
     public void setAutoSwitchGameLanguage(boolean v) { this.autoSwitchGameLanguage = v; }
     public boolean isOutputDebugLog() { return outputDebugLog; }
     public void setOutputDebugLog(boolean v) { this.outputDebugLog = v; }
+    public String getLogLevel() { return logLevel == null || logLevel.isBlank() ? "INFO" : logLevel; }
+    public void setLogLevel(String v) { this.logLevel = v == null || v.isBlank() ? "INFO" : v; }
+    public boolean isHighPerformanceGpu() { return highPerformanceGpu; }
+    public void setHighPerformanceGpu(boolean v) { this.highPerformanceGpu = v; }
     public boolean isSkipGameIntegrityCheck() { return skipGameIntegrityCheck; }
     public void setSkipGameIntegrityCheck(boolean v) { this.skipGameIntegrityCheck = v; }
     public boolean isAddDefaultJvmArgs() { return addDefaultJvmArgs; }

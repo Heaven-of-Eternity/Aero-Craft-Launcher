@@ -51,7 +51,7 @@ public final class HmclSettingsPage extends HBox {
         nav.setPrefWidth(150);
         nav.setMaxWidth(150);
         nav.getStyleClass().add("inst-side-nav");
-        String[] names = {"启动器", "高级", "游戏", "下载", "外观", "关于", "功能"};
+        String[] names = {"启动器", "高级", "游戏", "下载", "外观", "关于", "功能", "日志与诊断"};
         // 统一图标语言：20×20 网格、1.6 描边、圆角端点，
         // 全部由「矩形/圆 + 一条语义线」构成，保证七个图标的视觉重量一致
         String[] icons = {
@@ -61,7 +61,8 @@ public final class HmclSettingsPage extends HBox {
                 LucideIcons.DOWNLOAD,
                 LucideIcons.SUN_MOON,
                 LucideIcons.INFO,
-                LucideIcons.GRID
+                LucideIcons.GRID,
+                LucideIcons.FILE_TEXT
         };
 
         for (int i = 0; i < names.length; i++) {
@@ -541,6 +542,7 @@ public final class HmclSettingsPage extends HBox {
             case 4 -> appearancePage;
             case 5 -> aboutSection();
             case 6 -> toolboxSection();
+            case 7 -> logsSection();
             default -> launcherSection();
         };
         content.getChildren().setAll(page);
@@ -2493,6 +2495,115 @@ public final class HmclSettingsPage extends HBox {
         }
         stage.setScene(scene);
         PopupFx.showAndWait(stage, root);
+    }
+
+    /** 日志与诊断：等级、保留策略、导出、打开目录、高性能显卡 */
+    private Node logsSection() {
+        javafx.scene.control.Label status = new javafx.scene.control.Label();
+        status.getStyleClass().add("hmcl-row-desc");
+        status.setWrapText(true);
+
+        Node levelRow = choice("日志等级",
+                "默认使用 INFO。DEBUG 和 TRACE 会记录更多细节，同时生成更大的日志文件。",
+                java.util.List.of("INFO", "DEBUG", "TRACE", "WARN", "ERROR"),
+                config.getLogLevel(), value -> {
+                    save(c -> c.setLogLevel(value));
+                    com.mclauncher.AuditLog.setLevel(value);
+                    status.setText("已切换到 " + value + "，立即生效");
+                });
+
+        Label policy = new Label("最近 30 分钟保留全部等级；超过 30 分钟丢弃 TRACE，"
+                + "超过 2 小时再丢弃 DEBUG；WARN 与 ERROR 最多保留 3 天。");
+        policy.setWrapText(true);
+        policy.getStyleClass().add("hmcl-row-desc");
+        javafx.scene.control.Button clean = new javafx.scene.control.Button("立即清理");
+        clean.getStyleClass().add("detail-action");
+        clean.setOnAction(e -> {
+            com.mclauncher.AuditLog.cleanupOld();
+            clean.setText("已清理");
+        });
+
+        Label exportDesc = new Label("将启动器日志打包，可附带环境摘要、最近的实例日志与崩溃分析。");
+        exportDesc.setWrapText(true);
+        exportDesc.getStyleClass().add("hmcl-row-desc");
+        javafx.scene.control.Button export = new javafx.scene.control.Button("导出日志…");
+        export.getStyleClass().add("btn-primary");
+        export.setGraphic(LucideIcons.node(LucideIcons.DOWNLOAD, 15));
+        export.setGraphicTextGap(6);
+        export.setOnAction(e -> exportLogs(status));
+        javafx.scene.control.Button open = new javafx.scene.control.Button("打开日志文件夹");
+        open.getStyleClass().add("detail-action");
+        open.setGraphic(LucideIcons.node(LucideIcons.FOLDER, 15));
+        open.setGraphicTextGap(6);
+        open.setOnAction(e -> openLogsFolder(status));
+        javafx.scene.layout.HBox exportActions =
+                new javafx.scene.layout.HBox(8, export, open);
+        exportActions.setAlignment(Pos.CENTER_LEFT);
+
+        Node gpuRow = switchRow("自动为 Java 使用高性能显卡",
+                "启动 Minecraft 时自动使用高性能显卡。支持 Windows 和 Linux。",
+                config.isHighPerformanceGpu(), enabled -> {
+                    save(c -> c.setHighPerformanceGpu(enabled));
+                    applyGpuPreference(enabled, status);
+                });
+
+        javafx.scene.layout.VBox main = new javafx.scene.layout.VBox(14,
+                card("日志等级", levelRow),
+                card("日志自动保留策略", policy, clean),
+                card("导出日志", exportDesc, exportActions, status),
+                card("显卡", gpuRow));
+        return main;
+    }
+
+    private void exportLogs(javafx.scene.control.Label status) {
+        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        chooser.setTitle("导出日志");
+        chooser.setInitialFileName("ACL-logs-"
+                + java.time.LocalDateTime.now().format(
+                        java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+                + ".zip");
+        chooser.getExtensionFilters().add(
+                new javafx.stage.FileChooser.ExtensionFilter("ZIP 压缩包", "*.zip"));
+        java.io.File file = chooser.showSaveDialog(
+                getScene() == null ? null : getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        try {
+            com.mclauncher.AuditLog.exportBundle(file.toPath(),
+                    java.nio.file.Path.of(config.getGameDir()));
+            status.setText("已导出：" + file.getAbsolutePath());
+        } catch (Exception ex) {
+            status.setText("导出失败：" + ex.getMessage());
+        }
+    }
+
+    private void openLogsFolder(javafx.scene.control.Label status) {
+        try {
+            java.nio.file.Path dir = com.mclauncher.AuditLog.dir();
+            java.nio.file.Files.createDirectories(dir);
+            java.awt.Desktop.getDesktop().open(dir.toFile());
+        } catch (Exception ex) {
+            status.setText("无法打开日志目录：" + ex.getMessage());
+        }
+    }
+
+    private void applyGpuPreference(boolean enabled, javafx.scene.control.Label status) {
+        String java = config.getJavaPath();
+        if (java == null || java.isBlank()) {
+            com.mclauncher.core.JavaDetector.JavaInfo best =
+                    com.mclauncher.core.JavaDetector.recommend();
+            if (best != null) {
+                java = best.path();
+            }
+        }
+        if (java == null || java.isBlank()) {
+            status.setText("还没有可用的 Java，启动游戏时会自动写入显卡偏好");
+            return;
+        }
+        com.mclauncher.core.GpuPreference.apply(java, enabled);
+        status.setText(enabled ? "已写入高性能显卡偏好（java.exe / javaw.exe）"
+                : "已恢复默认显卡策略");
     }
 
     private VBox card(String title, Node... rows) {
