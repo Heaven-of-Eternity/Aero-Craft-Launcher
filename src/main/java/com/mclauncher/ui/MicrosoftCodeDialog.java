@@ -24,7 +24,6 @@ public final class MicrosoftCodeDialog {
 
     private final Stage stage = new Stage();
     private final Label codeLabel = new Label();
-    private final Label hintLabel = new Label();
     private Runnable onCancel;
     /** 由设备码响应给出，通常是 https://microsoft.com/devicelogin */
     private String verificationUri = "https://microsoft.com/devicelogin";
@@ -63,10 +62,6 @@ public final class MicrosoftCodeDialog {
         HBox actions = new HBox(8, copy, open);
         actions.setAlignment(Pos.CENTER_LEFT);
 
-        hintLabel.getStyleClass().add("ms-code-hint");
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
         Button cancel = new Button("取消登录");
         cancel.getStyleClass().add("btn-secondary");
         cancel.setOnAction(e -> {
@@ -75,10 +70,9 @@ public final class MicrosoftCodeDialog {
                 onCancel.run();
             }
         });
-        HBox footer = new HBox(8, hintLabel, spacer, cancel);
-        footer.setAlignment(Pos.CENTER_LEFT);
+        actions.getChildren().add(cancel);
 
-        VBox card = new VBox(12, title, desc, codeBox, actions, footer);
+        VBox card = new VBox(12, title, desc, codeBox, actions);
         card.getStyleClass().add("ms-code-card");
         card.setPadding(new Insets(22, 24, 18, 24));
         card.setMaxWidth(400);
@@ -97,9 +91,8 @@ public final class MicrosoftCodeDialog {
         open.setOnAction(e -> {
             try {
                 com.mclauncher.auth.MicrosoftAuthenticator.openSystemBrowser(verificationUri);
-                hintLabel.setText("已在浏览器打开登录页 · 代码已复制");
             } catch (Exception ex) {
-                hintLabel.setText("打不开浏览器，请手动访问 " + verificationUri + " 并输入代码");
+                com.mclauncher.AuditLog.write("auth", "open browser failed: " + ex);
             }
         });
     }
@@ -114,7 +107,6 @@ public final class MicrosoftCodeDialog {
             verificationUri = uri;
         }
         codeLabel.setText(userCode);
-        hintLabel.setText(expiresMinutes + " 分钟内有效 · 已复制到剪贴板");
         ClipboardContent content = new ClipboardContent();
         content.putString(userCode);
         Clipboard.getSystemClipboard().setContent(content);

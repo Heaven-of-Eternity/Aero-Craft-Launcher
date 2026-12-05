@@ -17,9 +17,13 @@ import javafx.stage.StageStyle;
  */
 public class LauncherApplication extends Application {
 
+    /** JavaFX HostServices：打开浏览器优先走它，比 AWT Desktop 更可靠 */
+    public static volatile javafx.application.HostServices hostServices;
+
     @Override
     public void start(Stage stage) {
         CrashReporter.install();
+        hostServices = getHostServices();
         // 单实例锁：第二个启动器直接退出，避免同时写配置
         if (getParameters().getRaw().contains("--multi")) {
             System.setProperty("acl.multi", "true");

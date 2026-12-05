@@ -138,6 +138,20 @@ public class MicrosoftAuthenticator {
     /** 打开系统默认浏览器；全部方式失败时抛出异常，由调用方提示用户手动访问 */
     public static void openSystemBrowser(String url) throws IOException {
         try {
+            javafx.application.HostServices hs = com.mclauncher.LauncherApplication.hostServices;
+            if (hs != null) {
+                if (javafx.application.Platform.isFxApplicationThread()) {
+                    hs.showDocument(url);
+                } else {
+                    javafx.application.Platform.runLater(() -> hs.showDocument(url));
+                }
+                com.mclauncher.AuditLog.write("auth", "browser opened via HostServices: " + url);
+                return;
+            }
+        } catch (Exception e) {
+            com.mclauncher.AuditLog.write("auth", "HostServices failed: " + e);
+        }
+        try {
             if (java.awt.Desktop.isDesktopSupported()
                     && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.BROWSE)) {
                 java.awt.Desktop.getDesktop().browse(URI.create(url));
