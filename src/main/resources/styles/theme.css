@@ -11771,3 +11771,25 @@
     -fx-border-style: segments(2, 2);
     -fx-border-width: 1;
 }
+
+
+/* 披风列表刷新按钮 */
+.cape-refresh {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 5;
+    -fx-cursor: hand;
+}
+.cape-refresh:hover {
+    -fx-background-color: #F3F5F8;
+}
+.cape-refresh-glyph {
+    -fx-fill: transparent;
+    -fx-stroke: #8A93A3;
+    -fx-stroke-width: 1.5;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+.cape-refresh:hover .cape-refresh-glyph {
+    -fx-stroke: #1F2329;
+}

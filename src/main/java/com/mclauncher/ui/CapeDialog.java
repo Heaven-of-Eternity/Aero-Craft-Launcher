@@ -1,11 +1,13 @@
 package com.mclauncher.ui;
 
 import com.mclauncher.auth.CapeService;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -23,8 +25,9 @@ import javafx.stage.Window;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
-/** 选择披风：账号拥有的披风 + 无披风，带真实披风缩略图 */
+/** 选择披风：账号拥有的披风 + 无披风，带真实披风缩略图与刷新 */
 public final class CapeDialog {
 
     public record Result(boolean confirmed, String capeId) {
@@ -33,7 +36,8 @@ public final class CapeDialog {
     private CapeDialog() {
     }
 
-    public static Result choose(Window owner, List<CapeService.Cape> capes) {
+    public static Result choose(Window owner, List<CapeService.Cape> capes,
+                                Supplier<List<CapeService.Cape>> reload) {
         Result[] result = {new Result(false, null)};
         String[] selectedId = {""};
         for (CapeService.Cape cape : capes) {
@@ -41,6 +45,7 @@ public final class CapeDialog {
                 selectedId[0] = cape.id();
             }
         }
+        List<CapeService.Cape> current = new ArrayList<>(capes);
 
         Stage stage = new Stage();
         stage.initModality(Modality.APPLICATION_MODAL);
@@ -53,24 +58,77 @@ public final class CapeDialog {
         title.getStyleClass().add("dialog-title");
         Label subtitle = new Label("只列出该账号拥有的披风，切换后重进游戏生效");
         subtitle.getStyleClass().add("dialog-subtitle");
+        VBox headerText = new VBox(2, title, subtitle);
+        HBox.setHgrow(headerText, Priority.ALWAYS);
+
+        Button refresh = new Button();
+        refresh.getStyleClass().addAll("cape-refresh");
+        javafx.scene.shape.SVGPath refreshIcon = new javafx.scene.shape.SVGPath();
+        // Lucide rotate-cw
+        refreshIcon.setContent("M21 12a9 9 0 1 1-2.64-6.36 M21 3v6h-6");
+        refreshIcon.getStyleClass().add("cape-refresh-glyph");
+        refresh.setGraphic(refreshIcon);
+        refresh.setTooltip(new Tooltip("刷新披风列表"));
+        HBox header = new HBox(10, headerText, refresh);
+        header.setAlignment(Pos.TOP_LEFT);
 
         VBox list = new VBox(2);
         list.setPadding(new Insets(4, 0, 4, 0));
-        List<Runnable> refreshRows = new ArrayList<>();
+        List<Runnable>[] refreshRows = new List[]{new ArrayList<>()};
 
-        list.getChildren().add(buildRow(null, selectedId, refreshRows));
-        for (CapeService.Cape cape : capes) {
-            list.getChildren().add(buildRow(cape, selectedId, refreshRows));
-        }
-        for (Runnable refresh : refreshRows) {
-            refresh.run();
-        }
+        Runnable rebuild = () -> {
+            refreshRows[0] = new ArrayList<>();
+            list.getChildren().clear();
+            if (selectedId[0].isBlank() || current.stream()
+                    .noneMatch(c -> c.id().equals(selectedId[0]))) {
+                selectedId[0] = current.stream().filter(CapeService.Cape::active)
+                        .map(CapeService.Cape::id).findFirst().orElse("");
+            }
+            list.getChildren().add(buildRow(null, selectedId, refreshRows[0]));
+            for (CapeService.Cape cape : current) {
+                list.getChildren().add(buildRow(cape, selectedId, refreshRows[0]));
+            }
+            for (Runnable r : refreshRows[0]) {
+                r.run();
+            }
+        };
+        rebuild.run();
 
         javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(list);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
         scroll.getStyleClass().add("cape-scroll");
-        scroll.setPrefViewportHeight(Math.min(430, (capes.size() + 1) * 50 + 8));
+        scroll.setPrefViewportHeight(Math.min(430, (current.size() + 1) * 62 + 8));
+
+        refresh.setOnAction(e -> {
+            if (reload == null) {
+                return;
+            }
+            refresh.setDisable(true);
+            subtitle.setText("正在刷新披风列表…");
+            Thread worker = new Thread(() -> {
+                try {
+                    List<CapeService.Cape> fresh = reload.get();
+                    Platform.runLater(() -> {
+                        current.clear();
+                        current.addAll(fresh);
+                        rebuild.run();
+                        scroll.setPrefViewportHeight(
+                                Math.min(430, (current.size() + 1) * 62 + 8));
+                        subtitle.setText("只列出该账号拥有的披风，切换后重进游戏生效");
+                        refresh.setDisable(false);
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> {
+                        subtitle.setText("刷新失败：" + (ex.getMessage() == null
+                                ? ex.toString() : ex.getMessage()));
+                        refresh.setDisable(false);
+                    });
+                }
+            }, "cape-refresh");
+            worker.setDaemon(true);
+            worker.start();
+        });
 
         Button cancel = new Button("取消");
         cancel.getStyleClass().add("btn-secondary");
@@ -90,7 +148,6 @@ public final class CapeDialog {
         footer.setAlignment(Pos.CENTER_RIGHT);
         footer.setPadding(new Insets(6, 0, 0, 0));
 
-        VBox header = new VBox(2, title, subtitle);
         VBox card = new VBox(12, header, scroll, footer);
         card.getStyleClass().add("dialog-card");
         card.setPadding(new Insets(22, 22, 18, 22));
@@ -130,11 +187,12 @@ public final class CapeDialog {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox text = new HBox(6, name, spacer);
+        text.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(text, Priority.ALWAYS);
 
         row.getChildren().addAll(radio, swatch, text);
 
-        boolean[] active = {cape != null && cape.active()};
-        if (active[0]) {
+        if (cape != null && cape.active()) {
             Label badge = new Label("使用中");
             badge.getStyleClass().add("cape-badge");
             row.getChildren().add(badge);
@@ -171,21 +229,21 @@ public final class CapeDialog {
         return row;
     }
 
-    private static Region emptySwatch() {
+    private static javafx.scene.Node emptySwatch() {
         Region region = new Region();
         region.getStyleClass().add("cape-swatch-empty");
-        region.setMinSize(22, 30);
-        region.setPrefSize(22, 30);
-        region.setMaxSize(22, 30);
+        region.setMinSize(30, 48);
+        region.setPrefSize(30, 48);
+        region.setMaxSize(30, 48);
         return region;
     }
 
-    /** 披风贴图是 64×32，披风本体在 (0,0,10,16)，裁出来当缩略图 */
+    /** 披风贴图 64×32，披风本体在 (0,0,10,16)；按整数 2× 放大，避免插值糊 */
     private static javafx.scene.Node capeSwatch(String url) {
         StackPane box = new StackPane(emptySwatch());
-        box.setMinSize(22, 30);
-        box.setPrefSize(22, 30);
-        box.setMaxSize(22, 30);
+        box.setMinSize(30, 48);
+        box.setPrefSize(30, 48);
+        box.setMaxSize(30, 48);
         if (url == null || url.isBlank()) {
             return box;
         }
@@ -194,14 +252,14 @@ public final class CapeDialog {
             if (img == null || img.isError()) {
                 return;
             }
-            javafx.application.Platform.runLater(() -> {
+            Platform.runLater(() -> {
                 ImageView view = new ImageView(img);
                 view.setViewport(new Rectangle2D(0, 0, 10, 16));
-                view.setFitWidth(22);
-                view.setFitHeight(30);
+                view.setFitWidth(30);
+                view.setFitHeight(48);
                 view.setSmooth(false);
                 view.setPreserveRatio(false);
-                javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(22, 30);
+                javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(30, 48);
                 clip.setArcWidth(6);
                 clip.setArcHeight(6);
                 view.setClip(clip);

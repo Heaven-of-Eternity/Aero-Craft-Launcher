@@ -529,7 +529,15 @@ public class AccountPage extends VBox {
                         return;
                     }
                     var result = CapeDialog.choose(
-                            getScene() == null ? null : getScene().getWindow(), capes);
+                            getScene() == null ? null : getScene().getWindow(), capes,
+                            () -> {
+                                try {
+                                    return com.mclauncher.auth.CapeService.list(
+                                            ensureFreshMicrosoftToken(selected));
+                                } catch (Exception e) {
+                                    throw new RuntimeException(e);
+                                }
+                            });
                     if (!result.confirmed()) {
                         return;
                     }

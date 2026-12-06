@@ -37,7 +37,8 @@ public final class CapeService {
                 case "home" -> "家园披风";
                 case "pancake" -> "薄煎饼披风";
                 case "builder" -> "建造者披风";
-                case "invasion" -> "入侵披风";
+                case "invasion", "menace" -> "入侵披风";
+                case "pan" -> "薄煎饼披风";
                 case "aurora" -> "Aurora";
                 default -> alias == null || alias.isBlank() ? id : alias;
             };
