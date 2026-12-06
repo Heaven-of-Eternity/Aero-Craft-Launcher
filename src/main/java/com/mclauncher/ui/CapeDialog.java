@@ -71,6 +71,7 @@ public final class CapeDialog {
         HBox header = new HBox(10, title, refresh);
         header.setAlignment(Pos.TOP_LEFT);
 
+        javafx.scene.control.ScrollPane[] scrollRef = new javafx.scene.control.ScrollPane[1];
         VBox list = new VBox(2);
         list.setPadding(new Insets(4, 0, 4, 0));
         List<Runnable>[] refreshRows = new List[]{new ArrayList<>()};
@@ -90,10 +91,12 @@ public final class CapeDialog {
             for (Runnable r : refreshRows[0]) {
                 r.run();
             }
+            javafx.application.Platform.runLater(() -> scrollRef[0].setVvalue(0));
         };
         rebuild.run();
 
         javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(list);
+        scrollRef[0] = scroll;
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
         scroll.getStyleClass().add("cape-scroll");
@@ -236,6 +239,44 @@ public final class CapeDialog {
         return region;
     }
 
+
+    /** 从源图 (sx,sy,sw,sh) 取区域，按最近邻放大到 tw×th */
+    private static javafx.scene.image.WritableImage scaleNearest(Image src, int sx, int sy,
+                                                                 int sw, int sh, int tw, int th) {
+        int iw = (int) src.getWidth();
+        int ih = (int) src.getHeight();
+        if (sx + sw > iw) {
+            sw = Math.max(1, iw - sx);
+        }
+        if (sy + sh > ih) {
+            sh = Math.max(1, ih - sy);
+        }
+        javafx.scene.image.WritableImage out =
+                new javafx.scene.image.WritableImage(tw, th);
+        var reader = src.getPixelReader();
+        var writer = out.getPixelWriter();
+        for (int y = 0; y < th; y++) {
+            int syy = sy + y * sh / th;
+            if (syy >= ih) {
+                syy = ih - 1;
+            }
+            for (int x = 0; x < tw; x++) {
+                int sxx = sx + x * sw / tw;
+                if (sxx >= iw) {
+                    sxx = iw - 1;
+                }
+                int argb;
+                try {
+                    argb = reader.getArgb(sxx, syy);
+                } catch (Exception e) {
+                    argb = 0;
+                }
+                writer.setArgb(x, y, argb);
+            }
+        }
+        return out;
+    }
+
     /** 披风贴图 64×32，披风本体在 (0,0,10,16)；按整数 2× 放大，避免插值糊 */
     private static javafx.scene.Node capeSwatch(String url) {
         StackPane box = new StackPane(emptySwatch());
@@ -246,17 +287,19 @@ public final class CapeDialog {
             return box;
         }
         Thread worker = new Thread(() -> {
-            Image img = IconLoader.load(url, 64);
+            Image img = IconLoader.load(url, 0);   // 原图，避免被 64px 上限二次缩放
             if (img == null || img.isError()) {
                 return;
             }
             Platform.runLater(() -> {
-                ImageView view = new ImageView(img);
-                view.setViewport(new Rectangle2D(1, 1, 10, 16));
-                view.setFitWidth(40);
-                view.setFitHeight(64);
+                // 自己按最近邻把 10×16 放大到 40×64，不依赖 ImageView 的插值开关
+                int iw = (int) img.getWidth();
+                int ih = (int) img.getHeight();
+                int ox = iw >= 11 && ih >= 17 ? 1 : 0;
+                int oy = iw >= 11 && ih >= 17 ? 1 : 0;
+                Image crisp = scaleNearest(img, ox, oy, 10, 16, 40, 64);
+                ImageView view = new ImageView(crisp);
                 view.setSmooth(false);
-                view.setPreserveRatio(false);
                 javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(40, 64);
                 clip.setArcWidth(6);
                 clip.setArcHeight(6);
