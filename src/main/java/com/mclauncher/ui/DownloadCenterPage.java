@@ -313,6 +313,9 @@ public class DownloadCenterPage extends VBox {
         return header;
     }
 
+    /** 任务卡按 id 复用：状态变化只重排，不重建节点、不重复建图标线程 */
+    private final java.util.Map<String, HBox> cardCache = new java.util.HashMap<>();
+
     private void rebuild() {
         List<TaskItem> items = List.copyOf(DownloadCenter.tasks());
         long queued = items.stream().filter(i -> i.state() == State.QUEUED).count();
@@ -320,15 +323,30 @@ public class DownloadCenterPage extends VBox {
                 DownloadCenter.runningCount() + " 个下载中"
                         + (queued > 0 ? " · " + queued + " 个排队" : "")
                         + " · 共 " + items.size() + " 个任务");
-        list.getChildren().clear();
         if (items.isEmpty()) {
+            cardCache.clear();
+            list.getChildren().clear();
             // 空列表保持干净，不放占位文案
             return;
         }
+        java.util.Set<String> alive = new java.util.HashSet<>();
+        java.util.List<Node> ordered = new java.util.ArrayList<>();
+        java.util.List<Node> created = new java.util.ArrayList<>();
         for (TaskItem item : items) {
-            list.getChildren().add(buildCard(item));
+            alive.add(item.id());
+            HBox card = cardCache.get(item.id());
+            if (card == null) {
+                card = buildCard(item);
+                cardCache.put(item.id(), card);
+                created.add(card);
+            }
+            ordered.add(card);
         }
-        CardAnimator.playStaggered(new java.util.ArrayList<>(list.getChildren()));
+        cardCache.keySet().removeIf(id -> !alive.contains(id));
+        list.getChildren().setAll(ordered);
+        if (!created.isEmpty()) {
+            CardAnimator.playStaggered(created);
+        }
     }
 
     private HBox buildCard(TaskItem task) {

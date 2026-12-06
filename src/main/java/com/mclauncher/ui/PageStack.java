@@ -13,6 +13,9 @@ import java.util.Deque;
 public class PageStack {
 
     private final StackPane contentPane;
+    /** 返回栈最多保留 6 页：更早的页面不再被引用，可被 GC 回收 */
+    private static final int MAX_PAGES = 6;
+
     private final Deque<Node> stack = new ArrayDeque<>();
     private Runnable onChanged;
     /** 导航方向：1=向右，-1=向左，0=无方向 */
@@ -55,6 +58,9 @@ public class PageStack {
             download.hideBackToInstance();
         }
         stack.push(page);
+        while (stack.size() > MAX_PAGES) {
+            stack.removeLast();   // 丢弃最早的历史页，释放其场景图与图片
+        }
         apply(page);
     }
 
