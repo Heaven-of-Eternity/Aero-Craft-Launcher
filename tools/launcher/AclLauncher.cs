@@ -150,6 +150,9 @@ static class AclLauncher
             WorkingDirectory = dir
         };
         var sb = new System.Text.StringBuilder();
+        sb.Append("-Xms64M -Xmx256M -XX:MaxMetaspaceSize=128M -XX:ReservedCodeCacheSize=64M ");
+        sb.Append("-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:-UsePerfData ");
+        sb.Append("-Dprism.vsync=true ");
         sb.Append("-Dacl.home=\"").Append(Path.Combine(dir, "ACL-data")).Append("\" ");
         sb.Append("-cp \"").Append(Path.Combine(app, "*")).Append("\" ");
         sb.Append("com.mclauncher.Main");

@@ -144,7 +144,12 @@ public class LaunchPage extends VBox {
         // 时钟每秒刷新；离开场景后自动停，避免常驻空转
         javafx.animation.Timeline tick = new javafx.animation.Timeline(
                 new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> {
-                    if (getScene() == null) {
+                    var scene = getScene();
+                    if (scene == null || scene.getWindow() == null
+                            || !scene.getWindow().isShowing()) {
+                        return;   // 窗口隐藏时不再每秒唤醒 UI 线程
+                    }
+                    if (scene.getWindow() instanceof javafx.stage.Stage st && st.isIconified()) {
                         return;
                     }
                     updateClock();
@@ -579,6 +584,14 @@ public class LaunchPage extends VBox {
             pulse.setAutoReverse(true);
             pulse.setCycleCount(javafx.animation.Animation.INDEFINITE);
             pulse.play();
+            // 页面不可见时停掉呼吸灯，避免后台持续出帧
+            visibleProperty().addListener((o, was, now) -> {
+                if (now) {
+                    pulse.play();
+                } else {
+                    pulse.pause();
+                }
+            });
         }
 
         uptimeLabel.getStyleClass().add("rail-uptime");
