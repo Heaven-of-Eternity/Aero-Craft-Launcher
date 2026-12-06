@@ -316,14 +316,15 @@ public class AccountPage extends VBox {
         stage.setMinSize(236, 246);
         stage.setMaxSize(236, 246);
 
+        // 图标取自 Lucide（MorphIcons 的图标源之一）：24 格线稿，按 0.75 缩放到 18px
         Button changeSkin = iconBtn(
                 "M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47"
                         + "a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15"
                         + "a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z",
-                "更换皮肤", this::changeSkinForSelected);
+                0.75, "更换皮肤", this::changeSkinForSelected);
         Button changeCape = iconBtn(
-                "M7 3 L17 3 L19.5 20.5 L12 17 L4.5 20.5 Z M9.5 3 L9.5 8 M14.5 3 L14.5 8",
-                "更换披风", this::changeCapeForSelected);
+                "M8 3h8l3 18-7-3.5L5 21z M9.5 3c0 2 1 3 2.5 3s2.5-1 2.5-3",
+                0.75, "更换披风", this::changeCapeForSelected);
 
         HBox primaryRow = new HBox(10, changeSkin, changeCape);
         primaryRow.getStyleClass().add("acct-preview-actions");
@@ -774,10 +775,18 @@ public class AccountPage extends VBox {
 
     /** 行内小图标按钮 */
     private Button iconBtn(String svg, String tooltip, Runnable action) {
+        return iconBtn(svg, 1.0, tooltip, action);
+    }
+
+    private Button iconBtn(String svg, double scale, String tooltip, Runnable action) {
         Button button = new Button();
         button.getStyleClass().add("acct-icon-btn");
         javafx.scene.shape.SVGPath path = new javafx.scene.shape.SVGPath();
         path.setContent(svg);
+        if (scale != 1.0) {
+            path.setScaleX(scale);
+            path.setScaleY(scale);
+        }
         path.getStyleClass().add("acct-icon-glyph");
         button.setGraphic(path);
         button.setTooltip(new javafx.scene.control.Tooltip(tooltip));
