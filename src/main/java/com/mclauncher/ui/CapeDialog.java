@@ -56,20 +56,19 @@ public final class CapeDialog {
 
         Label title = new Label("选择披风");
         title.getStyleClass().add("dialog-title");
-        Label subtitle = new Label("只列出该账号拥有的披风，切换后重进游戏生效");
-        subtitle.getStyleClass().add("dialog-subtitle");
-        VBox headerText = new VBox(2, title, subtitle);
-        HBox.setHgrow(headerText, Priority.ALWAYS);
+        HBox.setHgrow(title, Priority.ALWAYS);
 
         Button refresh = new Button();
         refresh.getStyleClass().addAll("cape-refresh");
         javafx.scene.shape.SVGPath refreshIcon = new javafx.scene.shape.SVGPath();
         // Lucide rotate-cw
         refreshIcon.setContent("M21 12a9 9 0 1 1-2.64-6.36 M21 3v6h-6");
+        refreshIcon.setScaleX(0.6);
+        refreshIcon.setScaleY(0.6);
         refreshIcon.getStyleClass().add("cape-refresh-glyph");
         refresh.setGraphic(refreshIcon);
         refresh.setTooltip(new Tooltip("刷新披风列表"));
-        HBox header = new HBox(10, headerText, refresh);
+        HBox header = new HBox(10, title, refresh);
         header.setAlignment(Pos.TOP_LEFT);
 
         VBox list = new VBox(2);
@@ -105,7 +104,6 @@ public final class CapeDialog {
                 return;
             }
             refresh.setDisable(true);
-            subtitle.setText("正在刷新披风列表…");
             Thread worker = new Thread(() -> {
                 try {
                     List<CapeService.Cape> fresh = reload.get();
@@ -115,12 +113,12 @@ public final class CapeDialog {
                         rebuild.run();
                         scroll.setPrefViewportHeight(
                                 Math.min(430, (current.size() + 1) * 62 + 8));
-                        subtitle.setText("只列出该账号拥有的披风，切换后重进游戏生效");
                         refresh.setDisable(false);
                     });
                 } catch (Exception ex) {
                     Platform.runLater(() -> {
-                        subtitle.setText("刷新失败：" + (ex.getMessage() == null
+                        Toast.show(stage.getScene() == null ? null
+                                : stage.getScene().getRoot(), "刷新失败：" + (ex.getMessage() == null
                                 ? ex.toString() : ex.getMessage()));
                         refresh.setDisable(false);
                     });
