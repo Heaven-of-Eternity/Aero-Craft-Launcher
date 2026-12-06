@@ -509,23 +509,20 @@ public class AccountPage extends VBox {
     private void changeCapeForSelected() {
         Account selected = accountList.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            previewHint.setText("先在左侧选择一个账号");
+            Toast.show(this, "先在左侧选择一个账号");
             return;
         }
         if (!"microsoft".equals(selected.getType())) {
-            previewHint.setText("只有微软正版账号支持更换披风");
+            Toast.show(this, "只有微软正版账号支持更换披风");
             return;
         }
-        previewHint.setText("正在读取披风列表…");
         Thread worker = new Thread(() -> {
             try {
                 String token = ensureFreshMicrosoftToken(selected);
                 var capes = com.mclauncher.auth.CapeService.list(token);
                 javafx.application.Platform.runLater(() -> {
-                    previewHint.setText("");
                     if (capes.isEmpty()) {
-                        previewHint.setText("这个账号没有可用披风"
-                                + "（官方披风需要通过活动、迁移或购买获得）");
+                        Toast.show(this, "这个账号没有可用披风（需通过活动或迁移获得）");
                         return;
                     }
                     var result = CapeDialog.choose(
@@ -541,18 +538,17 @@ public class AccountPage extends VBox {
                     if (!result.confirmed()) {
                         return;
                     }
-                    previewHint.setText("正在应用披风…");
                     Thread apply = new Thread(() -> {
                         try {
                             com.mclauncher.auth.CapeService.apply(token, result.capeId());
                             com.mclauncher.AuditLog.write("account", "cape -> "
                                     + (result.capeId().isBlank() ? "none" : result.capeId()));
-                            javafx.application.Platform.runLater(() -> previewHint.setText(
-                                    result.capeId().isBlank() ? "已取消披风" : "披风已更新"));
+                            javafx.application.Platform.runLater(() -> Toast.show(
+                                    this, result.capeId().isBlank() ? "已取消披风" : "披风已更新"));
                         } catch (Exception ex) {
                             String msg = ex.getMessage() == null ? ex.toString() : ex.getMessage();
                             javafx.application.Platform.runLater(() ->
-                                    previewHint.setText("披风更新失败：" + msg));
+                                    Toast.show(this, "披风更新失败：" + msg));
                         }
                     }, "cape-apply");
                     apply.setDaemon(true);
@@ -561,7 +557,7 @@ public class AccountPage extends VBox {
             } catch (Exception ex) {
                 String msg = ex.getMessage() == null ? ex.toString() : ex.getMessage();
                 javafx.application.Platform.runLater(() ->
-                        previewHint.setText("读取披风失败：" + msg));
+                        Toast.show(this, "读取披风失败：" + msg));
             }
         }, "cape-list");
         worker.setDaemon(true);
