@@ -11695,3 +11695,21 @@
 .inst-switch-scroll {
     -fx-effect: null;
 }
+
+
+/* 账号页：预览大图标按钮 + 披风选择列表 */
+.acct-preview-actions .acct-icon-btn {
+    -fx-min-width: 40;
+    -fx-min-height: 36;
+    -fx-pref-width: 40;
+    -fx-pref-height: 36;
+    -fx-background-radius: 10;
+}
+.cape-option {
+    -fx-font-size: 13px;
+    -fx-padding: 5 4 5 4;
+}
+.dialog-sep {
+    -fx-background-color: #EEF0F3;
+    -fx-border-width: 0;
+}

@@ -316,12 +316,17 @@ public class AccountPage extends VBox {
         stage.setMinSize(236, 246);
         stage.setMaxSize(236, 246);
 
-        Button changeSkin = new Button("更换皮肤");
-        changeSkin.getStyleClass().add("btn-primary");
-        changeSkin.setMinWidth(Region.USE_PREF_SIZE);
-        changeSkin.setOnAction(e -> changeSkinForSelected());
+        Button changeSkin = iconBtn(
+                "M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47"
+                        + "a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15"
+                        + "a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z",
+                "更换皮肤", this::changeSkinForSelected);
+        Button changeCape = iconBtn(
+                "M7 3 L17 3 L19.5 20.5 L12 17 L4.5 20.5 Z M9.5 3 L9.5 8 M14.5 3 L14.5 8",
+                "更换披风", this::changeCapeForSelected);
 
-        HBox primaryRow = new HBox(8, changeSkin);
+        HBox primaryRow = new HBox(10, changeSkin, changeCape);
+        primaryRow.getStyleClass().add("acct-preview-actions");
         primaryRow.setAlignment(Pos.CENTER);
         HBox secondaryRow = new HBox();
         secondaryRow.setAlignment(Pos.CENTER);
@@ -496,6 +501,88 @@ public class AccountPage extends VBox {
         }, "skin-upload");
         worker.setDaemon(true);
         worker.start();
+    }
+
+
+    /** 更换披风：读取账号已有披风，选中后调用官方接口应用（与 PCL 相同） */
+    private void changeCapeForSelected() {
+        Account selected = accountList.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            previewHint.setText("先在左侧选择一个账号");
+            return;
+        }
+        if (!"microsoft".equals(selected.getType())) {
+            previewHint.setText("只有微软正版账号支持更换披风");
+            return;
+        }
+        previewHint.setText("正在读取披风列表…");
+        Thread worker = new Thread(() -> {
+            try {
+                String token = ensureFreshMicrosoftToken(selected);
+                var capes = com.mclauncher.auth.CapeService.list(token);
+                javafx.application.Platform.runLater(() -> {
+                    previewHint.setText("");
+                    if (capes.isEmpty()) {
+                        previewHint.setText("这个账号没有可用披风"
+                                + "（官方披风需要通过活动、迁移或购买获得）");
+                        return;
+                    }
+                    var result = CapeDialog.choose(
+                            getScene() == null ? null : getScene().getWindow(), capes);
+                    if (!result.confirmed()) {
+                        return;
+                    }
+                    previewHint.setText("正在应用披风…");
+                    Thread apply = new Thread(() -> {
+                        try {
+                            com.mclauncher.auth.CapeService.apply(token, result.capeId());
+                            com.mclauncher.AuditLog.write("account", "cape -> "
+                                    + (result.capeId().isBlank() ? "none" : result.capeId()));
+                            javafx.application.Platform.runLater(() -> previewHint.setText(
+                                    result.capeId().isBlank() ? "已取消披风" : "披风已更新"));
+                        } catch (Exception ex) {
+                            String msg = ex.getMessage() == null ? ex.toString() : ex.getMessage();
+                            javafx.application.Platform.runLater(() ->
+                                    previewHint.setText("披风更新失败：" + msg));
+                        }
+                    }, "cape-apply");
+                    apply.setDaemon(true);
+                    apply.start();
+                });
+            } catch (Exception ex) {
+                String msg = ex.getMessage() == null ? ex.toString() : ex.getMessage();
+                javafx.application.Platform.runLater(() ->
+                        previewHint.setText("读取披风失败：" + msg));
+            }
+        }, "cape-list");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    /** 微软令牌过期时先用 refreshToken 静默刷新，失败则沿用旧令牌 */
+    private String ensureFreshMicrosoftToken(Account account) {
+        String token = account.getAccessToken();
+        String refresh = account.getRefreshToken();
+        if (refresh == null || refresh.isBlank()) {
+            return token;
+        }
+        try {
+            var fresh = new com.mclauncher.auth.MicrosoftAuthenticator().refresh(refresh,
+                    new com.mclauncher.auth.MicrosoftAuthenticator.DeviceCodeCallback() {
+                        @Override
+                        public void onDeviceCode(com.mclauncher.auth.MicrosoftAuthenticator
+                                                         .DeviceCodeInfo info) {
+                        }
+
+                        @Override
+                        public void onStatus(String message) {
+                        }
+                    });
+            accountManager.updateTokens(account.getId(), fresh.accessToken(), refresh);
+            return fresh.accessToken();
+        } catch (Exception ignored) {
+            return token;
+        }
     }
 
     private void openUrl(String url) {
