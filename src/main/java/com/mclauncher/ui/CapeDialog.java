@@ -97,7 +97,7 @@ public final class CapeDialog {
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
         scroll.getStyleClass().add("cape-scroll");
-        scroll.setPrefViewportHeight(Math.min(430, (current.size() + 1) * 62 + 8));
+        scroll.setPrefViewportHeight(Math.min(460, (current.size() + 1) * 82 + 8));
 
         refresh.setOnAction(e -> {
             if (reload == null) {
@@ -230,18 +230,18 @@ public final class CapeDialog {
     private static javafx.scene.Node emptySwatch() {
         Region region = new Region();
         region.getStyleClass().add("cape-swatch-empty");
-        region.setMinSize(30, 48);
-        region.setPrefSize(30, 48);
-        region.setMaxSize(30, 48);
+        region.setMinSize(40, 64);
+        region.setPrefSize(40, 64);
+        region.setMaxSize(40, 64);
         return region;
     }
 
     /** 披风贴图 64×32，披风本体在 (0,0,10,16)；按整数 2× 放大，避免插值糊 */
     private static javafx.scene.Node capeSwatch(String url) {
         StackPane box = new StackPane(emptySwatch());
-        box.setMinSize(30, 48);
-        box.setPrefSize(30, 48);
-        box.setMaxSize(30, 48);
+        box.setMinSize(40, 64);
+        box.setPrefSize(40, 64);
+        box.setMaxSize(40, 64);
         if (url == null || url.isBlank()) {
             return box;
         }
@@ -252,12 +252,12 @@ public final class CapeDialog {
             }
             Platform.runLater(() -> {
                 ImageView view = new ImageView(img);
-                view.setViewport(new Rectangle2D(0, 0, 10, 16));
-                view.setFitWidth(30);
-                view.setFitHeight(48);
+                view.setViewport(new Rectangle2D(1, 1, 10, 16));
+                view.setFitWidth(40);
+                view.setFitHeight(64);
                 view.setSmooth(false);
                 view.setPreserveRatio(false);
-                javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(30, 48);
+                javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(40, 64);
                 clip.setArcWidth(6);
                 clip.setArcHeight(6);
                 view.setClip(clip);
