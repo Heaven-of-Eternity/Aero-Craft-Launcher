@@ -69,6 +69,7 @@ public final class CapeDialog {
         refresh.setGraphic(refreshIcon);
         refresh.setTooltip(new Tooltip("刷新披风列表"));
         HBox header = new HBox(10, title, refresh);
+        DotsLoader loading = new DotsLoader();
         header.setAlignment(Pos.TOP_LEFT);
 
         javafx.scene.control.ScrollPane[] scrollRef = new javafx.scene.control.ScrollPane[1];
@@ -107,6 +108,7 @@ public final class CapeDialog {
                 return;
             }
             refresh.setDisable(true);
+            loading.start();
             Thread worker = new Thread(() -> {
                 try {
                     List<CapeService.Cape> fresh = reload.get();
@@ -120,6 +122,7 @@ public final class CapeDialog {
                     });
                 } catch (Exception ex) {
                     Platform.runLater(() -> {
+                        loading.stop();
                         Toast.show(stage.getScene() == null ? null
                                 : stage.getScene().getRoot(), "刷新失败：" + (ex.getMessage() == null
                                 ? ex.toString() : ex.getMessage()));
@@ -145,7 +148,7 @@ public final class CapeDialog {
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox footer = new HBox(10, spacer, cancel, confirm);
+        HBox footer = new HBox(10, loading, spacer, cancel, confirm);
         footer.setAlignment(Pos.CENTER_RIGHT);
         footer.setPadding(new Insets(6, 0, 0, 0));
 

@@ -273,6 +273,7 @@ public class AccountPage extends VBox {
 
 
     private final SkinPreview2D skinPreview = new SkinPreview2D(236);
+    private final DotsLoader capeLoading = new DotsLoader();
     private javafx.scene.control.Label previewName = new javafx.scene.control.Label("未选择");
     private javafx.scene.control.Label previewMeta = new javafx.scene.control.Label("");
     private javafx.scene.control.Label previewHint = new javafx.scene.control.Label();
@@ -332,7 +333,8 @@ public class AccountPage extends VBox {
         HBox secondaryRow = new HBox();
         secondaryRow.setAlignment(Pos.CENTER);
 
-        VBox pane = new VBox(10, stage, previewName, previewMeta, primaryRow, previewHint);
+        VBox pane = new VBox(10, stage, previewName, previewMeta, primaryRow, capeLoading,
+                previewHint);
         pane.setAlignment(Pos.TOP_CENTER);
         pane.setPrefWidth(268);
         pane.setMinWidth(268);
@@ -516,11 +518,13 @@ public class AccountPage extends VBox {
             Toast.show(this, "只有微软正版账号支持更换披风");
             return;
         }
+        capeLoading.start();
         Thread worker = new Thread(() -> {
             try {
                 String token = ensureFreshMicrosoftToken(selected);
                 var capes = com.mclauncher.auth.CapeService.list(token);
                 javafx.application.Platform.runLater(() -> {
+                    capeLoading.stop();
                     if (capes.isEmpty()) {
                         Toast.show(this, "这个账号没有可用披风（需通过活动或迁移获得）");
                         return;
@@ -556,8 +560,10 @@ public class AccountPage extends VBox {
                 });
             } catch (Exception ex) {
                 String msg = ex.getMessage() == null ? ex.toString() : ex.getMessage();
-                javafx.application.Platform.runLater(() ->
-                        Toast.show(this, "读取披风失败：" + msg));
+                javafx.application.Platform.runLater(() -> {
+                    capeLoading.stop();
+                    Toast.show(this, "读取披风失败：" + msg);
+                });
             }
         }, "cape-list");
         worker.setDaemon(true);

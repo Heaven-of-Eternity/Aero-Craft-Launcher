@@ -11793,3 +11793,9 @@
 .cape-refresh:hover .cape-refresh-glyph {
     -fx-stroke: #1F2329;
 }
+
+
+/* 三点加载指示 */
+.dots-loader-dot {
+    -fx-fill: #AEB6C2;
+}
