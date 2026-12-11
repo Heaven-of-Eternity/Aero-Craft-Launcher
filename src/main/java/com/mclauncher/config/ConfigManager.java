@@ -70,17 +70,19 @@ public class ConfigManager {
             normalizeGameDir(config);
             // 写盘前临时加密账号令牌与 CurseForge Key，内存里仍保持明文
             String plainKey = config.getCurseForgeApiKey();
-            config.setCurseForgeApiKey(TokenCipher.encrypt(plainKey));
             java.util.List<String[]> plain = new java.util.ArrayList<>();
             for (Account a : config.getAccounts()) {
                 plain.add(new String[]{a.getAccessToken(), a.getRefreshToken()});
-                a.setAccessToken(TokenCipher.encrypt(a.getAccessToken()));
-                a.setRefreshToken(TokenCipher.encrypt(a.getRefreshToken()));
             }
             try {
+                config.setCurseForgeApiKey(TokenCipher.encrypt(plainKey));
+                for (Account a : config.getAccounts()) {
+                    a.setAccessToken(TokenCipher.encrypt(a.getAccessToken()));
+                    a.setRefreshToken(TokenCipher.encrypt(a.getRefreshToken()));
+                }
                 // 原子写：先写临时文件再替换，避免多开时互相写坏 JSON
-                Path tmp = CONFIG_PATH.resolveSibling("acl-config.json.tmp");
-                Path lockFile = CONFIG_PATH.resolveSibling("acl-config.lock");
+                Path tmp = CONFIG_PATH.getParent().resolve("acl-config.json.tmp");
+                Path lockFile = CONFIG_PATH.getParent().resolve("acl-config.lock");
                 Files.writeString(tmp, gson.toJson(config), StandardCharsets.UTF_8);
                 try (var ch = java.nio.channels.FileChannel.open(lockFile,
                         java.nio.file.StandardOpenOption.CREATE,
@@ -95,6 +97,11 @@ public class ConfigManager {
                                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                     }
                 }
+            } catch (IllegalStateException encryptFailed) {
+                // 加密失败就不写盘，避免令牌明文落到磁盘
+                com.mclauncher.AuditLog.write("config",
+                        "save aborted: " + encryptFailed.getMessage());
+                System.err.println("保存配置失败：" + encryptFailed.getMessage());
             } finally {
                 for (int i = 0; i < config.getAccounts().size() && i < plain.size(); i++) {
                     config.getAccounts().get(i).setAccessToken(plain.get(i)[0]);
@@ -120,10 +127,19 @@ public class ConfigManager {
                     config.setAllowMultiInstance(true);
                 }
                 for (Account a : config.getAccounts()) {
-                    a.setAccessToken(TokenCipher.decrypt(a.getAccessToken()));
-                    a.setRefreshToken(TokenCipher.decrypt(a.getRefreshToken()));
+                    String at = TokenCipher.decrypt(a.getAccessToken());
+                    String rt = TokenCipher.decrypt(a.getRefreshToken());
+                    if (at != null) {
+                        a.setAccessToken(at);
+                    }
+                    if (rt != null) {
+                        a.setRefreshToken(rt);
+                    }
                 }
-                config.setCurseForgeApiKey(TokenCipher.decrypt(config.getCurseForgeApiKey()));
+                String key = TokenCipher.decrypt(config.getCurseForgeApiKey());
+                if (key != null) {
+                    config.setCurseForgeApiKey(key);
+                }
             }
             return config;
         } catch (IOException | RuntimeException e) {

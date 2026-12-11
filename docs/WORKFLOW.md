@@ -29,7 +29,7 @@ git push origin main
 git push origin v1.4.x
 ```
 
-推送 tag 后 `.github/workflows/release.yml` 会构建 `ACL-<版本>-Setup.exe`、`ACL-<版本>-portable.zip`、`ACL-<版本>.jar` 并上传到 Release。
+推送 tag 后 `.github/workflows/release.yml` 会先执行 `gradlew test`，再构建 `ACL-<版本>-Setup.exe`、`ACL-<版本>-portable.zip`、`ACL-<版本>.jar` 并上传到 Release。
 
 发布后更新 `update.json`：
 

@@ -374,45 +374,10 @@ public class SettingsPage extends VBox {
         dirCard.setAlignment(Pos.TOP_LEFT);
         dirCard.getStyleClass().addAll("panel-card", "setting-card");
 
-        // ---------- 卡片二：版本隔离 ----------
-        Label isoLabel = new Label("版本隔离");
-        isoLabel.getStyleClass().add("setting-label");
-
-        Label isoPath = new Label(config.isVersionIsolation()
-                ? config.getGameDir().replace("\\", "/") + "/versions/<实例名>"
-                : config.getGameDir());
-        isoPath.getStyleClass().add("setting-path");
-        isoPath.setWrapText(true);
-        isoPath.setMaxWidth(Double.MAX_VALUE);
-
-        javafx.scene.control.CheckBox isoSwitch = new javafx.scene.control.CheckBox("启用版本隔离");
-        isoSwitch.setSelected(config.isVersionIsolation());
-        isoSwitch.getStyleClass().add("text-strong");
-        isoSwitch.setOnAction(e -> {
-            boolean on = isoSwitch.isSelected();
-            config.setVersionIsolation(on);
-            configManager.save(config);
-            isoPath.setText(on
-                    ? config.getGameDir().replace("\\", "/") + "/versions/<实例名>"
-                    : config.getGameDir());
-            log.appendLine("[设置] 版本隔离：" + (on ? "开启" : "关闭"));
-        });
-
-        // 复选框下沉到卡片底部，与左卡按钮同一水平线
-        javafx.scene.layout.Region isoSpacer = new javafx.scene.layout.Region();
-        VBox.setVgrow(isoSpacer, Priority.ALWAYS);
-        VBox isoCard = new VBox(8, isoLabel, isoPath, isoSpacer, isoSwitch);
-        isoCard.setAlignment(Pos.TOP_LEFT);
-        isoCard.getStyleClass().addAll("panel-card", "setting-card");
-
-        HBox row = new HBox(12, dirCard, isoCard);
+        // 版本隔离只在「设置 → 游戏 → 默认版本隔离策略」维护，这里不再重复提供入口
+        VBox row = new VBox(12, dirCard);
         row.setAlignment(Pos.TOP_LEFT);
-        HBox.setHgrow(dirCard, Priority.ALWAYS);
-        HBox.setHgrow(isoCard, Priority.ALWAYS);
         dirCard.setMaxWidth(Double.MAX_VALUE);
-        isoCard.setMaxWidth(Double.MAX_VALUE);
-        dirCard.prefWidthProperty().bind(row.widthProperty().subtract(12).divide(2));
-        isoCard.prefWidthProperty().bind(row.widthProperty().subtract(12).divide(2));
 
         VBox root = new VBox(12, sectionTitle, row);
         return root;

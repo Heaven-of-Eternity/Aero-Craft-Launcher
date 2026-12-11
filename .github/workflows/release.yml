@@ -18,6 +18,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Run tests
+        shell: pwsh
+        run: |
+          .\gradlew.bat test --console=plain
       - name: Build jar and portable zip
         shell: pwsh
         run: |

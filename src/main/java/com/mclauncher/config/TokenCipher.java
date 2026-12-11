@@ -41,7 +41,8 @@ public final class TokenCipher {
             System.arraycopy(encoded, 0, out, iv.length, encoded.length);
             return PREFIX + Base64.getEncoder().encodeToString(out);
         } catch (Exception e) {
-            return plain;
+            // 绝不回退明文：写盘前失败必须让调用方中止保存
+            throw new IllegalStateException("令牌加密失败，已中止保存", e);
         }
     }
 
@@ -58,7 +59,8 @@ public final class TokenCipher {
             cipher.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, iv));
             return new String(cipher.doFinal(body), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            return "";
+            // 返回 null：调用方保留原密文，不能把账号令牌清空
+            return null;
         }
     }
 
