@@ -956,7 +956,11 @@ public class AccountPage extends VBox {
                     alert.showAndWait();
                 });
             } finally {
-                Platform.runLater(() -> msBtn.setDisable(false));
+                Platform.runLater(() -> {
+                    if (msBtn != null) {
+                        msBtn.setDisable(false);
+                    }
+                });
             }
         });
         worker.setDaemon(true);

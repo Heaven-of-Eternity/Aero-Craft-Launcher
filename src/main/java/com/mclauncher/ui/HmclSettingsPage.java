@@ -407,8 +407,7 @@ public final class HmclSettingsPage extends HBox {
                     @Override
                     public void onProgress(long received, long total, double speed) {
                         javafx.application.Platform.runLater(() -> {
-                            task.progressProperty().set(
-                                    total > 0 ? (double) received / total : -1);
+                            task.setProgress(total > 0 ? (double) received / total : -1);
                             task.setSubtitle(formatSize(received)
                                     + (total > 0 ? " / " + formatSize(total) : ""));
                             task.setSpeedText(speed > 0
@@ -2127,7 +2126,7 @@ public final class HmclSettingsPage extends HBox {
                 "准备下载…", task -> {
                     try {
                         var jar = com.mclauncher.update.Updater.download(info,
-                                p -> task.progressProperty().set(p));
+                                p -> task.setProgress(p));
                         com.mclauncher.update.Updater.markPending(jar, info);
                         com.mclauncher.update.Updater.applyPending();
                         com.mclauncher.Restart.preferJar(

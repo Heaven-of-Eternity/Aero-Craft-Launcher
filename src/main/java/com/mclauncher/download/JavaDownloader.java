@@ -85,7 +85,7 @@ public final class JavaDownloader {
                     @Override
                     public void onProgress(long received, long total, double speed) {
                         javafx.application.Platform.runLater(() -> {
-                            task.progressProperty().set(total > 0
+                            task.setProgress(total > 0
                                     ? (double) received / total : -1);
                             task.setSubtitle(String.format("%.1f / %.1f MB",
                                     received / 1048576.0, total / 1048576.0));

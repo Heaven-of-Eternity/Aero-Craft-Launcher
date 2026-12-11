@@ -22,6 +22,57 @@ public class LauncherApplication extends Application {
 
     @Override
     public void start(Stage stage) {
+        try {
+            if (Boolean.getBoolean("acl.selftest.startFail")) {
+                throw new RuntimeException("selftest start failure");
+            }
+            startImpl(stage);
+        } catch (Throwable error) {
+            showStartupFailure(stage, error);
+        }
+    }
+
+    /** 启动失败时的最小可用面板：错误摘要 + 导出诊断包，不让用户只看到白屏 */
+    private void showStartupFailure(Stage stage, Throwable error) {
+        java.nio.file.Path crashFile = CrashReporter.write(error);
+        com.mclauncher.AuditLog.write("crash", "startup failed: " + error);
+        javafx.scene.control.Label title = new javafx.scene.control.Label("启动器启动失败");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+        javafx.scene.control.Label detail = new javafx.scene.control.Label(
+                String.valueOf(error) + "\n\n已保存崩溃记录：" + crashFile);
+        detail.setWrapText(true);
+        detail.setMaxWidth(560);
+        javafx.scene.control.Button export = new javafx.scene.control.Button("导出诊断包");
+        export.setOnAction(e -> {
+            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+            chooser.setTitle("导出诊断包");
+            chooser.setInitialFileName("ACL-diagnostics-"
+                    + java.time.LocalDateTime.now().format(
+                    java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".zip");
+            java.io.File file = chooser.showSaveDialog(stage);
+            if (file != null) {
+                try {
+                    com.mclauncher.AuditLog.exportBundle(file.toPath(),
+                            java.nio.file.Path.of(System.getProperty("user.home")));
+                    detail.setText("诊断包已导出：" + file);
+                } catch (Exception ex) {
+                    detail.setText("导出失败：" + ex.getMessage());
+                }
+            }
+        });
+        javafx.scene.control.Button quit = new javafx.scene.control.Button("退出");
+        quit.setOnAction(e -> javafx.application.Platform.exit());
+        javafx.scene.layout.HBox actions = new javafx.scene.layout.HBox(10, export, quit);
+        javafx.scene.layout.VBox root = new javafx.scene.layout.VBox(14, title, detail, actions);
+        root.setPadding(new javafx.geometry.Insets(24));
+        root.setAlignment(javafx.geometry.Pos.TOP_LEFT);
+        javafx.scene.Scene scene = new javafx.scene.Scene(root, 640, 320);
+        stage.setScene(scene);
+        stage.setTitle(AppInfo.title() + "（启动失败）");
+        stage.show();
+    }
+
+    private void startImpl(Stage stage) {
         CrashReporter.install();
         hostServices = getHostServices();
         // 单实例锁：第二个启动器直接退出，避免同时写配置

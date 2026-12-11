@@ -80,7 +80,7 @@ public final class IntegrityDialog {
                             new com.mclauncher.download.DownloadManager().installVersion(
                                     instanceId, gameDir, (msg, pct) -> {
                                         task.setSubtitle(msg);
-                                        task.progressProperty().set(pct / 100.0);
+                                        task.setProgress(pct / 100.0);
                                     }, true);
                             Platform.runLater(() -> {
                                 setState(dot, status, "已重新下载", "ok");

@@ -57,13 +57,31 @@ public final class DownloadCenter {
         /** 自定义任务自己算的速度（如多线程下载），非空时优先于全局估算 */
         private final StringProperty speedText = new SimpleStringProperty("");
 
+        /** 统一入口：非 FX 线程写入一律切回 FX 线程 */
+        private static void onFx(Runnable action) {
+            if (Platform.isFxApplicationThread()) {
+                action.run();
+            } else {
+                Platform.runLater(action);
+            }
+        }
+
+        public void setTitle(String text) {
+            String v = text == null ? "" : text;
+            onFx(() -> title.set(v));
+        }
+
+        public void setState(State newState) {
+            onFx(() -> state.set(newState));
+        }
+
         public String iconUrl() { return iconUrl.get(); }
 
         public StringProperty iconUrlProperty() { return iconUrl; }
 
         public void setIconUrl(String url) {
             String v = url == null ? "" : url;
-            Platform.runLater(() -> iconUrl.set(v));
+            onFx(() -> iconUrl.set(v));
         }
 
         public String id() { return id; }
@@ -77,7 +95,7 @@ public final class DownloadCenter {
 
         public void setProgress(double value) {
             double v = Math.max(-1, Math.min(1, value));
-            Platform.runLater(() -> progress.set(v));
+            onFx(() -> progress.set(v));
         }
 
         public String speedText() {
@@ -86,7 +104,7 @@ public final class DownloadCenter {
 
         public void setSpeedText(String text) {
             String v = text == null ? "" : text;
-            Platform.runLater(() -> speedText.set(v));
+            onFx(() -> speedText.set(v));
         }
 
         public String errorDetail() {
@@ -98,7 +116,8 @@ public final class DownloadCenter {
         }
 
         public void setSubtitle(String text) {
-            Platform.runLater(() -> subtitle.set(text));
+            String v = text == null ? "" : text;
+            onFx(() -> subtitle.set(v));
         }
 
         /** 取消动作由下载实现自己注册（关闭流 / 断开连接） */
@@ -185,8 +204,8 @@ public final class DownloadCenter {
 
     public static TaskItem start(String title, String subtitle, String iconUrl, Work work) {
         TaskItem task = new TaskItem();
-        task.title.set(title);
-        task.subtitle.set(subtitle);
+        task.setTitle(title);
+        task.setSubtitle(subtitle);
         task.setIconUrl(iconUrl);
         task.retryWork = work;
         PENDING.put(task.id(), work);
@@ -196,7 +215,7 @@ public final class DownloadCenter {
             Platform.runLater(() -> listener.accept(task));
         }
         if (runningCount() >= MAX_CONCURRENT) {
-            task.state.set(State.QUEUED);
+            task.setState(State.QUEUED);
             task.setSubtitle("排队中…");
             QUEUE.addLast(task);
         } else {
@@ -211,18 +230,18 @@ public final class DownloadCenter {
         if (work == null) {
             return;
         }
-        task.state.set(State.RUNNING);
+        task.setState(State.RUNNING);
         Thread thread = new Thread(() -> {
             try {
                 work.run(task);
                 if (task.isCancelled()) {
-                    Platform.runLater(() -> task.state.set(State.CANCELLED));
+                    task.setState(State.CANCELLED);
                 } else {
                     task.done();
                 }
             } catch (Throwable e) {
                 if (task.isCancelled()) {
-                    Platform.runLater(() -> task.state.set(State.CANCELLED));
+                    task.setState(State.CANCELLED);
                 } else {
                     String msg = e.getMessage() == null ? e.toString() : e.getMessage();
                     task.setSubtitle(msg);
@@ -298,9 +317,9 @@ public final class DownloadCenter {
         if (task == null || task.retryWork == null || task.state() == State.RUNNING) {
             return;
         }
-        task.progressProperty().set(0);
+        task.setProgress(0);
         task.setSubtitle("重试中…");
-        task.stateProperty().set(State.RUNNING);
+        task.setState(State.RUNNING);
         PENDING.put(task.id(), task.retryWork);
         launch(task);
     }

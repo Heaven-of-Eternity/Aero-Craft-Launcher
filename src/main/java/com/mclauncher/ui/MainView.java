@@ -73,6 +73,8 @@ public class MainView {
     private ParallelTransition pillAnim;
     /** 首次布局完成后滑块尺寸/坐标已就绪（此时才能拿到按钮真实尺寸） */
     private boolean pillReady;
+    /** 上一次有效的滑块 Y，布局未就绪时兜底 */
+    private double lastPillY;
     /** 滑块左右距导航栏边缘的内边距（宽度 = 导航栏宽 - 2×12，铺满而非包文字） */
     private static final double PILL_MARGIN_X = 12;
     /** 自绘标题栏：窗口无系统标题栏后承担拖动 + 最小化/关闭 */
@@ -394,6 +396,14 @@ public class MainView {
         double py = nav.getBoundsInParent().getMinY() + target.getBoundsInParent().getMinY();
         // 滑块高度跟随按钮实际高度（44），避免样式改了高度而滑块还停在 42 造成 2px 错位
         double targetH = target.getHeight();
+        if (!allFinite(pw, px, py, targetH)) {
+            // 首次布局前的中间态：坐标可能是 NaN，直接沿用上一次有效值，不做算术
+            py = lastPillY;
+            pw = Math.max(0, 180 - PILL_MARGIN_X * 2);
+            targetH = 44;
+        } else {
+            lastPillY = py;
+        }
         pillH = targetH > 0 ? targetH : 44;
         pillSlider.resize(pw, pillH);
         pillSlider.setLayoutX(px);
@@ -424,6 +434,16 @@ public class MainView {
      * 滑块滑动动画：宽度/水平位固定（铺满不变），TranslateTransition 平滑滑动 Y 轴
      * （250ms，SPLINE 微弹曲线吸附到位）。animated=false 仅用于首次定位。
      */
+    /** 所有参与几何运算的坐标必须有限，NaN/Inf 一律退化为直接吸附 */
+    static boolean allFinite(double... values) {
+        for (double v : values) {
+            if (!Double.isFinite(v)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private void movePillTo(Button target, boolean animated) {
         if (target == null) return;
         if (!pillReady) {
@@ -442,6 +462,10 @@ public class MainView {
         pillSlider.setScaleX(1.0);
         pillSlider.setScaleY(1.0);
         double startY = pillSlider.getTranslateY();
+        if (!allFinite(py, startY)) {
+            placePill(target, true);
+            return;
+        }
         if (Math.abs(startY - py) < 0.5) {
             placePill(target, true);
             return;

@@ -410,7 +410,15 @@ public class LauncherEngine {
         }
         command.add(javaInfo.path());
         command.addAll(params);
-        appendLaunchLog("CMD: " + String.join(" ", command));
+        String fullCommand = String.join(" ", command);
+        appendLaunchLog("CMD: " + fullCommand);
+        log.accept("[" + AppInfo.SHORT + "] 命令行长度: " + fullCommand.length() + " 字符");
+        com.mclauncher.AuditLog.write("launch", "command length " + fullCommand.length());
+        if (commandTooLong(fullCommand.length())) {
+            com.mclauncher.AuditLog.write("launch",
+                    "WARN command length " + fullCommand.length()
+                            + " exceeds Windows 32767 limit headroom");
+        }
 
         // 1.5 崩溃日志实时捕获：维护最近 200 行尾部缓冲，进程退出后按退出码判定崩溃
         // 5.3 崩溃分析器：退出码非 0 时匹配规则表（OOM / GL / Java 不兼容 / 类加载 / Mod）
@@ -527,6 +535,11 @@ public class LauncherEngine {
                 .comparingInt(JavaDetector.JavaInfo::majorVersion)
                 .thenComparingInt(info -> isZulu(info.path()) ? 1 : 0));
         return candidates.get(0);
+    }
+
+    /** Windows CreateProcess 上限 32767，留 4.7k 余量 */
+    static boolean commandTooLong(int length) {
+        return length > 28000;
     }
 
     private static boolean isZulu(String path) {
