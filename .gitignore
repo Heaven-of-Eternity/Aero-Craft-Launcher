@@ -50,3 +50,7 @@ launcher-config.json
 /*.png
 /*.exe
 tools/launcher/ACL-new.exe
+
+# 由 build-portable.bat / CI 现场编译，不提交
+tools/launcher/ACL.exe
+packaging/

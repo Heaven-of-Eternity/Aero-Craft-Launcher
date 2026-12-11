@@ -1,57 +1,60 @@
 # ACL
 
-Minecraft Java 版启动器，用 Java 21 和 JavaFX 开发，目前只在 Windows 上测试过。
+Minecraft Java 版启动器，Java 21 + JavaFX，主要面向 Windows。
 
-目前能做的事：
+## 功能
 
-- 装游戏版本和加载器（Fabric / Quilt / Forge / NeoForge）
-- 从 Modrinth、CurseForge 装模组、整合包、资源包、光影、数据包
-- 导入导出整合包，备份实例和单个存档
-- 微软账号、离线账号、皮肤站（authlib）登录
-- 开 FRP 隧道，或者用陶瓦联机
+- 安装游戏版本与加载器（Fabric / Quilt / Forge / NeoForge）；
+- 从 Modrinth、CurseForge 安装模组、整合包、资源包、光影、数据包；
+- 实例管理：独立 `mods` / 存档 / 配置，导入导出整合包，实例与存档备份；
+- 账号：微软正版、离线、皮肤站（authlib），支持更换皮肤与披风；
+- 联机：FRP 隧道、陶瓦联机；
+- 诊断：日志分级、导出诊断包、崩溃分析、一键修复 Java。
 
 ## 运行
 
-需要 JDK 21。
+需要 JDK 21，并设置 `JAVA_HOME`。
 
 ```bat
-git clone https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher.git
-cd 222
 gradlew run
 ```
 
-第一次要联网下依赖。
+## 构建
 
-打包成目录：
-
-```bat
-build.bat
-```
-
-产物在 `build\install\MinecraftLauncher\`，拷走就能用，不需要 Gradle。
-
-想要自带 Java 的版本：
+可运行目录：
 
 ```bat
-gradlew slimImage
+gradlew installDist -PaclVersion=1.4.x
 ```
 
-在 `build\slim\`。
+产物在 `build\install\MinecraftLauncher\`，整个目录拷走即可运行。
+
+便携包（自动编译 `ACL.exe` 并打包）：
+
+```bat
+tools\build-portable.bat 1.4.x
+```
+
+输出 `build\ACL-1.4.x-portable.zip`。
+
+安装器由 CI 在推送 `v*` tag 时构建，见 [docs/WORKFLOW.md](docs/WORKFLOW.md)。
+
+## 目录
+
+结构说明见 [docs/STRUCTURE.md](docs/STRUCTURE.md)。
 
 ## 数据
 
-默认放在启动器旁边的 `ACL-data`，里面是配置、日志、缓存和 `minecraft` 游戏目录。账号令牌和 CurseForge Key 写盘前会加密，日志里的 token 会被替换成 `***`。
+默认放在启动器旁边的 `ACL-data`，包含配置、日志、缓存和 `minecraft` 游戏目录。账号令牌与 CurseForge Key 落盘前加密，日志中的 token 会被替换为 `***`。
 
-不想用便携目录，可以用 `-Dacl.home=路径` 指定。
+可用 `-Dacl.home=路径` 指定其它位置。
 
 ## 已知问题
 
-- 只在 Windows 11 上试过，其它系统没验证；
-- GitHub 的下载地址在部分网络下会断，更新和下载可能要重试；
-- 界面还有不少地方没打磨，遇到难看的直接提。
+- 仅在 Windows 11 上验证；
+- GitHub 下载地址在部分网络下不稳定，更新与下载可能失败重试；
+- 界面仍在打磨，遇到问题欢迎提 issue。
 
 ## 许可
 
-GPL-3.0，见 [LICENSE](LICENSE)。
-
-用到的第三方项目、数据和陶瓦联机的许可说明在 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+GPL-3.0，见 [LICENSE](LICENSE)。第三方项目与数据说明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
