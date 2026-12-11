@@ -63,22 +63,42 @@ public class ConfigManager {
         return config;
     }
 
-    /** 保存配置（顺带把相对游戏目录落成绝对路径） */
-    public void save(LauncherConfig config) {
+    /** 保存失败的提示通道：由 UI 注入（Toast/弹窗），避免只写 stderr */
+    private static volatile java.util.function.Consumer<String> failureReporter;
+
+    public static void setFailureReporter(java.util.function.Consumer<String> reporter) {
+        failureReporter = reporter;
+    }
+
+    private static void reportFailure(String message) {
+        System.err.println(message);
+        com.mclauncher.AuditLog.write("config", message);
+        java.util.function.Consumer<String> reporter = failureReporter;
+        if (reporter != null) {
+            javafx.application.Platform.runLater(() -> reporter.accept(message));
+        }
+    }
+
+    /**
+     * 保存配置（顺带把相对游戏目录落成绝对路径）。
+     *
+     * @return true = 已落盘；false = 失败（已通过 failureReporter 通知）
+     */
+    public boolean save(LauncherConfig config) {
         try {
             Files.createDirectories(HOME);
             normalizeGameDir(config);
             // 写盘前临时加密账号令牌与 CurseForge Key，内存里仍保持明文
             String plainKey = config.getCurseForgeApiKey();
-            java.util.List<String[]> plain = new java.util.ArrayList<>();
+            java.util.IdentityHashMap<Account, String[]> plain = new java.util.IdentityHashMap<>();
             for (Account a : config.getAccounts()) {
-                plain.add(new String[]{a.getAccessToken(), a.getRefreshToken()});
+                plain.put(a, new String[]{a.getAccessToken(), a.getRefreshToken()});
             }
             try {
-                config.setCurseForgeApiKey(TokenCipher.encrypt(plainKey));
+                config.setCurseForgeApiKey(encryptOrFail(plainKey));
                 for (Account a : config.getAccounts()) {
-                    a.setAccessToken(TokenCipher.encrypt(a.getAccessToken()));
-                    a.setRefreshToken(TokenCipher.encrypt(a.getRefreshToken()));
+                    a.setAccessToken(encryptOrFail(a.getAccessToken()));
+                    a.setRefreshToken(encryptOrFail(a.getRefreshToken()));
                 }
                 // 原子写：先写临时文件再替换，避免多开时互相写坏 JSON
                 Path tmp = CONFIG_PATH.getParent().resolve("acl-config.json.tmp");
@@ -97,21 +117,33 @@ public class ConfigManager {
                                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                     }
                 }
-            } catch (IllegalStateException encryptFailed) {
-                // 加密失败就不写盘，避免令牌明文落到磁盘
-                com.mclauncher.AuditLog.write("config",
-                        "save aborted: " + encryptFailed.getMessage());
-                System.err.println("保存配置失败：" + encryptFailed.getMessage());
+                return true;
+            } catch (ConfigSaveException encryptFailed) {
+                reportFailure("保存配置失败：" + encryptFailed.getMessage());
+                return false;
+            } catch (IOException ioFailed) {
+                reportFailure("保存配置失败（写入磁盘）：" + ioFailed.getMessage());
+                return false;
             } finally {
-                for (int i = 0; i < config.getAccounts().size() && i < plain.size(); i++) {
-                    config.getAccounts().get(i).setAccessToken(plain.get(i)[0]);
-                    config.getAccounts().get(i).setRefreshToken(plain.get(i)[1]);
+                // 按对象引用还原，避免账号列表变化时下标错位
+                for (java.util.Map.Entry<Account, String[]> e : plain.entrySet()) {
+                    e.getKey().setAccessToken(e.getValue()[0]);
+                    e.getKey().setRefreshToken(e.getValue()[1]);
                 }
                 config.setCurseForgeApiKey(plainKey);
             }
         } catch (IOException e) {
-            System.err.println("保存配置失败: " + e.getMessage());
-            com.mclauncher.AuditLog.write("config", "save failed: " + e);
+            reportFailure("保存配置失败（准备目录）：" + e.getMessage());
+            return false;
+        }
+    }
+
+    /** 加密失败只抛这一种异常，避免与写盘/序列化异常混为一谈 */
+    private static String encryptOrFail(String value) {
+        try {
+            return TokenCipher.encrypt(value);
+        } catch (IllegalStateException e) {
+            throw new ConfigSaveException("令牌加密失败", e);
         }
     }
 
@@ -126,14 +158,23 @@ public class ConfigManager {
                 if (!json.contains("allowMultiInstance")) {
                     config.setAllowMultiInstance(true);
                 }
+                // 旧配置里的布尔隔离开关迁移成策略值（字段已删除）
+                if (json.contains("\"versionIsolation\": true")
+                        && !"isolate".equalsIgnoreCase(config.getIsolationPolicy())) {
+                    config.setIsolationPolicy("isolate");
+                }
                 for (Account a : config.getAccounts()) {
                     String at = TokenCipher.decrypt(a.getAccessToken());
                     String rt = TokenCipher.decrypt(a.getRefreshToken());
                     if (at != null) {
                         a.setAccessToken(at);
+                    } else {
+                        a.setNeedsRelogin(true);
                     }
                     if (rt != null) {
                         a.setRefreshToken(rt);
+                    } else {
+                        a.setNeedsRelogin(true);
                     }
                 }
                 String key = TokenCipher.decrypt(config.getCurseForgeApiKey());

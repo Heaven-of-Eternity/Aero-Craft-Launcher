@@ -117,7 +117,7 @@ public class LauncherConfig {
     /** CurseForge API Key（选填，用于 CurseForge 下载源，未配置时下载页显示需配置提示） */
     private String curseForgeApiKey = "";
     /** 版本隔离：开启后每个版本用 versions/<id> 作为游戏目录（mods/存档/配置各自独立） */
-    private boolean versionIsolation = false;
+
     /** 减少动效开关：关闭后卡片/翻页/下载等动效时长归零，直接落到终态（默认开启动效） */
     private boolean reduceMotion = false;
     /** 启动游戏后自动打开日志窗口 */
@@ -327,9 +327,9 @@ public class LauncherConfig {
      * 只有明确选择「不隔离」（global）时才会共用根目录。
      */
     public boolean isVersionIsolation() {
-        return versionIsolation || !"global".equalsIgnoreCase(getIsolationPolicy());
+        return !"global".equalsIgnoreCase(getIsolationPolicy());
     }
-    public void setVersionIsolation(boolean versionIsolation) { this.versionIsolation = versionIsolation; }
+
 
     public String getCurseForgeApiKey() { return curseForgeApiKey; }
     public void setCurseForgeApiKey(String curseForgeApiKey) { this.curseForgeApiKey = curseForgeApiKey; }

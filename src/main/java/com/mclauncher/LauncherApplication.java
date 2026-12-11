@@ -59,6 +59,9 @@ public class LauncherApplication extends Application {
         javafx.scene.layout.StackPane sceneRoot = new javafx.scene.layout.StackPane(mainView.getRoot());
         // 全局浮层（抽屉/遮罩）挂在场景根上，可覆盖左侧导航
         com.mclauncher.ui.GlobalOverlay.install(sceneRoot);
+        // 配置保存失败必须让用户看见（打包后跑 javaw，stderr 不可见）
+        com.mclauncher.config.ConfigManager.setFailureReporter(
+                message -> com.mclauncher.ui.Toast.show(sceneRoot, message));
         Scene scene = new Scene(sceneRoot, 1020, 680);
         // 透明 Scene：Stage 透明后窗口底色由根节点渐变背景负责，四角交给 Clip 裁出圆弧
         scene.setFill(Color.TRANSPARENT);

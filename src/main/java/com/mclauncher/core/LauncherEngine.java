@@ -239,6 +239,10 @@ public class LauncherEngine {
      */
     public void launch(LauncherConfig config, VersionInfo version, AuthResult auth,
                        String authlibServer, Consumer<String> log, Runnable onExit) throws Exception {
+        if (auth.accessToken() != null && auth.accessToken().startsWith("enc:v1:")) {
+            throw new IllegalArgumentException(
+                    "账号令牌无法解密（更换过计算机名或用户名？）。请到账号页重新登录后再启动。");
+        }
         Path gameDir = Path.of(config.getGameDir());
         Path versionDir = gameDir.resolve("versions").resolve(version.getId());
         if (!Files.isDirectory(versionDir)) {
@@ -257,8 +261,8 @@ public class LauncherEngine {
             String integrity = com.mclauncher.version.IntegrityCheck.verify(
                     versionDir, version.getId());
             if (integrity != null) {
-                throw new IllegalArgumentException("游戏文件校验失败：" + integrity
-                        + "（可在设置中关闭完整性检查）");
+                throw new IllegalArgumentException("游戏文件缺失或损坏：" + integrity
+                        + "（本地完整性检测，可在设置中关闭）");
             }
             Path maybeJar = versionDir.resolve(version.getId() + ".jar");
             if (java.nio.file.Files.isRegularFile(maybeJar)

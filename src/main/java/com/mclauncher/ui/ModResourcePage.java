@@ -558,14 +558,22 @@ public class ModResourcePage extends VBox {
     /** 发起新搜索（重置到第一页）或直接搜索当前页 */
     /** 结果缓存：source|query|page|sort -> 结果（3 分钟内切回来直接命中） */
     private static final java.util.Map<String, Object[]> RESULT_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<String, Object[]> eldest) {
+                    return size() > 200;
+                }
+            });
+    /** 请求序号：只接受最后一次搜索的响应，防止旧结果覆盖新结果 */
+    private int searchSeq;
     private static final long CACHE_TTL_MS = 3 * 60_000L;
 
     private String cacheKey(String query, int targetPage) {
         String sort = isCurseForgeSelected()
                 ? "cf" : (sortBox.getValue() == null ? "" : sortBox.getValue().index());
+        String mc = extractMcVersion(instanceBox.getValue());
         return (isCurseForgeSelected() ? "cf" : "mo") + "|" + category.name() + "|"
-                + query + "|" + targetPage + "|" + sort;
+                + mc + "|" + query + "|" + targetPage + "|" + sort;
     }
 
     private void doSearch(boolean resetPage) {
@@ -595,10 +603,11 @@ public class ModResourcePage extends VBox {
         String query = searchField.getText().trim();
         String mcVersion = extractMcVersion(instanceBox.getValue());
         int targetPage = page;
+        final int seq = ++searchSeq;
         if (isCurseForgeSelected()) {
-            doCurseForgeSearch(query, mcVersion, targetPage);
+            doCurseForgeSearch(query, mcVersion, targetPage, seq);
         } else {
-            doModrinthSearch(query, mcVersion, targetPage);
+            doModrinthSearch(query, mcVersion, targetPage, seq);
         }
     }
 
@@ -608,7 +617,7 @@ public class ModResourcePage extends VBox {
     }
 
     /** Modrinth 源搜索 */
-    private void doModrinthSearch(String query, String mcVersion, int targetPage) {
+    private void doModrinthSearch(String query, String mcVersion, int targetPage, int seq) {
         String q = toSearchQuery(query);
         String index = sortBox.getValue() == null ? "relevance" : sortBox.getValue().index();
         new Thread(() -> {
@@ -617,6 +626,9 @@ public class ModResourcePage extends VBox {
                         q, category.projectType(), mcVersion, index, targetPage, PAGE_SIZE);
                 java.util.List<ResItem> mapped = mapModrinthHits(result.hits());
                 Platform.runLater(() -> {
+                    if (seq != searchSeq) {
+                        return;   // 已有更新的搜索，丢弃旧响应
+                    }
                     totalHits = result.totalHits();
                     page = targetPage;
                     RESULT_CACHE.put(cacheKey(query, targetPage),
@@ -636,7 +648,7 @@ public class ModResourcePage extends VBox {
     }
 
     /** CurseForge 源搜索：客户端内置降级链（代理 → 用户Key(可选) → 公共镜像 → cfwidget），无需用户配置 */
-    private void doCurseForgeSearch(String query, String mcVersion, int targetPage) {
+    private void doCurseForgeSearch(String query, String mcVersion, int targetPage, int seq) {
         final String q = toSearchQuery(query);
         new Thread(() -> {
             try {
@@ -650,6 +662,9 @@ public class ModResourcePage extends VBox {
                         (targetPage - 1) * PAGE_SIZE, PAGE_SIZE);
                 java.util.List<ResItem> mapped = mapCurseHits(result.hits());
                 Platform.runLater(() -> {
+                    if (seq != searchSeq) {
+                        return;   // 已有更新的搜索，丢弃旧响应
+                    }
                     totalHits = result.totalHits();
                     page = targetPage;
                     RESULT_CACHE.put(cacheKey(query, targetPage),

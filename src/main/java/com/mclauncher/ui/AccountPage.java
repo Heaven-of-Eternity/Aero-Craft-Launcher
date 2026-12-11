@@ -377,7 +377,9 @@ public class AccountPage extends VBox {
             return;
         }
         previewName.setText(account.getName());
-        previewMeta.setText(account.getSubtitle());
+        previewMeta.setText(account.isNeedsRelogin()
+                ? account.getSubtitle() + " · 令牌损坏，请重新登录"
+                : account.getSubtitle());
         SkinHeadUtil.loadSkin(account, skin -> {
             if (skin != null) {
                 skinPreview.setSkin(skin);

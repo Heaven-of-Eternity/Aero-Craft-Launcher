@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version, e.g. 1.03"
+        description: "Version, e.g. 1.4.6"
         required: true
 permissions:
   contents: write
@@ -18,18 +18,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Run tests
-        shell: pwsh
-        run: |
-          .\gradlew.bat test --console=plain
-      - name: Build jar and portable zip
+      - name: Build, test and verify
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $v = "${{ inputs.version }}"
           if (-not $v) { $v = "${{ github.ref_name }}".TrimStart("v") }
           Write-Host "Version: $v"
-          .\gradlew.bat installDist "-PaclVersion=$v"
+          # build 会执行 test 与 verifyNoPersonalData；installDist 供打包使用
+          .\gradlew.bat build installDist "-PaclVersion=$v" --console=plain
           $lib = "build\install\MinecraftLauncher\lib"
           $stage = "build\portable"
           Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue

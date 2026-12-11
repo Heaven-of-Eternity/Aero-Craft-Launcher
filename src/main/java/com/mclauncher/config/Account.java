@@ -18,6 +18,8 @@ public class Account {
     private String accessToken;
     /** 微软 OAuth refreshToken（仅 microsoft 类型使用，用于静默刷新） */
     private String refreshToken;
+    /** 令牌解密失败：仅内存标记，不写盘 */
+    private transient boolean needsRelogin;
     /** 用户自定义小字（导航栏账号区第二行）；null/空时按类型取默认值 */
     private String subtitle;
     /** 自定义头像图片绝对路径（离线账号）；null/空表示使用默认占位 */
@@ -56,6 +58,10 @@ public class Account {
 
     public String getAccessToken() { return accessToken; }
     public void setAccessToken(String accessToken) { this.accessToken = accessToken; }
+
+    public boolean isNeedsRelogin() { return needsRelogin; }
+
+    public void setNeedsRelogin(boolean needsRelogin) { this.needsRelogin = needsRelogin; }
 
     public String getRefreshToken() { return refreshToken == null ? "" : refreshToken; }
     public void setRefreshToken(String refreshToken) { this.refreshToken = refreshToken; }
