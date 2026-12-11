@@ -41,7 +41,7 @@ tools\build-portable.bat 1.4.x
 
 ## 目录
 
-结构说明见 [docs/STRUCTURE.md](docs/STRUCTURE.md)。
+结构说明见 [docs/STRUCTURE.md](docs/STRUCTURE.md)，已知代码问题见 [docs/REVIEW.md](docs/REVIEW.md)。
 
 ## 数据
 

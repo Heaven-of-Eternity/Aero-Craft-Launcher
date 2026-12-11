@@ -21,7 +21,7 @@
 │   ├── installer/Installer.cs  单文件安装器源码（CI 打包用）
 │   ├── installer/install.bat   便携包安装脚本
 │   └── sign-launcher.ps1   本机自签名脚本
-├── docs/                   流程、结构与设计说明
+├── docs/                   流程、结构、设计与审查记录（REVIEW.md）
 ├── .github/workflows/      release：推送 v* tag 自动构建并上传资产
 ├── update.json             稳定版更新清单
 ├── update-beta.json        预览版更新清单
