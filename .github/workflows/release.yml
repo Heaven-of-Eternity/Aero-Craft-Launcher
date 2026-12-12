@@ -22,6 +22,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force build | Out-Null
           Start-Transcript -Path "build\ci-step4.log" -Force | Out-Null
           $v = "${{ inputs.version }}"
           if (-not $v) { $v = "${{ github.ref_name }}".TrimStart("v") }
