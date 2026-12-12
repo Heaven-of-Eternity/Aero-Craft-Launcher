@@ -42,6 +42,28 @@ jobs:
           Compress-Archive -Path "$stage\*" -DestinationPath $payload -Force
           & $csc /nologo /target:winexe "/out:build\ACL-$v-Setup.exe" /win32icon:"$PWD\tools\launcher\acl.ico" "/resource:$payload,payload.zip" /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Management.dll /r:System.Windows.Forms.dll "$PWD\tools\installer\Installer.cs"
           Get-ChildItem build\ACL-$v* | Select-Object Name,Length
+      - name: Failure summary
+        if: failure()
+        shell: pwsh
+        run: |
+          "### Build failure diagnostics" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          java -version 2>&1 | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          .\gradlew.bat --version | Select-Object -First 6 | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          if (Test-Path build/test-results/test) {
+            Get-ChildItem build/test-results/test/*.xml | ForEach-Object {
+              [xml]$x = Get-Content $_.FullName
+              foreach ($tc in $x.testsuite.testcase) {
+                if ($tc.failure) {
+                  "FAIL $($tc.classname).$($tc.name): $($tc.failure.message)" |
+                    Out-File -Append $env:GITHUB_STEP_SUMMARY
+                }
+              }
+            }
+          } else {
+            "no test-results directory" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          }
+          Get-ChildItem build/reports -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 20 FullName | Out-File -Append $env:GITHUB_STEP_SUMMARY
       - name: Upload assets
         uses: softprops/action-gh-release@v2
         with:
