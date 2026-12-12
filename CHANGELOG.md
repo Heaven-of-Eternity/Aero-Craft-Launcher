@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.04.11
+
+- 发布拆成四个包：`portable.zip` / `Setup.exe`（需本机 JDK）与 `portable-with-java.zip` / `Setup-with-java.exe`（自带运行时）。
+
 ## 1.04.10
 
 - 发布包改为自包含：CI 用 `jlink` 生成运行时，`portable.zip`/`Setup.exe` 内置 Java，用户无需安装 JDK；

@@ -70,17 +70,17 @@ jobs:
           if (Test-Path "build\portable\install.bat") {
             Copy-Item "build\portable\install.bat" "build\slim\install.bat" -Force
           }
-          $zip = "build\ACL-$v-portable.zip"
+          $zip = "build\ACL-$v-portable-with-java.zip"
           Remove-Item $zip -ErrorAction SilentlyContinue
           Compress-Archive -Path "build\slim\*" -DestinationPath $zip -CompressionLevel Optimal
           $mb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
           Write-Host "portable.zip = $mb MB"
           if ($mb -gt 80) { throw "包体异常大（$mb MB），检查 jlink 模块列表" }
-          $payload = "build\ACL-$v-payload.zip"
+          $payload = "build\ACL-$v-payload-with-java.zip"
           Remove-Item $payload -ErrorAction SilentlyContinue
           Compress-Archive -Path "build\slim\*" -DestinationPath $payload -CompressionLevel Optimal
           $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          & $csc /nologo /target:winexe "/out:build\ACL-$v-Setup.exe" /win32icon:"$PWD\tools\launcher\acl.ico" "/resource:$payload,payload.zip" /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Management.dll /r:System.Windows.Forms.dll "$PWD\tools\installer\Installer.cs"
+          & $csc /nologo /target:winexe "/out:build\ACL-$v-Setup-with-java.exe" /win32icon:"$PWD\tools\launcher\acl.ico" "/resource:$payload,payload.zip" /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Management.dll /r:System.Windows.Forms.dll "$PWD\tools\installer\Installer.cs"
           Get-ChildItem build\ACL-$v* | Select-Object Name,Length
       - name: Failure summary
         if: failure()
@@ -110,5 +110,7 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             build/ACL-*-portable.zip
+            build/ACL-*-portable-with-java.zip
             build/ACL-*-Setup.exe
+            build/ACL-*-Setup-with-java.exe
             build/ACL-*.jar

@@ -24,8 +24,16 @@
 
 从 [Release](https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases) 下载：
 
-- `ACL-<版本>-portable.zip`：解压到任意目录，运行 `ACL.exe`。**已内置 Java 运行时，无需安装 JDK**；
-- `ACL-<版本>-Setup.exe`：安装到当前用户目录，同样自带运行时。
+四个包按需选择：
+
+| 包 | 形式 | Java 运行时 |
+|---|---|---|
+| `ACL-<版本>-portable.zip` | 解压即用 | 需要本机 JDK 21（体积小） |
+| `ACL-<版本>-portable-with-java.zip` | 解压即用 | **已内置，无需安装 JDK** |
+| `ACL-<版本>-Setup.exe` | 安装到当前用户目录 | 需要本机 JDK 21（体积小） |
+| `ACL-<版本>-Setup-with-java.exe` | 安装到当前用户目录 | **已内置，无需安装 JDK** |
+
+带 `with-java` 的包体积约 50 MB；不带的约 17 MB，但要求机器上已有 JDK 21。
 
 数据保存在 `ACL.exe` 同级的 `ACL-data`，卸载时直接删除该目录即可。
 
