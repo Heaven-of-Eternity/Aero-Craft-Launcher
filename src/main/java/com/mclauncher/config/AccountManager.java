@@ -59,6 +59,18 @@ public class AccountManager {
     /** 新增微软（正版）账号；refreshToken 持久化以支持静默刷新（5.2） */
     public Account addMicrosoft(String name, String uuid, String accessToken,
                                 String refreshToken) {
+        // 同一 UUID 视为同一账号：重新登录时更新令牌，不再追加重复项
+        for (Account existing : config.getAccounts()) {
+            if ("microsoft".equals(existing.getType())
+                    && existing.getUuid() != null && existing.getUuid().equalsIgnoreCase(uuid)) {
+                existing.setName(name);
+                existing.setAccessToken(accessToken);
+                existing.setRefreshToken(refreshToken);
+                existing.setNeedsRelogin(false);
+                configManager.save(config);
+                return existing;
+            }
+        }
         Account account = new Account(
                 UUID.randomUUID().toString(),
                 name,
@@ -98,6 +110,7 @@ public class AccountManager {
         for (Account a : getAccounts()) {
             if (a.getId().equals(accountId)) {
                 a.setAccessToken(accessToken);
+                a.setNeedsRelogin(false);
                 if (refreshToken != null && !refreshToken.isBlank()) {
                     a.setRefreshToken(refreshToken);
                 }

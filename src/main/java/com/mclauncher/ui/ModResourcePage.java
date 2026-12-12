@@ -586,6 +586,7 @@ public class ModResourcePage extends VBox {
         if (page > totalPages()) {
             page = totalPages();
         }
+        final int seq = ++searchSeq;
         String query0 = searchField.getText().trim();
         String hitKey = cacheKey(query0, page);
         Object[] cached = RESULT_CACHE.get(hitKey);
@@ -603,7 +604,6 @@ public class ModResourcePage extends VBox {
         String query = searchField.getText().trim();
         String mcVersion = extractMcVersion(instanceBox.getValue());
         int targetPage = page;
-        final int seq = ++searchSeq;
         if (isCurseForgeSelected()) {
             doCurseForgeSearch(query, mcVersion, targetPage, seq);
         } else {
@@ -639,6 +639,9 @@ public class ModResourcePage extends VBox {
                 });
             } catch (Exception ex) {
                 Platform.runLater(() -> {
+                    if (seq != searchSeq) {
+                        return;
+                    }
                     showLoading(false);
                     showError("请求失败：" + ex.getMessage() + "，请检查网络后重试。", false);
                     statusLabel.setText("加载失败");
@@ -675,6 +678,9 @@ public class ModResourcePage extends VBox {
                 });
             } catch (Exception ex) {
                 Platform.runLater(() -> {
+                    if (seq != searchSeq) {
+                        return;
+                    }
                     showLoading(false);
                     showError("CurseForge 源暂时不可用，请重试，或切换回 Modrinth 源。", true);
                     statusLabel.setText("CurseForge 加载失败");

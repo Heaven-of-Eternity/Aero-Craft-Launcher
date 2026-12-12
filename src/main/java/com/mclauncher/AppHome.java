@@ -50,6 +50,8 @@ public final class AppHome {
                 portable = true;
                 Files.createDirectories(home.resolve("cache"));
                 Files.createDirectories(home.resolve("logs"));
+                migrateOldConfig(home);
+                migrateOldLogs(home);
                 return;
             } catch (Exception ignored) {   // 指针/写探测失败时按回退目录处理，属预期
             }
@@ -67,6 +69,8 @@ public final class AppHome {
                     System.setProperty("acl.home", home.toString());
                     Files.createDirectories(home.resolve("cache"));
                     Files.createDirectories(home.resolve("logs"));
+                    migrateOldConfig(home);
+                    migrateOldLogs(home);
                     return;
                 }
             } catch (Exception ignored) {   // 指针/写探测失败时按回退目录处理，属预期
@@ -104,6 +108,7 @@ public final class AppHome {
         } catch (Exception ignored) {   // 指针/写探测失败时按回退目录处理，属预期
         }
         migrateOldConfig(home);
+        migrateOldLogs(home);
     }
 
     /** 启动器所在目录（供设置页写指针文件） */
@@ -153,6 +158,52 @@ public final class AppHome {
     }
 
     /** 老用户数据（%APPDATA%\ACL\acl-config.json）首次便携启动时复制过来 */
+    /** 旧版把 game-launch.log / download-errors.log 放在 %APPDATA%\ACL，迁移到当前数据根 */
+    private static void migrateOldLogs(Path target) {
+        try {
+            Path legacy = Path.of(System.getenv().getOrDefault("APPDATA",
+                    System.getProperty("user.home")), "ACL");
+            String stamp = java.time.LocalDate.now().toString().replace("-", "");
+            for (String name : new String[]{"game-launch.log", "download-errors.log"}) {
+                Path old = legacy.resolve(name);
+                Path now = target.resolve(name);
+                if (!Files.isRegularFile(old)) {
+                    continue;
+                }
+                if (!Files.isRegularFile(now)) {
+                    Files.copy(old, now);
+                    com.mclauncher.AuditLog.write("migrate", "log copied " + name
+                            + " -> " + now + " size=" + Files.size(now));
+                }
+                try {
+                    Path archived = old.resolveSibling(name + ".migrated-" + stamp);
+                    Files.move(old, archived,
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    scrub(archived);
+                } catch (Exception ignored) {
+                }
+            }
+        } catch (Exception e) {
+            com.mclauncher.AuditLog.write("migrate", "log migrate failed: " + e);
+        }
+    }
+
+    /** 归档日志同样按当前规则脱敏，避免明文用户名/UUID 长期留在旧目录 */
+    private static void scrub(Path file) throws java.io.IOException {
+        java.util.List<String> lines = Files.readAllLines(file,
+                java.nio.charset.StandardCharsets.UTF_8);
+        java.util.List<String> cleaned = new java.util.ArrayList<>(lines.size());
+        boolean changed = false;
+        for (String line : lines) {
+            String s = com.mclauncher.AuditLog.sanitize(line);
+            changed |= !s.equals(line);
+            cleaned.add(s);
+        }
+        if (changed) {
+            Files.write(file, cleaned, java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
     private static void migrateOldConfig(Path target) {
         try {
             Path old = Path.of(System.getenv().getOrDefault("APPDATA",

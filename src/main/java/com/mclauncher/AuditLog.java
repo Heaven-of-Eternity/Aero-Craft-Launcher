@@ -72,6 +72,57 @@ public final class AuditLog {
     }
 
     /** WARN/ERROR 最多保留 3 天；滚动文件超过 3 天一并删除 */
+    /**
+     * 把既有日志（含轮转文件）按当前脱敏规则重写一遍。
+     * 修复脱敏规则后，旧日志里的明文用户名/UUID 不能继续留着。
+     */
+    public static void scrubExisting() {
+        Path logs = dir();
+        java.util.List<Path> targets = new java.util.ArrayList<>();
+        try (var stream = Files.list(logs)) {
+            for (Path file : stream.toList()) {
+                targets.add(file);
+            }
+        } catch (Exception ignored) {
+        }
+        Path base = com.mclauncher.AppHome.home();
+        for (String extra : new String[]{"game-launch.log", "download-errors.log"}) {
+            targets.add(base.resolve(extra));
+        }
+        for (Path file : targets) {
+            try {
+                String name = file.getFileName().toString();
+                boolean audit = name.startsWith("audit.log");
+                boolean launcherLog = name.equals("game-launch.log")
+                        || name.equals("download-errors.log");
+                if ((!audit && !launcherLog) || !Files.isRegularFile(file)) {
+                    continue;
+                }
+                if (Files.size(file) > 32L * 1024 * 1024) {
+                    continue;
+                }
+                List<String> lines = Files.readAllLines(file,
+                        java.nio.charset.StandardCharsets.UTF_8);
+                boolean changed = false;
+                List<String> out = new java.util.ArrayList<>(lines.size());
+                for (String line : lines) {
+                    String clean = sanitize(line);
+                    if (!clean.equals(line)) {
+                        changed = true;
+                    }
+                    out.add(clean);
+                }
+                if (changed) {
+                    Path tmp = file.resolveSibling(file.getFileName() + ".scrub");
+                    Files.write(tmp, out, java.nio.charset.StandardCharsets.UTF_8);
+                    Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (Exception e) {
+                System.err.println("日志脱敏失败（" + file.getFileName() + "）：" + e.getMessage());
+            }
+        }
+    }
+
     public static void cleanupOld() {
         try {
             Path dir = dir();
@@ -177,6 +228,14 @@ public final class AuditLog {
                     if (name.endsWith(".log") || name.endsWith(".txt")) {
                         putFile(zip, "启动器日志/" + name, p, 8L * 1024 * 1024);
                     }
+                }
+            }
+            // 主目录下的启动/下载日志也要进包（之前在 logs/ 之外，导出时会漏）
+            Path base = com.mclauncher.AppHome.home();
+            for (String extra : new String[]{"game-launch.log", "download-errors.log"}) {
+                Path file = base.resolve(extra);
+                if (Files.isRegularFile(file)) {
+                    putFile(zip, "启动器日志/" + extra, file, 8L * 1024 * 1024);
                 }
             }
             if (gameDir != null && Files.isDirectory(gameDir.resolve("versions"))) {

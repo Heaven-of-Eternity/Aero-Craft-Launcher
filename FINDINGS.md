@@ -2,6 +2,17 @@
 
 记录审查中确认、但不属于当前修复级别的问题。修一条就标「已修复」并注明提交。
 
+## 本轮自查发现并已修复
+
+| 位置 | 问题 | 处理 |
+|---|---|---|
+| `AppHome.init` 早退分支 | `-Dacl.home` 存在时直接 return，配置/日志迁移从未执行（ACL.exe 总会传该参数） | 两个早退分支都补迁移调用 |
+| `AuditLog` | 规则修好后，历史 audit.log 与归档日志里的明文用户名/UUID 仍在 | 启动时 `scrubExisting` 重写；归档文件同步脱敏 |
+| `AuditLog.exportBundle` | 只收集 `logs/` 目录，漏掉数据根下的 `game-launch.log`、`download-errors.log` | 补入包内并验证条目 |
+| `AccountManager.addMicrosoft` | 重新登录按新条目追加，同一 UUID 出现重复账号且旧账号仍带「令牌损坏」 | 按 UUID 复用并清标记 |
+| `ConfigManager.reportFailure` | JavaFX 未初始化时 `Platform.runLater` 抛异常 | 捕获后回退 stderr |
+| `ModResourcePage` | 缓存命中不占序号、错误分支不校验序号 | 统一在 `doSearch` 入口占号，错误分支校验 |
+
 ## 待处理
 
 | # | 位置 | 问题 | 级别 |

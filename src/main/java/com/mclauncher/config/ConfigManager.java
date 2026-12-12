@@ -75,7 +75,12 @@ public class ConfigManager {
         com.mclauncher.AuditLog.write("config", message);
         java.util.function.Consumer<String> reporter = failureReporter;
         if (reporter != null) {
-            javafx.application.Platform.runLater(() -> reporter.accept(message));
+            try {
+                javafx.application.Platform.runLater(() -> reporter.accept(message));
+            } catch (IllegalStateException toolkitNotReady) {
+                // 启动早期（JavaFX 尚未初始化）只能留在 stderr/审计日志
+                System.err.println(message);
+            }
         }
     }
 

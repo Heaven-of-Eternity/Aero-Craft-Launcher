@@ -202,6 +202,7 @@ public class LauncherApplication extends Application {
         var startupConfig = new ConfigManager().load();
         com.mclauncher.AuditLog.setLevel(startupConfig.getLogLevel());
         com.mclauncher.AuditLog.cleanupOld();
+        com.mclauncher.AuditLog.scrubExisting();
         if (startupConfig.isHighPerformanceGpu()) {
             String jp = startupConfig.getJavaPath();
             if (jp == null || jp.isBlank()) {
