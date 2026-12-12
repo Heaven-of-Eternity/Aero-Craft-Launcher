@@ -23,12 +23,15 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force build | Out-Null
-          Start-Transcript -Path "build\ci-step4.log" -Force | Out-Null
+          $log = "build\ci-step4.log"
+          "=== start $(Get-Date -Format o) ===" | Out-File $log
           $v = "${{ inputs.version }}"
           if (-not $v) { $v = "${{ github.ref_name }}".TrimStart("v") }
           Write-Host "Version: $v"
           # build 会执行 test 与 verifyNoPersonalData；installDist 供打包使用
-          .\gradlew.bat build installDist "-PaclVersion=$v" --console=plain
+          & .\gradlew.bat build installDist "-PaclVersion=$v" --console=plain 2>&1 |
+            Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "gradle build failed (exit $LASTEXITCODE)" }
           $lib = "build\install\MinecraftLauncher\lib"
           $stage = "build\portable"
           Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
@@ -44,13 +47,18 @@ jobs:
           Compress-Archive -Path "$stage\*" -DestinationPath $payload -Force
           & $csc /nologo /target:winexe "/out:build\ACL-$v-Setup.exe" /win32icon:"$PWD\tools\launcher\acl.ico" "/resource:$payload,payload.zip" /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Management.dll /r:System.Windows.Forms.dll "$PWD\tools\installer\Installer.cs"
           Get-ChildItem build\ACL-$v* | Select-Object Name,Length
-          Stop-Transcript | Out-Null
+          "=== done $(Get-Date -Format o) ===" | Out-File $log -Append
       - name: Publish CI diagnostics
         if: failure()
         shell: pwsh
         run: |
-          if (-not (Test-Path "build\ci-step4.log")) { return }
-          Copy-Item "build\ci-step4.log" "ci-step4.log" -Force
+          $log = "build\ci-step4.log"
+          if (-not (Test-Path $log)) {
+            "missing ci-step4.log" | Out-File $log
+            Get-ChildItem build -Recurse -Depth 1 -ErrorAction SilentlyContinue |
+              Select-Object -First 50 FullName | Out-File $log -Append
+          }
+          Copy-Item $log "ci-step4.log" -Force
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git checkout -B ci-diagnostics
