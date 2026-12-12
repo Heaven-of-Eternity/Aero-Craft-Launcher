@@ -17,7 +17,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ManifestSignatureTest {
 
     private static JsonObject manifest() throws Exception {
-        Path file = Path.of("update.json");
+        return manifest("update.json");
+    }
+
+    private static JsonObject manifest(String name) throws Exception {
+        Path file = Path.of(name);
         assertTrue(Files.isRegularFile(file), "update.json 缺失");
         return JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8))
                 .getAsJsonObject();
@@ -41,6 +45,17 @@ class ManifestSignatureTest {
     void shippedManifestIsSigned() throws Exception {
         JsonObject json = manifest();
         assertTrue(json.has("sig"), "update.json 必须带签名");
+        assertTrue(Updater.verifyManifest(canonical(json), json.get("sig").getAsString(),
+                Updater.pinnedPublicKey()));
+    }
+
+    @Test
+    void betaManifestIsSignedWhenPresent() throws Exception {
+        if (!Files.isRegularFile(Path.of("update-beta.json"))) {
+            return;
+        }
+        JsonObject json = manifest("update-beta.json");
+        assertTrue(json.has("sig"), "update-beta.json 必须带签名");
         assertTrue(Updater.verifyManifest(canonical(json), json.get("sig").getAsString(),
                 Updater.pinnedPublicKey()));
     }
