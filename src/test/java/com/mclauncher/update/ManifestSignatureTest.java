@@ -50,10 +50,9 @@ class ManifestSignatureTest {
     }
 
     @Test
-    void betaManifestIsSignedWhenPresent() throws Exception {
-        if (!Files.isRegularFile(Path.of("update-beta.json"))) {
-            return;
-        }
+    void betaManifestIsSigned() throws Exception {
+        assertTrue(Files.isRegularFile(Path.of("update-beta.json")),
+                "update-beta.json 必须存在");
         JsonObject json = manifest("update-beta.json");
         assertTrue(json.has("sig"), "update-beta.json 必须带签名");
         assertTrue(Updater.verifyManifest(canonical(json), json.get("sig").getAsString(),

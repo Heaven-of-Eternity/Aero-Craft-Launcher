@@ -664,6 +664,7 @@ public final class ModpackExportWizard {
                 zip.finish();
                 completed = true;   // 回调必须等 zip 流关闭后再触发，否则读到的 zip 不完整
             } catch (Exception ex) {
+                completed = false;   // close() 失败时不能同时报成功
                 try {
                     Files.deleteIfExists(target);
                 } catch (Exception ignored) {   // 图标/尺寸/可选数据，失败不影响主流程

@@ -39,7 +39,8 @@ class ConfigManagerLoadTest {
 
         LauncherConfig reloaded = new ConfigManager(tempDir).load();
         assertEquals(1, reloaded.getAccounts().size(), "账号不能被静默删除");
-        assertNotEquals("", reloaded.getAccounts().get(0).getAccessToken(),
-                "解不开时不能把令牌清空");
+        String token = reloaded.getAccounts().get(0).getAccessToken();
+        assertNotNull(token, "解不开时令牌不能是 null");
+        assertNotEquals("", token, "解不开时令牌不能是空串");
     }
 }
