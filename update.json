@@ -1,12 +1,12 @@
 {
-  "version": "1.04.11",
-  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.11/ACL-1.04.11.jar",
-  "jarsha1": "7a586fc9921be37bc414bc831244b41ddcf7f215",
+  "version": "1.04.12",
+  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.12/ACL-1.04.12.jar",
+  "jarsha1": "1a3122cf51b9582ee44c0cc54d031651622ebd10",
   "mirrors": [
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "ACL 1.04.11：发布拆成四个包——portable.zip / Setup.exe（需本机 JDK）与 portable-with-java.zip / Setup-with-java.exe（自带运行时）。",
-  "jarsha256": "0a40101d7ec5d994637169e490a115ba458009cd0e315df0137895dfcaa0dcc8",
-  "sig": "em5Qje+7LU4NtzMhV9XGlRhe8VMEBPx/bHh6SXTbzEp9R9CnBNW51oKZGDgxgS2Ug3nbMK7f55a4JxjG1eM9BA=="
+  "notes": "ACL 1.04.12：修复 with-java 包安装后丢失 runtime；完整包带 .bundled 身份标记，缺 runtime 时提示包不完整；导出整合包回调等 zip 关闭后触发。",
+  "jarsha256": "2b38127fcc51efb026786387b0e00cd220051c9004504f37321c86703d16304f",
+  "sig": "IV7bt6GteClw//Wf1/UGfBTuCCSHU+BZgtky2loYeltuyBeo120gfg97t2D7vVOdtX42afk9teVARnmWaoJvDg=="
 }
