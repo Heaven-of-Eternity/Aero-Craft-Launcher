@@ -1,5 +1,11 @@
 # 变更记录
 
+## 1.04.10
+
+- 发布包改为自包含：CI 用 `jlink` 生成运行时，`portable.zip`/`Setup.exe` 内置 Java，用户无需安装 JDK；
+- native launcher 优先使用 `runtime\bin\javaw.exe`，找不到时提示「安装包可能不完整」而不是引导安装 JDK；
+- README 更新使用/构建说明，不再写死版本号。
+
 ## 未发布
 
 - NBT 解析增加嵌套深度（512）与数组/列表长度上限，畸形 `level.dat` 抛 `IOException` 而不是 `StackOverflowError`/OOM；

@@ -24,14 +24,14 @@
 
 从 [Release](https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases) 下载：
 
-- `ACL-<版本>-portable.zip`：解压到任意目录，运行 `ACL.exe`；
-- `ACL-<版本>-Setup.exe`：安装到当前用户目录。
+- `ACL-<版本>-portable.zip`：解压到任意目录，运行 `ACL.exe`。**已内置 Java 运行时，无需安装 JDK**；
+- `ACL-<版本>-Setup.exe`：安装到当前用户目录，同样自带运行时。
 
 数据保存在 `ACL.exe` 同级的 `ACL-data`，卸载时直接删除该目录即可。
 
 ### 从源码运行
 
-需要 JDK 21，并设置 `JAVA_HOME`。
+仅从源码构建/运行时需要 JDK 21，并设置 `JAVA_HOME`；直接使用便携包或安装包不需要。
 
 ```bat
 git clone https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher.git
@@ -41,15 +41,15 @@ gradlew run
 
 常见问题：
 
-- 报“找不到 JAVA_HOME”：安装 JDK 21，把 `JAVA_HOME` 指向安装目录后重开终端；
+- 直接使用便携包不会出现“找不到 JAVA_HOME”；只有从源码运行才需要配置 `JAVA_HOME`；
 - 下载慢或 SSL 连接失败：在「设置 → 下载」切换下载源/镜像；
 - 启动游戏报 Java 版本不符：在「设置 → 游戏」里为实例指定 JDK 21。
 
 ## 构建
 
 ```bat
-gradlew installDist -PaclVersion=1.04.7
-tools\build-portable.bat 1.04.7
+gradlew installDist -PaclVersion=<版本>
+tools\build-portable.bat <版本>
 ```
 
 产物在 `build\install\` 与 `build\ACL-<版本>-portable.zip`。

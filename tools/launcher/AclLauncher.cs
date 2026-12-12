@@ -9,6 +9,9 @@ static class AclLauncher
     static List<string> Candidates()
     {
         var list = new List<string>();
+        // 自包含包：运行时在 <启动器目录>\runtime\bin
+        list.Add(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
+            "runtime", "bin", "javaw.exe"));
         foreach (var env in new[] { "JAVA_HOME", "JDK_HOME" })
         {
             var v = Environment.GetEnvironmentVariable(env);
@@ -131,17 +134,27 @@ static class AclLauncher
         string java = FindBest();
         if (java == null)
         {
-            var r = System.Windows.Forms.MessageBox.Show(
-                "未找到 Java 21 或更高版本。\n\n是否打开 Java 下载页面？",
+            System.Windows.Forms.MessageBox.Show(
+                "安装包可能不完整，请重新下载。\n\n"
+                + "（从源码运行时才需要自行安装 JDK 21 并设置 JAVA_HOME）",
                 "Aero Craft Launcher",
-                System.Windows.Forms.MessageBoxButtons.YesNo,
-                System.Windows.Forms.MessageBoxIcon.Warning);
-            if (r == System.Windows.Forms.DialogResult.Yes)
-                Process.Start("https://adoptium.net/temurin/releases/?version=21");
+                System.Windows.Forms.MessageBoxButtons.OK,
+                System.Windows.Forms.MessageBoxIcon.Error);
             return;
         }
         var dir = AppDomain.CurrentDomain.BaseDirectory;
-        var app = Path.Combine(dir, "app");
+        var bundledRuntime = Path.Combine(dir, "runtime");
+        // 自包含包：lib/* + lib/javafx/*；旧版：app/*（javafx jar 已平铺）
+        string classPath;
+        if (Directory.Exists(bundledRuntime))
+        {
+            classPath = Path.Combine(dir, "lib", "*") + ";"
+                    + Path.Combine(dir, "lib", "javafx", "*");
+        }
+        else
+        {
+            classPath = Path.Combine(dir, "app", "*");
+        }
         // 用 java.exe + CREATE_NO_WINDOW：javaw 没有控制台，子进程（浏览器）会启动后立即退出
         var psi = new ProcessStartInfo(java.Replace("javaw.exe", "java.exe"))
         {
@@ -156,7 +169,7 @@ static class AclLauncher
         sb.Append("-XX:+UseSerialGC -Xss512k -XX:-UsePerfData ");
         sb.Append("-Dprism.vsync=true ");
         sb.Append("-Dacl.home=\"").Append(Path.Combine(dir, "ACL-data")).Append("\" ");
-        sb.Append("-cp \"").Append(Path.Combine(app, "*")).Append("\" ");
+        sb.Append("-cp \"").Append(classPath).Append("\" ");
         sb.Append("com.mclauncher.Main");
         foreach (var a in args) sb.Append(" ").Append(a);
         psi.Arguments = sb.ToString();
