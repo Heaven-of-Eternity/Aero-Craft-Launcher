@@ -1,12 +1,12 @@
 {
-  "version": "1.04.12",
-  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.12/ACL-1.04.12.jar",
-  "jarsha1": "1a3122cf51b9582ee44c0cc54d031651622ebd10",
+  "version": "1.05",
+  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.05/ACL-1.05.jar",
+  "jarsha1": "1acecff45df2b6d6f7cd9cb05ab561c32236dd9a",
   "mirrors": [
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "ACL 1.04.12：修复 with-java 包安装后丢失 runtime；完整包带 .bundled 身份标记，缺 runtime 时提示包不完整；导出整合包回调等 zip 关闭后触发。",
-  "jarsha256": "2b38127fcc51efb026786387b0e00cd220051c9004504f37321c86703d16304f",
-  "sig": "IV7bt6GteClw//Wf1/UGfBTuCCSHU+BZgtky2loYeltuyBeo120gfg97t2D7vVOdtX42afk9teVARnmWaoJvDg=="
+  "notes": "ACL 1.05：config 包首次补齐测试（加密往返/坏密文不清空/保存语义/并发保存），ConfigManager 支持注入数据目录，同一 JVM 并发保存不再抛锁冲突；四包矩阵与自包含运行时沿用 1.04.12。",
+  "jarsha256": "e19c0ca48676e81dc0e9a67788f2c2a43a5d7204c508b9a11403e3c5d1ec83ea",
+  "sig": "cUgago0LV8L6wOZwq14239kBovNVBdiz+yC3s2heq+6mENhWOJfpITjjBwhnCgvMjmK4aC/CNnB+yWg5MmvgAg=="
 }
