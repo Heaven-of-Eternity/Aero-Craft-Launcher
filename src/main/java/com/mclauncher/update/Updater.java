@@ -127,6 +127,8 @@ public final class Updater {
         if (!verifyManifest(canonical, sig, publicKey())) {
             throw new IllegalStateException("更新清单签名无效或缺失，已拒绝更新");
         }
+        com.mclauncher.AuditLog.write("update", "manifest verified version=" + version
+                + " digest=" + digest.substring(0, Math.min(12, digest.length())));
         if (!isNewer(version)) {
             return null;
         }
