@@ -16,6 +16,7 @@ public final class SingleInstance {
     private static FileChannel channel;
     private static FileLock lock;
     private static Path lockFile;
+    private static Path pidFile;
 
     private SingleInstance() {
     }
@@ -57,12 +58,19 @@ public final class SingleInstance {
                 channel = null;
                 return false;
             }
-            channel.write(java.nio.ByteBuffer.wrap(
-                    String.valueOf(ProcessHandle.current().pid()).getBytes()));
+            // 锁区域在 Windows 上不可被其它进程读取，PID 单独写一个不加锁的文件
+            pidFile = home.resolveSibling("launcher.pid");
+            try {
+                Files.writeString(pidFile, String.valueOf(ProcessHandle.current().pid()));
+                pidFile.toFile().deleteOnExit();
+            } catch (IOException pidFailed) {
+                AuditLog.write("instance-lock", "pid write failed: " + pidFailed);
+            }
             return true;
         } catch (IOException e) {
             AuditLog.write("instance-lock", "acquire failed: " + e);
-            return true;   // 锁文件不可用时不阻断启动（宁可多开也不打不开）
+            // 刻意 fail open：锁文件所在磁盘不可写时，宁可多开也不要让启动器打不开
+            return true;
         }
     }
 
@@ -77,6 +85,9 @@ public final class SingleInstance {
 
     public static void release() {
         try {
+            if (pidFile != null) {
+                Files.deleteIfExists(pidFile);
+            }
             if (lock != null) {
                 lock.release();
             }
@@ -92,10 +103,14 @@ public final class SingleInstance {
     /** 读取锁文件里记录的 PID，用于提示 */
     public static String runningPid() {
         try {
-            if (lockFile == null || !Files.isRegularFile(lockFile)) {
+            Path pid = pidFile;
+            if (pid == null) {
+                pid = AppHome.home().resolve("launcher.pid");
+            }
+            if (!Files.isRegularFile(pid)) {
                 return "";
             }
-            return Files.readString(lockFile).trim();
+            return Files.readString(pid).trim();
         } catch (Exception e) {
             return "";
         }

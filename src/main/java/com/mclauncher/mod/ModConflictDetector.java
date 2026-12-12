@@ -163,8 +163,10 @@ public final class ModConflictDetector {
                         if (!name.endsWith(".jar") || !name.contains("jars/")) {
                             continue;
                         }
-                        try (var in = zf.getInputStream(e);
-                             ZipFile inner = new ZipFile(toTemp(in))) {
+                        java.io.File tmpJar = null;
+                        try (var in = zf.getInputStream(e)) {
+                            tmpJar = toTemp(in);
+                            try (ZipFile inner = new ZipFile(tmpJar)) {
                             ZipEntry fmj = inner.getEntry("fabric.mod.json");
                             if (fmj == null) {
                                 continue;
@@ -175,7 +177,12 @@ public final class ModConflictDetector {
                             if (m.find()) {
                                 ids.add(m.group(1).toLowerCase(Locale.ROOT));
                             }
+                            }
                         } catch (Exception ignored) {
+                        } finally {
+                            if (tmpJar != null) {
+                                Files.deleteIfExists(tmpJar.toPath());
+                            }
                         }
                     }
                 } catch (Exception ignored) {
@@ -189,7 +196,7 @@ public final class ModConflictDetector {
     /** 嵌套 jar 不能直接从 ZipFile 读，先落到临时文件 */
     private static java.io.File toTemp(InputStream in) throws IOException {
         java.io.File tmp = java.io.File.createTempFile("acl-jij", ".jar");
-        tmp.deleteOnExit();
+        tmp.deleteOnExit();   // 兜底：正常路径在 finally 里删除
         Files.copy(in, tmp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         return tmp;
     }
