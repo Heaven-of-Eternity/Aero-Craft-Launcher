@@ -1,12 +1,12 @@
 {
-  "version": "1.04.5",
-  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.5/ACL-1.04.5.jar",
-  "jarsha1": "c6fbd274e2eb728c194d8ec9167fa487e8e7ed90",
+  "version": "1.04.6",
+  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.6/ACL-1.04.6.jar",
+  "jarsha1": "acb43a95462dfab4a79cc63e52dab79a3a662b1b",
   "mirrors": [
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "ACL 1.04.5",
-  "jarsha256": "ebad19a3083486795afa3d649970cb44833ecc6730b90887479a4fcadb575fe1",
-  "sig": "yQHZoOF/Ws2Q7Zmk2CvonZVtfL+lolPq6kNRSnr78wD4FgT2dM5QvCjkw0I+oBuhUzOmMbCsCMqzQHwle2fWBw=="
+  "notes": "ACL 1.04.6：启动失败面板、导航崩溃防护、下载线程统一入口、日志脱敏与迁移、更新清单签名",
+  "jarsha256": "52b537b0afce1789f4038a891752df1e8993664843ab7c19f3735eddefd60ab7",
+  "sig": "winVEyV29/xovxXT5JrnLLQTqXqkQNjIVdOPhGd99F5F7SG2dGsLonGHLDieiVSoHXoVL5ogdJN4sGe+7u/3CA=="
 }
