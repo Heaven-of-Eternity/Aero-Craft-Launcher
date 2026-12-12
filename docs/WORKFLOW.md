@@ -29,6 +29,12 @@ git push origin main
 git push origin v1.4.x
 ```
 
+发布前给清单签名（私钥 `%USERPROFILE%\.acl-update-signing.pk8`，公钥固定在 `Updater.UPDATE_PUBLIC_KEY`）：
+
+```
+java -cp "build\install\MinecraftLauncher\lib\*" tools/SignManifest.java update.json
+```
+
 推送 tag 后 `.github/workflows/release.yml` 会先执行 `gradlew test`，再构建 `ACL-<版本>-Setup.exe`、`ACL-<版本>-portable.zip`、`ACL-<版本>.jar` 并上传到 Release。
 
 发布后更新 `update.json`：

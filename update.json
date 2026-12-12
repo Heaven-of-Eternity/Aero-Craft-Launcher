@@ -7,5 +7,6 @@
   ],
   "force": false,
   "notes": "ACL 1.04.5",
-  "jarsha256": "ebad19a3083486795afa3d649970cb44833ecc6730b90887479a4fcadb575fe1"
+  "jarsha256": "ebad19a3083486795afa3d649970cb44833ecc6730b90887479a4fcadb575fe1",
+  "sig": "S0UqmvxR2FVP0mgpC9cxBctX+rMLzX73QZ8yEJYHpgR742dX8GPuOIuczFvtP07mFTeLg8wnLA13kzOcjD2dDQ=="
 }

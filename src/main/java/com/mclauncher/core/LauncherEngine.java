@@ -239,6 +239,9 @@ public class LauncherEngine {
      */
     public void launch(LauncherConfig config, VersionInfo version, AuthResult auth,
                        String authlibServer, Consumer<String> log, Runnable onExit) throws Exception {
+        requireSafeArgument("用户名", auth.username(), 64);
+        requireSafeArgument("UUID", auth.uuid(), 64);
+        requireSafeArgument("访问令牌", auth.accessToken(), 8192);
         if (auth.accessToken() != null && auth.accessToken().startsWith("enc:v1:")) {
             throw new IllegalArgumentException(
                     "账号令牌无法解密（更换过计算机名或用户名？）。请到账号页重新登录后再启动。");
@@ -537,6 +540,23 @@ public class LauncherEngine {
         return candidates.get(0);
     }
 
+    /** 拒绝控制字符/引号，避免参数被命令行解析器改写 */
+    static void requireSafeArgument(String label, String value, int maxLength) {
+        if (value == null) {
+            return;
+        }
+        if (value.length() > maxLength) {
+            throw new IllegalArgumentException(label + "过长（" + value.length() + " 字符）");
+        }
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c < 0x20 || c == 0x7f || c == '"') {
+                throw new IllegalArgumentException(label + "包含非法字符（第 "
+                        + (i + 1) + " 位）");
+            }
+        }
+    }
+
     /** Windows CreateProcess 上限 32767，留 4.7k 余量 */
     static boolean commandTooLong(int length) {
         return length > 28000;
@@ -574,14 +594,7 @@ public class LauncherEngine {
 
     /** 按空白切分命令（支持引号包裹的一段） */
     private static List<String> splitCommand(String raw) {
-        List<String> tokens = new ArrayList<>();
-        if (raw == null || raw.isBlank()) {
-            return tokens;
-        }
-        for (String token : raw.trim().split("\\s+")) {
-            tokens.add(token);
-        }
-        return tokens;
+        return com.mclauncher.core.CommandLineTokenizer.split(raw);
     }
 
     /** 执行用户自定义命令：Windows 走 cmd /c，其它走 sh -c；输出写入日志 */

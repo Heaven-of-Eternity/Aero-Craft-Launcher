@@ -246,7 +246,10 @@ public class LauncherApplication extends Application {
                     if (info != null && !info.version().equals(updateCfg.getIgnoredUpdateVersion())) {
                         Platform.runLater(() -> showUpdateToast(sceneRoot, info, updateCfg));
                     }
-                } catch (Exception ignored) {
+                } catch (Exception ex) {
+                    com.mclauncher.AuditLog.write("update", "check failed: " + ex.getMessage());
+                    Platform.runLater(() -> com.mclauncher.ui.Toast.show(sceneRoot,
+                            "更新检查失败：" + ex.getMessage()));
                 }
             }, "update-checker");
             updater.setDaemon(true);

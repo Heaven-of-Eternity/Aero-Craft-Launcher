@@ -175,7 +175,7 @@ public class ArgumentsBuilder {
             if (raw == null || raw.isBlank()) {
                 continue;
             }
-            for (String arg : raw.trim().split("\\s+")) {
+            for (String arg : com.mclauncher.core.CommandLineTokenizer.split(raw)) {
                 if (!arg.isBlank()) {
                     userJvm.add(arg);
                 }

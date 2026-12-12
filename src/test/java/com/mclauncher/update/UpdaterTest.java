@@ -17,13 +17,35 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class UpdaterTest {
 
+    private static java.security.KeyPair signingKey;
+
+    @org.junit.jupiter.api.BeforeAll
+    static void makeKey() throws Exception {
+        signingKey = java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+    }
+
+    private static String sign(String canonical) {
+        try {
+            java.security.Signature sig = java.security.Signature.getInstance("Ed25519");
+            sig.initSign(signingKey.getPrivate());
+            sig.update(canonical.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.Base64.getEncoder().encodeToString(sig.sign());
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private HttpServer server;
     private final List<String> requests = new ArrayList<>();
     private byte[] payload = new byte[]{1, 2, 3, 4, 5};
     private boolean corruptSha256;
+    private boolean tamperAfterSigning;
 
     @BeforeEach
     void start() throws Exception {
+        System.setProperty("acl.update.pubkey",
+                java.util.Base64.getEncoder().encodeToString(
+                        signingKey.getPublic().getEncoded()));
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/update.json", ex -> {
             requests.add(ex.getRequestURI().toString());
@@ -39,10 +61,15 @@ class UpdaterTest {
             if (corruptSha256) {
                 sha256 = ("00" + sha256);
             }
-            String json = "{\"version\":\"9.9.9\",\"jar\":\"http://127.0.0.1:"
-                    + server.getAddress().getPort() + "/acl.jar\",\"jarsha1\":\""
-                    + sha + "\",\"jarsha256\":\"" + sha256
-                    + "\",\"force\":false,\"notes\":\"测试\"}";
+            String jarUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/acl.jar";
+            String canonical = Updater.canonicalPayload("9.9.9", jarUrl, sha256, false,
+                    "测试", java.util.List.of());
+            String sig = sign(canonical);
+            String notes = tamperAfterSigning ? "被篡改" : "测试";
+            String json = "{\"version\":\"9.9.9\",\"jar\":\"" + jarUrl
+                    + "\",\"jarsha1\":\"" + sha + "\",\"jarsha256\":\"" + sha256
+                    + "\",\"force\":false,\"notes\":\"" + notes
+                    + "\",\"sig\":\"" + sig + "\"}";
             byte[] body = json.getBytes();
             ex.sendResponseHeaders(200, body.length);
             try (OutputStream out = ex.getResponseBody()) {
@@ -61,6 +88,14 @@ class UpdaterTest {
     @AfterEach
     void stop() {
         server.stop(0);
+        System.clearProperty("acl.update.pubkey");
+    }
+
+    @Test
+    void rejectsManifestWithoutValidSignature() throws Exception {
+        tamperAfterSigning = true;
+        String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/update.json";
+        assertThrows(IllegalStateException.class, () -> Updater.check(url));
     }
 
     private static String sha256Of(byte[] data) throws Exception {

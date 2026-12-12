@@ -34,6 +34,10 @@ import java.util.List;
  */
 public final class Updater {
 
+    /** 更新清单签名公钥（Ed25519 / X.509 Base64）；私钥不在仓库内 */
+    private static final String UPDATE_PUBLIC_KEY =
+            "MCowBQYDK2VwAyEA1gZcf+lKgcrmDEvxzRjtiKEZZwWSEhUf1VXWsQQB8Yg=";
+
     /** 更新镜像前缀（设置里可配），下载失败时追加为回退地址 */
     private static volatile String mirrorBase = "";
 
@@ -114,7 +118,16 @@ public final class Updater {
         String sha256 = json.has("jarsha256") ? json.get("jarsha256").getAsString() : "";
         boolean force = json.has("force") && json.get("force").getAsBoolean();
         String notes = json.has("notes") ? json.get("notes").getAsString() : "";
-        if (version == null || jar == null || !isNewer(version)) {
+        if (version == null || jar == null) {
+            return null;
+        }
+        String sig = json.has("sig") ? json.get("sig").getAsString() : "";
+        String digest = !sha256.isBlank() ? sha256 : sha1;
+        String canonical = canonicalPayload(version, jar, digest, force, notes, mirrorsFor(json));
+        if (!verifyManifest(canonical, sig, publicKey())) {
+            throw new IllegalStateException("更新清单签名无效或缺失，已拒绝更新");
+        }
+        if (!isNewer(version)) {
             return null;
         }
         java.util.List<String> mirrors = new java.util.ArrayList<>();
@@ -126,6 +139,56 @@ public final class Updater {
             }
         }
         return new UpdateInfo(version, jar, sha1, sha256, force, notes, mirrors);
+    }
+
+    private static java.util.List<String> mirrorsFor(JsonObject json) {
+        java.util.List<String> mirrors = new java.util.ArrayList<>();
+        if (json.has("mirrors") && json.get("mirrors").isJsonArray()) {
+            for (var el : json.getAsJsonArray("mirrors")) {
+                if (el.isJsonPrimitive() && !el.getAsString().isBlank()) {
+                    mirrors.add(el.getAsString());
+                }
+            }
+        }
+        return mirrors;
+    }
+
+    /** 生产内置公钥（测试用于校验仓库里的 update.json 签名） */
+    static String pinnedPublicKey() {
+        return UPDATE_PUBLIC_KEY;
+    }
+
+    /** 测试可覆盖公钥；生产使用内置常量 */
+    private static String publicKey() {
+        String override = System.getProperty("acl.update.pubkey");
+        return override == null || override.isBlank() ? UPDATE_PUBLIC_KEY : override.trim();
+    }
+
+    /** 签名载荷：清单里所有影响更新行为的字段，按固定顺序拼成文本 */
+    static String canonicalPayload(String version, String jar, String digest,
+                                   boolean force, String notes,
+                                   java.util.List<String> mirrors) {
+        return version + "\n" + jar + "\n" + digest + "\n" + force + "\n"
+                + (notes == null ? "" : notes) + "\n"
+                + String.join(",", mirrors == null ? java.util.List.of() : mirrors);
+    }
+
+    /** 供测试注入公钥；signature 为 Base64 */
+    static boolean verifyManifest(String canonical, String sigBase64, String publicKeyBase64) {
+        if (sigBase64 == null || sigBase64.isBlank() || publicKeyBase64 == null) {
+            return false;
+        }
+        try {
+            byte[] keyBytes = java.util.Base64.getDecoder().decode(publicKeyBase64);
+            java.security.PublicKey key = java.security.KeyFactory.getInstance("Ed25519")
+                    .generatePublic(new java.security.spec.X509EncodedKeySpec(keyBytes));
+            java.security.Signature verifier = java.security.Signature.getInstance("Ed25519");
+            verifier.initVerify(key);
+            verifier.update(canonical.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return verifier.verify(java.util.Base64.getDecoder().decode(sigBase64));
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /** 语义化比较：远端 > 本地 才算有更新 */

@@ -22,10 +22,10 @@
 | 3 | `core/LauncherEngine.java:83,108,120` | classpath 兜底补丁硬编码 `';'`，非 Windows 平台会拼坏 | P1 |
 | 4 | `core/LogSanitizer.java:30` | ~~邮箱脱敏只 `toLowerCase`~~ 已改为 `***@domain`；两套实现仍并存 | 已修复 |
 | 5 | `tools/installer/Installer.cs:31-46` | 枚举全机 `java.exe/javaw.exe`，命令行含目标路径即 Kill，波及 IDE/CI/其他会话 | P1 |
-| 6 | `core/ArgumentsBuilder.java` | 参数经字符串模板展开，无 argv 级转义；路径含空格/引号时依赖手写引号 | P1 |
+| 6 | `core/ArgumentsBuilder.java` | 用户参数改为引号感知拆词（`CommandLineTokenizer`），账号字段拒绝控制字符/引号 | 已修复 |
 | 7 | `download/` 四套下载实现 | 校验行为不一致：`DownloadManager` 校验 sha1，`HttpFileDownloader`/`DownloadCenter.download()`/`ForgeLibraryPrefetcher` 不校验 | P1 |
 | 8 | `version/IntegrityCheck.java` | 基准值本地自生成；已降级文案为「文件缺失/损坏检测」 | 已修复（降级） |
-| 9 | `update/Updater.java` | SHA-256 已支持并优先；**清单签名仍未做**，同一攻击面可改清单与包 | 部分修复 |
+| 9 | `update/Updater.java` | SHA-256 + Ed25519 清单签名（公钥内置，`tools/SignManifest.java` 签发） | 已修复 |
 | 10 | `AppHome` / `ConfigManager` | 日志路径已统一走 `AppHome.home()`；数据根仍是两套解析，`ConfigManager.HOME` 为 `static final` | 部分修复 |
 | 11 | `styles/theme.css` | 11.8k 行、同名规则重复（`.hmcl-card` 5 次），靠后写覆盖先写 | P2 |
 | 12 | `ui/SettingsPage.java` / `HmclSettingsPage.java` | 隔离开关已删；内存滑块与 `recommendedMemoryMb()` 仍两份 | 部分修复 |
