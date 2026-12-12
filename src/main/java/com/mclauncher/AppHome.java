@@ -122,6 +122,12 @@ public final class AppHome {
         return home;
     }
 
+    /** 仅测试：重置解析状态，便于用不同 -Dacl.home 重复初始化 */
+    public static synchronized void resetForTest() {
+        home = null;
+        portable = false;
+    }
+
     public static boolean isPortable() {
         init();
         return portable;

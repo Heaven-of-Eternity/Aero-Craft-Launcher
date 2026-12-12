@@ -1,5 +1,10 @@
 # 变更记录
 
+## 未发布
+
+- `ConfigManager` 改为实例级路径并提供测试构造器；同一 JVM 并发保存时不再抛 `OverlappingFileLockException`；
+- 新增 5 个 `config` 包测试（加密往返、坏密文不清空、保存语义、加载损坏、并发保存、数据根解析），测试总数 78 → 92。
+
 ## 1.04.11
 
 - 发布拆成四个包：`portable.zip` / `Setup.exe`（需本机 JDK）与 `portable-with-java.zip` / `Setup-with-java.exe`（自带运行时）。

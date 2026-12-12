@@ -21,8 +21,26 @@ import java.nio.file.StandardCopyOption;
  */
 public class ConfigManager {
 
-    /** 启动器数据根目录：%APPDATA%\ACL（无 APPDATA 时退回用户主目录） */
-    private static final Path HOME = resolveHome();
+    /** 启动器数据根目录（默认 %APPDATA%\ACL；测试可显式指定） */
+    private final Path home;
+    private final Path configPath;
+    private final Path defaultGameDir;
+    /** 旧版配置：工作目录下的 acl-config.json / launcher-config.json，仅用于一次性迁移 */
+    private final Path legacyLocal;
+    private final Path legacyConfig;
+
+    public ConfigManager() {
+        this(resolveHome());
+    }
+
+    /** 测试用：显式指定数据目录 */
+    ConfigManager(Path home) {
+        this.home = home;
+        this.configPath = home.resolve(AppInfo.ID + "-config.json");
+        this.defaultGameDir = home.resolve("minecraft");
+        this.legacyLocal = Paths.get(AppInfo.ID + "-config.json");
+        this.legacyConfig = Paths.get("launcher-config.json");
+    }
 
     private static Path resolveHome() {
         String portable = System.getProperty("acl.home");
@@ -33,24 +51,16 @@ public class ConfigManager {
                 System.getProperty("user.home")), "ACL");
     }
 
-    /** 配置文件：acl-config.json（固定路径） */
-    private static final Path CONFIG_PATH = HOME.resolve(AppInfo.ID + "-config.json");
-    /** 旧版配置：工作目录下的 acl-config.json / launcher-config.json，仅用于一次性迁移 */
-    private static final Path LEGACY_LOCAL = Paths.get(AppInfo.ID + "-config.json");
-    private static final Path LEGACY_CONFIG_PATH = Paths.get("launcher-config.json");
-    /** 默认游戏目录：%APPDATA%\ACL\minecraft */
-    private static final Path DEFAULT_GAME_DIR = HOME.resolve("minecraft");
-
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
     /** 读取配置；文件缺失或损坏时回退到默认配置。新文件不存在时兼容读取旧配置文件，不丢既有设置 */
     public LauncherConfig load() {
-        LauncherConfig config = read(CONFIG_PATH);
+        LauncherConfig config = read(configPath);
         if (config == null) {
-            config = read(LEGACY_LOCAL);
+            config = read(legacyLocal);
         }
         if (config == null) {
-            config = read(LEGACY_CONFIG_PATH);
+            config = read(legacyConfig);
         }
         if (config == null) {
             config = new LauncherConfig();
@@ -91,7 +101,7 @@ public class ConfigManager {
      */
     public boolean save(LauncherConfig config) {
         try {
-            Files.createDirectories(HOME);
+            Files.createDirectories(home);
             normalizeGameDir(config);
             // 写盘前临时加密账号令牌与 CurseForge Key，内存里仍保持明文
             String plainKey = config.getCurseForgeApiKey();
@@ -106,21 +116,17 @@ public class ConfigManager {
                     a.setRefreshToken(encryptOrFail(a.getRefreshToken()));
                 }
                 // 原子写：先写临时文件再替换，避免多开时互相写坏 JSON
-                Path tmp = CONFIG_PATH.getParent().resolve("acl-config.json.tmp");
-                Path lockFile = CONFIG_PATH.getParent().resolve("acl-config.lock");
+                Path tmp = configPath.getParent().resolve("acl-config.json.tmp");
+                Path lockFile = configPath.getParent().resolve("acl-config.lock");
                 Files.writeString(tmp, gson.toJson(config), StandardCharsets.UTF_8);
                 try (var ch = java.nio.channels.FileChannel.open(lockFile,
                         java.nio.file.StandardOpenOption.CREATE,
                         java.nio.file.StandardOpenOption.WRITE);
                      var ignored = ch.lock()) {
-                    try {
-                        Files.move(tmp, CONFIG_PATH,
-                                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-                                java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-                    } catch (Exception atomicFailed) {
-                        Files.move(tmp, CONFIG_PATH,
-                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    }
+                    replaceAtomically(tmp);
+                } catch (java.nio.channels.OverlappingFileLockException sameJvm) {
+                    // 同一个 JVM 里的并发保存：通道锁不可重入，退化为文件级原子替换
+                    replaceAtomically(tmp);
                 }
                 return true;
             } catch (ConfigSaveException encryptFailed) {
@@ -140,6 +146,18 @@ public class ConfigManager {
         } catch (IOException e) {
             reportFailure("保存配置失败（准备目录）：" + e.getMessage());
             return false;
+        }
+    }
+
+    /** 临时文件替换到正式路径：优先原子移动，失败退回普通替换 */
+    private void replaceAtomically(Path tmp) throws IOException {
+        try {
+            Files.move(tmp, configPath,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        } catch (Exception atomicFailed) {
+            Files.move(tmp, configPath,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -201,7 +219,7 @@ public class ConfigManager {
     private void normalizeGameDir(LauncherConfig config) {
         String raw = config.getGameDir();
         if (raw == null || raw.isBlank()) {
-            config.setGameDir(DEFAULT_GAME_DIR.toString());
+            config.setGameDir(defaultGameDir.toString());
             return;
         }
         Path configured = Paths.get(raw);
@@ -210,20 +228,20 @@ public class ConfigManager {
         }
         Path legacy = configured.toAbsolutePath();
         try {
-            Files.createDirectories(HOME);
-            if (Files.isDirectory(legacy) && !Files.exists(DEFAULT_GAME_DIR)) {
+            Files.createDirectories(home);
+            if (Files.isDirectory(legacy) && !Files.exists(defaultGameDir)) {
                 try {
-                    Files.move(legacy, DEFAULT_GAME_DIR);
-                    System.err.println("[ACL] 已迁移游戏目录: " + legacy + " -> " + DEFAULT_GAME_DIR);
+                    Files.move(legacy, defaultGameDir);
+                    System.err.println("[ACL] 已迁移游戏目录: " + legacy + " -> " + defaultGameDir);
                 } catch (IOException moveFailed) {
-                    copyTree(legacy, DEFAULT_GAME_DIR);
+                    copyTree(legacy, defaultGameDir);
                     System.err.println("[ACL] 已复制游戏目录（移动失败）: " + moveFailed.getMessage());
                 }
             }
         } catch (IOException ignored) {
             // 迁移失败不阻塞启动，用户仍可在设置里手动指定目录
         }
-        config.setGameDir(DEFAULT_GAME_DIR.toString());
+        config.setGameDir(defaultGameDir.toString());
     }
 
     private void copyTree(Path from, Path to) throws IOException {
