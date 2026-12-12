@@ -1,6 +1,6 @@
 # 变更记录
 
-## 未发布
+## 1.05
 
 - `ConfigManager` 改为实例级路径并提供测试构造器；同一 JVM 并发保存时不再抛 `OverlappingFileLockException`；
 - 新增 5 个 `config` 包测试（加密往返、坏密文不清空、保存语义、加载损坏、并发保存、数据根解析），测试总数 78 → 92。
@@ -15,7 +15,7 @@
 - native launcher 优先使用 `runtime\bin\javaw.exe`，找不到时提示「安装包可能不完整」而不是引导安装 JDK；
 - README 更新使用/构建说明，不再写死版本号。
 
-## 未发布
+## 1.05
 
 - NBT 解析增加嵌套深度（512）与数组/列表长度上限，畸形 `level.dat` 抛 `IOException` 而不是 `StackOverflowError`/OOM；
 - `WorldInfo.read` 接住 `Error` 并记录审计日志，存档损坏时返回「读取失败（存档可能损坏）」；
