@@ -7,7 +7,9 @@
 - 新增 `NbtReaderLimitsTest` 覆盖深度攻击、超大数组、负长度；
 - `SkinHeadUtil` 头像响应上限 2 MB，`VideoWallpaper` 高度上限 2160；
 - `NbtWriter` 增加对称的深度上限（512），避免写出读不回来的 NBT；
-- `ModConflictDetector` 两处循环内正则提为 `static final`，与同文件风格统一。
+- `ModConflictDetector` 两处循环内正则提为 `static final`，与同文件风格统一；
+- 启动器 JVM 参数改为常驻 GUI 配置：`-Xms512M -Xmx1G`、G1GC、恢复 C2；
+- 图标加载失败写入审计日志，不再静默回退默认图标。
 
 ## 1.04.7（2026-12-12）
 

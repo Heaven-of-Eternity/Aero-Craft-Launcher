@@ -149,9 +149,10 @@ static class AclLauncher
             CreateNoWindow = true,
             WorkingDirectory = dir
         };
+        // 常驻 GUI：堆给足、开 C2、用 G1；不要用命令行工具那套 256M/SerialGC/C1-only
         var sb = new System.Text.StringBuilder();
-        sb.Append("-Xms64M -Xmx256M -XX:MaxMetaspaceSize=128M -XX:ReservedCodeCacheSize=64M ");
-        sb.Append("-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:-UsePerfData ");
+        sb.Append("-Xms512M -Xmx1G -XX:MaxMetaspaceSize=256M ");
+        sb.Append("-XX:+UseG1GC -XX:+UseStringDeduplication -XX:-UsePerfData ");
         sb.Append("-Dprism.vsync=true ");
         sb.Append("-Dacl.home=\"").Append(Path.Combine(dir, "ACL-data")).Append("\" ");
         sb.Append("-cp \"").Append(Path.Combine(app, "*")).Append("\" ");

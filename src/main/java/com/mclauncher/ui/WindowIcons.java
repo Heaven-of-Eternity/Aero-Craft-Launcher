@@ -19,9 +19,16 @@ public final class WindowIcons {
         }
         for (String path : ICONS) {
             var url = WindowIcons.class.getResource(path);
-            if (url != null) {
-                stage.getIcons().add(new Image(url.toExternalForm()));
+            if (url == null) {
+                continue;
             }
+            Image image = new Image(url.toExternalForm());
+            if (image.isError()) {
+                // 静默加载失败会让任务栏回退成默认图标，这里至少留一条记录
+                com.mclauncher.AuditLog.write("ui", "icon load failed: " + path);
+                continue;
+            }
+            stage.getIcons().add(image);
         }
     }
 }
