@@ -151,9 +151,9 @@ static class AclLauncher
         };
         // 常驻 GUI：堆给足、开 C2、用 G1；不要用命令行工具那套 256M/SerialGC/C1-only
         var sb = new System.Text.StringBuilder();
-        sb.Append("-Xms128M -Xmx1G -XX:MaxMetaspaceSize=256M ");
-        sb.Append("-XX:+UseG1GC -XX:+UseStringDeduplication ");
-        sb.Append("-XX:G1PeriodicGCInterval=300000 -XX:-UsePerfData ");
+        // 小堆 + 少线程：SerialGC 免去 G1 的 RS/GC 线程开销，Xss512k 已用 NBT 512 层验证
+        sb.Append("-Xms96M -Xmx512M -XX:MaxMetaspaceSize=128M ");
+        sb.Append("-XX:+UseSerialGC -Xss512k -XX:-UsePerfData ");
         sb.Append("-Dprism.vsync=true ");
         sb.Append("-Dacl.home=\"").Append(Path.Combine(dir, "ACL-data")).Append("\" ");
         sb.Append("-cp \"").Append(Path.Combine(app, "*")).Append("\" ");
