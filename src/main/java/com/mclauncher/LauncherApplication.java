@@ -55,6 +55,7 @@ public class LauncherApplication extends Application {
     private void buildFailureScene(Stage original, Throwable error, java.nio.file.Path crashFile) {
         // 原窗口可能是 TRANSPARENT 无边框样式，失败面板另开一个正常窗口
         javafx.stage.Stage stage = new javafx.stage.Stage();
+        com.mclauncher.ui.WindowIcons.apply(stage);
         stage.setTitle(AppInfo.title() + "（启动失败）");
         javafx.scene.control.Label title = new javafx.scene.control.Label("启动器启动失败");
         title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
@@ -153,13 +154,7 @@ public class LauncherApplication extends Application {
         stage.initStyle(StageStyle.TRANSPARENT);
         stage.setTitle(AppInfo.title());
         // 应用图标：主用 256，另附 64/32 供任务栏与标题栏缩放
-        for (String icon : new String[]{"/images/icon.png", "/images/icon-64.png",
-                "/images/icon-32.png"}) {
-            var url = LauncherApplication.class.getResource(icon);
-            if (url != null) {
-                stage.getIcons().add(new javafx.scene.image.Image(url.toExternalForm()));
-            }
-        }
+        com.mclauncher.ui.WindowIcons.apply(stage);
         stage.setMinWidth(900);
         stage.setMinHeight(600);
 

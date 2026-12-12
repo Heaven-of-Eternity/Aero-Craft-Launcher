@@ -1046,6 +1046,7 @@ public class LaunchPage extends VBox {
     /** 启动游戏后自动弹出的日志窗口（与下载页共用同一个 LogConsole 实例） */
     private void showLogWindow() {
         javafx.stage.Stage stage = new javafx.stage.Stage();
+        com.mclauncher.ui.WindowIcons.apply(stage);
         stage.initModality(javafx.stage.Modality.NONE);
         if (getScene() != null) {
             stage.initOwner(getScene().getWindow());
