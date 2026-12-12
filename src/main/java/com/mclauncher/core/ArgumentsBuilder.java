@@ -1,6 +1,7 @@
 package com.mclauncher.core;
 
 import com.mclauncher.auth.AuthResult;
+import com.mclauncher.AppInfo;
 import com.mclauncher.config.LauncherConfig;
 import com.mclauncher.version.VersionChain;
 import com.mclauncher.version.VersionInfo;
@@ -233,8 +234,8 @@ public class ArgumentsBuilder {
         dict.put("native.props", nativeProps);
 
         dict.put("launcher.identity", config.isAllowGamePatches()
-                ? List.of("-Dminecraft.launcher.brand=marvis-launcher",
-                          "-Dminecraft.launcher.version=1.0.0")
+                ? List.of("-Dminecraft.launcher.brand=" + AppInfo.BRAND,
+                          "-Dminecraft.launcher.version=" + AppInfo.VERSION)
                 : List.of());
         dict.put("classpath", one(buildClassPath(version, gameDir, config)));
         dict.put("main.class", one(version.getMainClass()));

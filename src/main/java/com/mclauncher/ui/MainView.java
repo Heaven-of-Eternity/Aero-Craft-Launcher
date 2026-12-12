@@ -121,7 +121,7 @@ public class MainView {
 
     private final LaunchPage launchPage;
     private final DownloadPage downloadPage;
-    private final HmclSettingsPage hmclSettingsPage;
+    private final GameOptionsPage hmclSettingsPage;
     private final TunnelPage tunnelPage;
     private final AccountPage accountPage;
     private final InstancePage instancePage;
@@ -140,7 +140,7 @@ public class MainView {
     public MainView() {
         configManager = new ConfigManager();
         config = configManager.load();
-        HmclSettingsPage.prefetchAvatars();
+        GameOptionsPage.prefetchAvatars();
         javafx.application.Platform.runLater(this::consumePendingLaunch);
         if (!config.getBackupDir().isBlank()) {
             com.mclauncher.version.InstanceBackup.setRoot(
@@ -171,7 +171,7 @@ public class MainView {
                 downloadLog, this::onVersionInstalled, this::openLoaderSelect,
                 this::openModVersions);
         SettingsPage appearancePage = new SettingsPage(config, configManager, launchLog);
-        hmclSettingsPage = new HmclSettingsPage(config, configManager, appearancePage,
+        hmclSettingsPage = new GameOptionsPage(config, configManager, appearancePage,
                 () -> {
                     if (launchNavRef != null) {
                         selectNav(launchNavRef);

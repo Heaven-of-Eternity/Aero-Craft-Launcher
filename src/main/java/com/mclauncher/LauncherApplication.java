@@ -379,8 +379,8 @@ public class LauncherApplication extends Application {
                 "z0z0r4", "HMCL-dev", "Hex-Dragon"};
         Thread t = new Thread(() -> {
             for (String user : users) {
-                String url = com.mclauncher.ui.HmclSettingsPage.githubAvatar(user);
-                java.nio.file.Path target = com.mclauncher.ui.HmclSettingsPage.avatarCacheFile(url);
+                String url = com.mclauncher.ui.GameOptionsPage.githubAvatar(user);
+                java.nio.file.Path target = com.mclauncher.ui.GameOptionsPage.avatarCacheFile(url);
                 if (java.nio.file.Files.isRegularFile(target)) {
                     continue;
                 }

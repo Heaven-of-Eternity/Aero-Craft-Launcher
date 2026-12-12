@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /** 设置页（HMCL 风格）：左侧分类 + 右侧分组行。外观分类复用原有设置页。 */
-public final class HmclSettingsPage extends HBox {
+public final class GameOptionsPage extends HBox {
     private final LauncherConfig config;
     private final ConfigManager configManager;
     private final Node appearancePage;
@@ -33,7 +33,7 @@ public final class HmclSettingsPage extends HBox {
 
     private final Runnable openDownloadCenter;
 
-    public HmclSettingsPage(LauncherConfig config, ConfigManager configManager,
+    public GameOptionsPage(LauncherConfig config, ConfigManager configManager,
                             Node appearancePage, Runnable onBack,
                             Runnable openDownloadCenter) {
         this.config = config;
@@ -809,7 +809,7 @@ public final class HmclSettingsPage extends HBox {
         // 品牌区：直接画矢量字母标记（无底纹、无描边），小尺寸下也不会出现"白框里的缩小图标"
         javafx.scene.Node monogram;
         // 关于页与任务栏使用同一张图标（白底 + 细线 A），保证两处完全一致
-        var iconUrl = HmclSettingsPage.class.getResource("/images/icon.png");
+        var iconUrl = GameOptionsPage.class.getResource("/images/icon.png");
         if (iconUrl != null) {
             javafx.scene.image.ImageView mark = new javafx.scene.image.ImageView(
                     new javafx.scene.image.Image(iconUrl.toExternalForm(), 88, 88, true, true));
@@ -937,7 +937,7 @@ public final class HmclSettingsPage extends HBox {
                         img = new javafx.scene.image.Image(cached.toUri().toString(), 68, 68, true, true);
                     } else if (url.startsWith("classpath:")) {
                         java.nio.file.Files.createDirectories(cached.getParent());
-                        try (var in = HmclSettingsPage.class.getResourceAsStream(
+                        try (var in = GameOptionsPage.class.getResourceAsStream(
                                 url.substring("classpath:".length()))) {
                             if (in != null) {
                                 java.nio.file.Files.copy(in, cached);
@@ -962,7 +962,7 @@ public final class HmclSettingsPage extends HBox {
 
     private static String avatarUrl(String file) {
         // 用 classpath 前缀，交给 loadAvatar 按输入流读取，避免 jar: URL 加载失败
-        var u = HmclSettingsPage.class.getResource("/images/avatars/" + file);
+        var u = GameOptionsPage.class.getResource("/images/avatars/" + file);
         return u == null ? null : "classpath:/images/avatars/" + file;
     }
 
@@ -1054,7 +1054,7 @@ public final class HmclSettingsPage extends HBox {
                     java.nio.file.Path cached = avatarCacheFile(url);
                     java.nio.file.Files.createDirectories(cached.getParent());
                     if (!java.nio.file.Files.isRegularFile(cached)) {
-                        try (var in = HmclSettingsPage.class.getResourceAsStream(
+                        try (var in = GameOptionsPage.class.getResourceAsStream(
                                 url.substring("classpath:".length()))) {
                             if (in == null) {
                                 return;
@@ -2488,7 +2488,7 @@ public final class HmclSettingsPage extends HBox {
         javafx.scene.Scene scene = new javafx.scene.Scene(root);
         scene.setFill(javafx.scene.paint.Color.TRANSPARENT);
         scene.getStylesheets().add(
-                HmclSettingsPage.class.getResource("/styles/theme.css").toExternalForm());
+                GameOptionsPage.class.getResource("/styles/theme.css").toExternalForm());
         // 独立 Scene 必须注入主题调色板，否则 -mc-* 解析不到会退回蓝灰默认色
         try {
             String palette = com.mclauncher.ui.ThemeManager.palette(

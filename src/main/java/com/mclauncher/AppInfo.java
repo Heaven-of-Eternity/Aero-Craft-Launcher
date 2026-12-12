@@ -13,6 +13,9 @@ public final class AppInfo {
     /** 对外全称 */
     public static final String FULL = "Aero Craft Launcher";
 
+    /** 游戏日志/命令行里展示的产品名 */
+    public static final String BRAND = FULL;
+
     /** 小写标识：数据目录/日志文件名/User-Agent 使用 */
     public static final String ID = "acl";
 

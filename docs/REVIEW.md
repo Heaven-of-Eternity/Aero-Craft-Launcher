@@ -16,7 +16,7 @@
 |---|---|---|
 | 更新包 SHA-1 + 未签名清单，清单可走镜像 | `Updater.java:51-54,223-240`（SHA-256 优先；清单签名未做） | 部分修复 |
 | 「启用版本隔离」勾选框无效 | `ui/SettingsPage.java:377-381`（已删除），`config/LauncherConfig.java:329` | 已修复（入口只留设置→游戏） |
-| 下载 Java 后列表不刷新 | `ui/HmclSettingsPage.java:1565, 1578, 1429` | 未修复 |
+| 下载 Java 后列表不刷新 | `ui/GameOptionsPage.java:1565, 1578, 1429` | 未修复 |
 | 搜索结果无序号，旧响应覆盖新结果；缓存键缺 MC 版本 | `ui/ModResourcePage.java:560, 564-568, 614-638` | 未修复 |
 | 完整性校验基准值由本地自生成 | `IntegrityCheck.java:13-16`（已降级为「文件缺失/损坏检测」并改文案） | 已修复（语义降级） |
 | CI 打包不执行测试 | `.github/workflows/release.yml:21-24`（已加 test） | 已修复 |
@@ -27,9 +27,9 @@
 
 ## P2
 
-- `HmclSettingsPage` 2,824 行 / 124 方法，`InstanceDetailPage` 2,330 / 114，`LaunchPage` 1,854 / 105，均无测试；
+- `GameOptionsPage` 2,824 行 / 124 方法，`InstanceDetailPage` 2,330 / 114，`LaunchPage` 1,854 / 105，均无测试；
 - `styles/theme.css` 11,801 行，`.hmcl-card` 定义 4 次、`.instance-card` 4 次、`.combo-box-popup` 28 处；
-- `SettingsPage` 与 `HmclSettingsPage` 双写配置；
+- `SettingsPage` 与 `GameOptionsPage` 双写配置；
 - 380 处 `catch (... ignored)`；
 - 产品名四套并存（`ACL` / `Aero Craft Launcher` / `MinecraftLauncher` / `TestPackB`）；
 - 版本比较把 `1.4` 与 `1.04` 判为相同（`Updater.java:133-171`）；

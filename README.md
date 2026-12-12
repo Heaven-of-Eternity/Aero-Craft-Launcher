@@ -1,60 +1,76 @@
-# ACL
+# Aero Craft Launcher
 
-Minecraft Java 版启动器，Java 21 + JavaFX，主要面向 Windows。
+[![Release](https://img.shields.io/github/v/release/Heaven-of-Eternity/Aero-Craft-Launcher)](https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-## 功能
+> 基于 Java 21 + JavaFX 的 Minecraft 启动器，专注实例隔离与加载器兼容，数据目录跟随程序（便携模式）。
 
-- 安装游戏版本与加载器（Fabric / Quilt / Forge / NeoForge）；
-- 从 Modrinth、CurseForge 安装模组、整合包、资源包、光影、数据包；
-- 实例管理：独立 `mods` / 存档 / 配置，导入导出整合包，实例与存档备份；
+![主界面](docs/screenshots/main.png)
+![实例详情](docs/screenshots/instance.png)
+
+## 特性
+
+- 实例独立 `mods` / 存档 / 配置，多个版本互不干扰；
+- 安装游戏版本与加载器：Fabric / Quilt / Forge / NeoForge；
+- 从 Modrinth、CurseForge 双源安装模组、整合包、资源包、光影、数据包；
 - 账号：微软正版、离线、皮肤站（authlib），支持更换皮肤与披风；
 - 联机：FRP 隧道、陶瓦联机；
-- 诊断：日志分级、导出诊断包、崩溃分析、一键修复 Java。
+- 诊断：日志分级、导出诊断包、崩溃分析、一键修复 Java；
+- 更新清单带 Ed25519 签名，包体校验 SHA-256。
 
-## 运行
+## 快速开始
+
+### 直接使用
+
+从 [Release](https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases) 下载：
+
+- `ACL-<版本>-portable.zip`：解压到任意目录，运行 `ACL.exe`；
+- `ACL-<版本>-Setup.exe`：安装到当前用户目录。
+
+数据保存在 `ACL.exe` 同级的 `ACL-data`，卸载时直接删除该目录即可。
+
+### 从源码运行
 
 需要 JDK 21，并设置 `JAVA_HOME`。
 
 ```bat
+git clone https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher.git
+cd Aero-Craft-Launcher
 gradlew run
 ```
 
+常见问题：
+
+- 报“找不到 JAVA_HOME”：安装 JDK 21，把 `JAVA_HOME` 指向安装目录后重开终端；
+- 下载慢或 SSL 连接失败：在「设置 → 下载」切换下载源/镜像；
+- 启动游戏报 Java 版本不符：在「设置 → 游戏」里为实例指定 JDK 21。
+
 ## 构建
 
-可运行目录：
-
 ```bat
-gradlew installDist -PaclVersion=1.4.x
+gradlew installDist -PaclVersion=1.04.7
+tools\build-portable.bat 1.04.7
 ```
 
-产物在 `build\install\MinecraftLauncher\`，整个目录拷走即可运行。
+产物在 `build\install\` 与 `build\ACL-<版本>-portable.zip`。
 
-便携包（自动编译 `ACL.exe` 并打包）：
+## 开发
 
 ```bat
-tools\build-portable.bat 1.4.x
+gradlew test
 ```
 
-输出 `build\ACL-1.4.x-portable.zip`。
-
-安装器由 CI 在推送 `v*` tag 时构建，见 [docs/WORKFLOW.md](docs/WORKFLOW.md)。
-
-## 目录
-
-结构说明见 [docs/STRUCTURE.md](docs/STRUCTURE.md)，已知代码问题见 [docs/REVIEW.md](docs/REVIEW.md)。
-
-## 数据
-
-默认放在启动器旁边的 `ACL-data`，包含配置、日志、缓存和 `minecraft` 游戏目录。账号令牌与 CurseForge Key 落盘前加密，日志中的 token 会被替换为 `***`。
-
-可用 `-Dacl.home=路径` 指定其它位置。
+- 代码约定见 [AGENTS.md](AGENTS.md)
+- 已知问题与不修理由见 [FINDINGS.md](FINDINGS.md)
+- 目录结构见 [docs/STRUCTURE.md](docs/STRUCTURE.md)
+- 发布流程见 [docs/WORKFLOW.md](docs/WORKFLOW.md)
 
 ## 已知问题
 
 - 仅在 Windows 11 上验证；
-- GitHub 下载地址在部分网络下不稳定，更新与下载可能失败重试；
-- 界面仍在打磨，遇到问题欢迎提 issue。
+- 部分显卡驱动下 Forge/NeoForge 早期窗口报 OpenGL 错误，启动器已自动关闭早期窗口，仍异常时请更新显卡驱动；
+- Zulu JDK 25 在部分版本上启动不稳定，推荐使用 JDK 21。
 
 ## 许可
 
-GPL-3.0，见 [LICENSE](LICENSE)。第三方项目与数据说明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+GPL-3.0，见 [LICENSE](LICENSE)。

@@ -1,0 +1,31 @@
+# 变更记录
+
+## 1.04.7（2026-12-12）
+
+- 更新清单签名载荷抽出 `ManifestPayload`，签发端与客户端共用同一实现；
+- `VersionWatcher` 恢复 `ENTRY_CREATE` / `ENTRY_DELETE` 的 INFO 日志（`ENTRY_MODIFY` 仍为 DEBUG）；
+- 新增 TaskItem 线程行为测试，确认后台写入经 FX 线程生效；
+- 发布流程增加 CI 失败诊断摘要。
+
+## 1.04.6（2026-12-12）
+
+- 更新清单改用 Ed25519 签名，校验失败拒绝更新；SHA-256 优先；
+- 新增 `MIN_SIGNED_VERSION` 逃生阀，避免漏签导致全员断更；
+- 公开密钥覆盖开关仅限 `-Dacl.selftest=true`；
+- 启动失败面板：区分 `Error`/`Exception`，改用独立窗口，支持导出诊断包；
+- 导航滑块 NaN 防护，新增 `-Dacl.selftest.nanPill` 自检开关；
+- 下载任务属性写入统一走 `TaskItem.onFx()`；
+- 账号令牌解密失败标记 `needsRelogin`，启动前拦截坏令牌；微软重复登录按 UUID 复用；
+- 配置保存失败返回 `boolean` 并弹 Toast（`ConfigSaveException`）；
+- 审计日志新增 `--username` / `--uuid` / `-Duser.name` 脱敏，启动时清洗历史日志；
+- `game-launch.log`、`download-errors.log` 迁移到数据根并纳入诊断包；
+- 旧配置、旧日志自动迁移并归档脱敏；
+- 搜索请求加入序号，缓存键补 MC 版本，缓存改为 LRU；
+- 完整性检测文案降级为「文件缺失/损坏检测」；
+- CI 改为 `gradlew build installDist`，发布前跑测试与 `verifyNoPersonalData`。
+
+## 更早
+
+- 更新包校验从 SHA-1 升级为 SHA-256 优先；
+- 删除重复的「版本隔离」开关，统一到设置 → 游戏；
+- 移除仓库内的构建产物、测试夹具与旧打包脚本。
