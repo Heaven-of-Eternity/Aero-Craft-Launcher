@@ -43,6 +43,14 @@ public final class ModConflictDetector {
     private static final Pattern TOML_STR =
             Pattern.compile("(?m)^\\s*([A-Za-z0-9_]+)\\s*=\\s*\"([^\"]*)\"");
 
+    /** 嵌套 jar 里的 fabric.mod.json id */
+    private static final Pattern NESTED_MOD_ID =
+            Pattern.compile("\"id\"\\s*:\\s*\"([^\"]+)\"");
+
+    /** JSON/TOML 里的裸 key */
+    private static final Pattern JSON_KEY =
+            Pattern.compile("\"([A-Za-z0-9_.\\-]+)\"\\s*:");
+
     private ModConflictDetector() {
     }
 
@@ -173,7 +181,7 @@ public final class ModConflictDetector {
                             }
                             String json = new String(inner.getInputStream(fmj).readAllBytes(),
                                     StandardCharsets.UTF_8);
-                            Matcher m = Pattern.compile("\"id\"\\s*:\\s*\"([^\"]+)\"").matcher(json);
+                            Matcher m = NESTED_MOD_ID.matcher(json);
                             if (m.find()) {
                                 ids.add(m.group(1).toLowerCase(Locale.ROOT));
                             }
@@ -305,7 +313,7 @@ public final class ModConflictDetector {
             }
         }
         String body = json.substring(brace + 1, Math.min(end, json.length()));
-        Matcher m = Pattern.compile("\"([A-Za-z0-9_.\\-]+)\"\\s*:").matcher(body);
+        Matcher m = JSON_KEY.matcher(body);
         while (m.find()) {
             keys.add(m.group(1));
         }
