@@ -1,12 +1,12 @@
 {
-  "version": "1.04.10",
-  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.10/ACL-1.04.10.jar",
-  "jarsha1": "59e0d76bf77fb21e5ef3b4755f23e4ab2729c1b1",
+  "version": "1.04.11",
+  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.11/ACL-1.04.11.jar",
+  "jarsha1": "7a586fc9921be37bc414bc831244b41ddcf7f215",
   "mirrors": [
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "ACL 1.04.10：发布包自带 Java 运行时（portable/Setup 均无需安装 JDK）；任务栏图标、NBT 边界、内存参数等修复。",
-  "jarsha256": "ad37da008b0ad7b9c3cda175e8deebdeb45f960ccf938985b15e5c7d6ba6a0a3",
-  "sig": "pyRTWTwNjGhi5muP8SC65wuRppRgTRwPZ/lYfNyb0/Tvd/SrK0chwiInHDs0diPJSbjqT2WG3eyRq3cl5hzbBA=="
+  "notes": "ACL 1.04.11：发布拆成四个包——portable.zip / Setup.exe（需本机 JDK）与 portable-with-java.zip / Setup-with-java.exe（自带运行时）。",
+  "jarsha256": "0a40101d7ec5d994637169e490a115ba458009cd0e315df0137895dfcaa0dcc8",
+  "sig": "em5Qje+7LU4NtzMhV9XGlRhe8VMEBPx/bHh6SXTbzEp9R9CnBNW51oKZGDgxgS2Ug3nbMK7f55a4JxjG1eM9BA=="
 }
