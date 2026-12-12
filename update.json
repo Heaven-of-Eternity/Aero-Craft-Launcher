@@ -1,12 +1,12 @@
 {
-  "version": "1.04.9",
-  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.9/ACL-1.04.9.jar",
-  "jarsha1": "f58d37a9a4952f36735df0bce0baa39fb326cd48",
+  "version": "1.04.10",
+  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.10/ACL-1.04.10.jar",
+  "jarsha1": "59e0d76bf77fb21e5ef3b4755f23e4ab2729c1b1",
   "mirrors": [
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "ACL 1.04.9：任务栏按钮与图标修复、NBT/头像/壁纸边界限制、启动器内存参数优化（317MB）、单实例 PID 与临时文件清理。",
-  "jarsha256": "6db068feec9fe928e72c664a3028a7446da75fc00747d09f5eec501d3ca98b41",
-  "sig": "vEHNqwNJ8EBXgtw+gDPnhq+WlZECxaC+OruAbcVQ8TXcEWghOe8Y2tZOG9XQzmMmsKyPfORkvhJK6iIV/S/VCw=="
+  "notes": "ACL 1.04.10：发布包自带 Java 运行时（portable/Setup 均无需安装 JDK）；任务栏图标、NBT 边界、内存参数等修复。",
+  "jarsha256": "ad37da008b0ad7b9c3cda175e8deebdeb45f960ccf938985b15e5c7d6ba6a0a3",
+  "sig": "pyRTWTwNjGhi5muP8SC65wuRppRgTRwPZ/lYfNyb0/Tvd/SrK0chwiInHDs0diPJSbjqT2WG3eyRq3cl5hzbBA=="
 }
