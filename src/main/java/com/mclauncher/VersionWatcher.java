@@ -33,9 +33,15 @@ public final class VersionWatcher {
                             if (event.kind() == StandardWatchEventKinds.OVERFLOW) {
                                 continue;
                             }
-                            AuditLog.debug("watch", event.kind().name() + " "
+                            String detail = event.kind().name() + " "
                                     + event.context() + " @ "
-                                    + LocalDateTime.now().toLocalTime());
+                                    + LocalDateTime.now().toLocalTime();
+                            // 新增/删除是"文件去哪了"的证据，必须留 INFO；修改太频繁，降 DEBUG
+                            if (event.kind() == StandardWatchEventKinds.ENTRY_MODIFY) {
+                                AuditLog.debug("watch", detail);
+                            } else {
+                                AuditLog.write("watch", detail);
+                            }
                         }
                         key.reset();
                     } catch (InterruptedException e) {
@@ -47,7 +53,7 @@ public final class VersionWatcher {
             }, "versions-watcher");
             t.setDaemon(true);
             t.start();
-            AuditLog.debug("watch", "开始监视 " + versions);
+            AuditLog.write("watch", "开始监视 " + versions + "（启动快照见 versions）");
         } catch (Exception e) {
             AuditLog.debug("watch", "监视启动失败：" + e);
         }

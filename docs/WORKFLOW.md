@@ -35,6 +35,10 @@ git push origin v1.4.x
 java -cp "build\install\MinecraftLauncher\lib\*" tools/SignManifest.java update.json
 ```
 
+签名载荷由 `com.mclauncher.update.ManifestPayload` 生成，签发端与客户端共用同一实现。
+字段长度按 Java `String.length()`（UTF-16 code unit）计算，不是字节数——用其它语言
+手工签名时必须按这个口径，否则含中文的 `notes` 会导致签名对不上。
+
 推送 tag 后 `.github/workflows/release.yml` 会先执行 `gradlew test`，再构建 `ACL-<版本>-Setup.exe`、`ACL-<版本>-portable.zip`、`ACL-<版本>.jar` 并上传到 Release。
 
 发布后更新 `update.json`：

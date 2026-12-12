@@ -77,6 +77,7 @@ public class LauncherApplication extends Application {
                         gameDir = java.nio.file.Path.of(
                                 new com.mclauncher.config.ConfigManager().load().getGameDir());
                     } catch (Exception ignored) {
+                        // 读不到配置只是少一层实例日志，失败面板本身不能因此崩掉
                     }
                     com.mclauncher.AuditLog.exportBundle(file.toPath(), gameDir);
                     detail.setText("诊断包已导出：" + file);

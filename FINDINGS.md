@@ -13,6 +13,16 @@
 | `ConfigManager.reportFailure` | JavaFX 未初始化时 `Platform.runLater` 抛异常 | 捕获后回退 stderr |
 | `ModResourcePage` | 缓存命中不占序号、错误分支不校验序号 | 统一在 `doSearch` 入口占号，错误分支校验 |
 
+## 第五轮质检已修
+
+| 项 | 处理 |
+|---|---|
+| 签名载荷两份实现 | 抽出 `update/ManifestPayload`，`Updater` 与 `tools/SignManifest` 共用；`ManifestPayloadTest` 锁定编码 |
+| `watch` 降噪删掉证据 | `ENTRY_CREATE/DELETE` 恢复 INFO，`ENTRY_MODIFY` 留 DEBUG，启动行恢复 INFO |
+| NaN 防护无行为验证 | `TaskItemThreadingTest` 真实跑 FX 线程；`PillGeometryTest` + selftest 开关 |
+| `gameDir` 吞异常无注释 | 补注释说明属预期 |
+| 长度前缀口径未写文档 | `ManifestPayload` javadoc + `WORKFLOW.md` 注明按 `String.length()` |
+
 ## 待处理
 
 | # | 位置 | 问题 | 级别 |
@@ -32,3 +42,4 @@
 | 13 | `update/Updater.java:133-171` | `1.4` 与 `1.04` 判为同版本；`1.4.x` 落字符串比较 | P2 |
 | 14 | `ui/AccountPage.java:349`、`ui/IconLoader.java:198` | 死代码：`viewButton`、`clearCache` 无调用 | P2 |
 | 15 | 全仓 | 380 处 `catch (... ignored)`，其中 `normalizeGameDir`、`applyWindowOptions` 属用户可感知的静默失败 | P2 |
+| 16 | `VersionWatcher` | `ENTRY_MODIFY` 仍会频繁写 DEBUG，日志级别调到 DEBUG 时可能很大 | P2 |

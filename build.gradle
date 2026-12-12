@@ -196,6 +196,11 @@ tasks.register('slimImage') {
 }
 
 // 打包后检查：jar 中不得包含开发运行时产生的个人数据
+// JavaFX 测试需要非 headless；CI 无显示时测试会自行跳过
+tasks.named('test') {
+    systemProperty 'java.awt.headless', 'false'
+}
+
 tasks.register('verifyNoPersonalData') {
     dependsOn tasks.named('jar')
     doLast {

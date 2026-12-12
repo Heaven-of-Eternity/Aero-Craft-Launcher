@@ -18,6 +18,8 @@ import java.util.List;
  * 给更新清单签名。
  * 用法：java -cp "lib/*" tools/SignManifest.java update.json [privateKeyFile]
  * 私钥默认 %USERPROFILE%\.acl-update-signing.pk8（Base64 PKCS#8）。
+ * 载荷编码见 {@link com.mclauncher.update.ManifestPayload}：长度按 Java String.length()
+ * 计（UTF-16 code unit），不是字节数；用其它语言手工签名时必须按同一口径。
  */
 public final class SignManifest {
 
@@ -49,12 +51,9 @@ public final class SignManifest {
                 mirrors.add(el.getAsString());
             }
         }
-        StringBuilder canonicalBuilder = new StringBuilder();
-        for (String field : new String[]{version, jar, digest, String.valueOf(force),
-                notes, String.join(",", mirrors)}) {
-            canonicalBuilder.append(field.length()).append(':').append(field).append('\n');
-        }
-        String canonical = canonicalBuilder.toString();
+        // 与运行时校验共用同一实现（长度按 String.length()，不是字节数）
+        String canonical = com.mclauncher.update.ManifestPayload.canonical(
+                version, jar, digest, force, notes, mirrors);
         Signature signer = Signature.getInstance("Ed25519");
         signer.initSign(key);
         signer.update(canonical.getBytes(StandardCharsets.UTF_8));

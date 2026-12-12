@@ -182,13 +182,7 @@ public final class Updater {
     static String canonicalPayload(String version, String jar, String digest,
                                    boolean force, String notes,
                                    java.util.List<String> mirrors) {
-        StringBuilder sb = new StringBuilder();
-        for (String field : new String[]{version, jar, digest, String.valueOf(force),
-                notes == null ? "" : notes,
-                String.join(",", mirrors == null ? java.util.List.of() : mirrors)}) {
-            sb.append(field.length()).append(':').append(field).append('\n');
-        }
-        return sb.toString();
+        return ManifestPayload.canonical(version, jar, digest, force, notes, mirrors);
     }
 
     /** 供测试注入公钥；signature 为 Base64 */
