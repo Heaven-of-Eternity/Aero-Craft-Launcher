@@ -23,21 +23,31 @@ public final class NbtWriter {
             out.writeByte(10);
             writeString(out, "");
             for (Map.Entry<String, Object> e : root.entrySet()) {
-                writeTag(out, e.getKey(), e.getValue());
+                writeTag(out, e.getKey(), e.getValue(), 0);
             }
             out.writeByte(0);
         }
         Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }
 
-    private static void writeTag(DataOutputStream out, String name, Object value) throws IOException {
+    private static final int MAX_DEPTH = 512;
+
+    private static void writeTag(DataOutputStream out, String name, Object value, int depth)
+            throws IOException {
+        if (depth > MAX_DEPTH) {
+            throw new IOException("NBT 嵌套过深（>" + MAX_DEPTH + "），拒绝写入");
+        }
         int type = typeOf(value);
         out.writeByte(type);
         writeString(out, name);
-        writePayload(out, value);
+        writePayload(out, value, depth);
     }
 
-    private static void writePayload(DataOutputStream out, Object value) throws IOException {
+    private static void writePayload(DataOutputStream out, Object value, int depth)
+            throws IOException {
+        if (depth > MAX_DEPTH) {
+            throw new IOException("NBT 嵌套过深（>" + MAX_DEPTH + "），拒绝写入");
+        }
         if (value instanceof Byte b) {
             out.writeByte(b);
         } else if (value instanceof Short s) {
@@ -70,11 +80,11 @@ public final class NbtWriter {
             out.writeByte(elementType);
             out.writeInt(list.size());
             for (Object element : list) {
-                writePayload(out, element);
+                writePayload(out, element, depth + 1);
             }
         } else if (value instanceof Map<?, ?> map) {
             for (Map.Entry<?, ?> e : map.entrySet()) {
-                writeTag(out, String.valueOf(e.getKey()), e.getValue());
+                writeTag(out, String.valueOf(e.getKey()), e.getValue(), depth + 1);
             }
             out.writeByte(0);
         }

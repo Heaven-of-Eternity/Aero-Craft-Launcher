@@ -149,7 +149,9 @@ public final class VideoWallpaper {
                 }
                 int w = src.getWidth();
                 int h = src.getHeight();
-                double scale = Math.min(1.0, 960.0 / Math.max(1, w));
+                // 宽高同时设上限，避免极端宽高比分配超大缓冲区
+                double scale = Math.min(1.0, Math.min(960.0 / Math.max(1, w),
+                        2160.0 / Math.max(1, h)));
                 int tw = Math.max(1, (int) Math.round(w * scale));
                 int th = Math.max(1, (int) Math.round(h * scale));
                 if (target == null || outW != tw || outH != th) {
@@ -239,7 +241,9 @@ public final class VideoWallpaper {
                         }
                         int w = src.getWidth();
                         int h = src.getHeight();
-                        double scale = Math.min(1.0, 960.0 / Math.max(1, w));
+                        // 宽高同时设上限，避免极端宽高比分配超大缓冲区
+                double scale = Math.min(1.0, Math.min(960.0 / Math.max(1, w),
+                        2160.0 / Math.max(1, h)));
                         int tw = Math.max(1, (int) Math.round(w * scale));
                         int th = Math.max(1, (int) Math.round(h * scale));
                         if (target == null || outW != tw || outH != th) {

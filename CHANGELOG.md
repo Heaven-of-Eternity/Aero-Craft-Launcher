@@ -4,7 +4,9 @@
 
 - NBT 解析增加嵌套深度（512）与数组/列表长度上限，畸形 `level.dat` 抛 `IOException` 而不是 `StackOverflowError`/OOM；
 - `WorldInfo.read` 接住 `Error` 并记录审计日志，存档损坏时返回「读取失败（存档可能损坏）」；
-- 新增 `NbtReaderLimitsTest` 覆盖深度攻击、超大数组、负长度。
+- 新增 `NbtReaderLimitsTest` 覆盖深度攻击、超大数组、负长度；
+- `SkinHeadUtil` 头像响应上限 2 MB，`VideoWallpaper` 高度上限 2160；
+- `NbtWriter` 增加对称的深度上限（512），避免写出读不回来的 NBT。
 
 ## 1.04.7（2026-12-12）
 

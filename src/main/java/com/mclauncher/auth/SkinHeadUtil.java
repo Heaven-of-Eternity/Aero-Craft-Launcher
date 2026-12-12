@@ -33,6 +33,8 @@ import java.util.function.Consumer;
 public final class SkinHeadUtil {
 
     private static final int HEAD_SIZE = 40;
+    /** 头像响应上限：防止第三方头像源返回超大文件拖垮内存 */
+    private static final int MAX_AVATAR_BYTES = 2 * 1024 * 1024;
     /** 头像 API 基址（启动时由配置注入；空 = 不启用） */
     private static volatile String avatarApiBase = "";
     /** 头像 API 最近一次失败时间：5 分钟内不再重试，避免每次刷新都等超时 */
@@ -361,9 +363,12 @@ public final class SkinHeadUtil {
             }
             byte[] bytes;
             try (InputStream in = conn.getInputStream()) {
-                bytes = in.readAllBytes();
+                bytes = readLimited(in, MAX_AVATAR_BYTES);
             } finally {
                 conn.disconnect();
+            }
+            if (bytes == null) {
+                return null;
             }
             if (bytes.length == 0) {
                 return null;
@@ -386,6 +391,22 @@ public final class SkinHeadUtil {
         } catch (Exception ignored) {
             return null;
         }
+    }
+
+    /** 超限返回 null，调用方按"没有头像"处理 */
+    private static byte[] readLimited(InputStream in, int max) throws java.io.IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(8192);
+        byte[] buf = new byte[8192];
+        int total = 0;
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            total += n;
+            if (total > max) {
+                return null;
+            }
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
     }
 
     /** 正版：sessionserver 解析皮肤 URL → 下载 64x64 皮肤图 */
