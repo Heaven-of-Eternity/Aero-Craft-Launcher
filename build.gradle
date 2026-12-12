@@ -22,6 +22,8 @@ java {
 
 dependencies {
     implementation 'com.google.code.gson:gson:2.11.0'
+    // 任务栏：给 TRANSPARENT 窗口补 WS_EX_APPWINDOW
+    implementation 'net.java.dev.jna:jna:5.14.0'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
     // 版本 JSON 规则引擎（RuleEvaluator）解析 rules 用
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'

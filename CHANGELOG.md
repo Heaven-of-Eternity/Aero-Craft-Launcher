@@ -9,7 +9,8 @@
 - `NbtWriter` 增加对称的深度上限（512），避免写出读不回来的 NBT；
 - `ModConflictDetector` 两处循环内正则提为 `static final`，与同文件风格统一；
 - 启动器 JVM 参数改为 `-Xms96M -Xmx512M -XX:+UseSerialGC -Xss512k`，WorkingSet 从 572 MB 降到 317 MB；
-- 图标加载失败写入审计日志，不再静默回退默认图标。
+- 图标加载失败写入审计日志，不再静默回退默认图标；
+- 透明窗口补 `WS_EX_APPWINDOW` 与窗口类图标（JNA），任务栏按钮正常显示 ACL 图标。
 
 ## 1.04.7（2026-12-12）
 

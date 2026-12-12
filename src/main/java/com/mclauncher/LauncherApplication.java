@@ -97,6 +97,7 @@ public class LauncherApplication extends Application {
         javafx.scene.Scene scene = new javafx.scene.Scene(root, 640, 320);
         stage.setScene(scene);
         stage.show();
+        com.mclauncher.ui.TaskbarButton.ensure(stage);
         if (original != null && original.isShowing()) {
             original.hide();
         }
@@ -196,6 +197,7 @@ public class LauncherApplication extends Application {
         stage.setAlwaysOnTop(false);
         stage.setScene(scene);
         stage.show();
+        com.mclauncher.ui.TaskbarButton.ensure(stage);
         // 关闭窗口必须真正退出：托盘/AWT/下载线程会拖住进程，导致锁不释放、旧进程一直占着
         stage.setOnCloseRequest(e -> {
             // 看门狗：无论清理逻辑是否卡住，1.5 秒后强制结束进程
