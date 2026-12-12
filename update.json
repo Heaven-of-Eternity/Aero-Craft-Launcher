@@ -1,12 +1,12 @@
 {
-  "version": "1.04.7",
-  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.7/ACL-1.04.7.jar",
-  "jarsha1": "1f2f71f939c46d0cc82787930e8ee31489f07db4",
+  "version": "1.04.9",
+  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.9/ACL-1.04.9.jar",
+  "jarsha1": "f58d37a9a4952f36735df0bce0baa39fb326cd48",
   "mirrors": [
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "ACL 1.04.7：签名载荷共用实现、watch 日志恢复增删证据、任务进度 FX 线程行为测试",
-  "jarsha256": "580d3ad9d4f12e1c7c1f864d9237527b1914885256026d1e0c149d218d18a3ce",
-  "sig": "6E9A8zh7JbOsMaG1uJBtiX7C/YbQb88V2ZrtHfEaLmDy0xAZiyRE1wip+VAbCdjYVjVppZGy/ITdeH7y0KN9BQ=="
+  "notes": "ACL 1.04.9：任务栏按钮与图标修复、NBT/头像/壁纸边界限制、启动器内存参数优化（317MB）、单实例 PID 与临时文件清理。",
+  "jarsha256": "6db068feec9fe928e72c664a3028a7446da75fc00747d09f5eec501d3ca98b41",
+  "sig": "vEHNqwNJ8EBXgtw+gDPnhq+WlZECxaC+OruAbcVQ8TXcEWghOe8Y2tZOG9XQzmMmsKyPfORkvhJK6iIV/S/VCw=="
 }
