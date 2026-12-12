@@ -80,7 +80,10 @@ public record WorldInfo(
                 };
                 locked = NbtReader.bool(data, "DifficultyLocked", false);
             }
-        } catch (Exception ignored) {
+        } catch (Exception | StackOverflowError | OutOfMemoryError e) {
+            // level.dat 损坏（嵌套过深/长度异常）时不再让界面崩，返回带提示的默认值
+            com.mclauncher.AuditLog.write("world", "read failed: " + saveDir + " : " + e);
+            version = "读取失败（存档可能损坏）";
         }
         Path icon = saveDir.resolve("icon.png");
         return new WorldInfo(name, version, seed, sx, sy, sz, lastPlayed, playTime,
@@ -93,7 +96,8 @@ public record WorldInfo(
             Path dat = stream.filter(p -> p.getFileName().toString().endsWith(".dat"))
                     .findFirst().orElse(null);
             return dat == null ? null : NbtReader.readGzip(dat);
-        } catch (Exception e) {
+        } catch (Exception | StackOverflowError | OutOfMemoryError e) {
+            com.mclauncher.AuditLog.write("world", "level.dat read failed: " + dir + " : " + e);
             return null;
         }
     }
