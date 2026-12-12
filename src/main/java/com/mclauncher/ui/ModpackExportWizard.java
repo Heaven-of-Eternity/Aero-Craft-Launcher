@@ -640,6 +640,7 @@ public final class ModpackExportWizard {
                                java.util.function.Consumer<Path> onDone,
                                java.util.function.Consumer<Exception> onError) {
         Thread t = new Thread(() -> {
+            boolean completed = false;
             try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(
                     Files.newOutputStream(target)))) {
                 String root = "multimc".equals(type) ? ".minecraft/" : "overrides/";
@@ -661,9 +662,7 @@ public final class ModpackExportWizard {
                 writeManifest(zip, instanceDir, type, name, version, author, description,
                         selection, extras);
                 zip.finish();
-                if (onDone != null) {
-                    onDone.accept(target);
-                }
+                completed = true;   // 回调必须等 zip 流关闭后再触发，否则读到的 zip 不完整
             } catch (Exception ex) {
                 try {
                     Files.deleteIfExists(target);
@@ -672,6 +671,9 @@ public final class ModpackExportWizard {
                 if (onError != null) {
                     onError.accept(ex);
                 }
+            }
+            if (completed && onDone != null) {
+                onDone.accept(target);
             }
         }, "modpack-export");
         t.setDaemon(true);
