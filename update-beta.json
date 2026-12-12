@@ -1,10 +1,12 @@
 {
-  "version": "1.03-beta5.2",
-  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.03-beta5.2/ACL-1.03-beta5.2.jar",
-  "jarsha1": "8d63c2bb53ef871cf7f27e73297e3c2240a6673b",
+  "version": "1.04.8-beta1",
+  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.04.8-beta1/ACL-1.04.8-beta1.jar",
+  "jarsha1": "93a3eaada62660109a3774163a794738cdb8bb72",
   "mirrors": [
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "ACL 1.03-beta5.2"
+  "notes": "ACL 1.04.8-beta1：实例锁 PID 可读、嵌套 jar 临时文件清理、发布前收尾（改名/品牌/文档）。这是预览版，可在设置中切回稳定通道。",
+  "jarsha256": "fbb0968e60a31a94213c6dd369af36b0c5886fb18f4b619cc63dada59f016e28",
+  "sig": "KjA8pZWBSj2lSZ9OA6qm3c6WmL9BFcerRutGM1QPvkkTK4/IMV79ITj6lkGv6hxdjTY6ocVMxpvuujHPC4e8BQ=="
 }
