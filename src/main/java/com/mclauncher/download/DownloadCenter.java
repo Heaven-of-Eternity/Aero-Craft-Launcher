@@ -293,8 +293,8 @@ public final class DownloadCenter {
     /** 失败详情落盘，方便排查（%APPDATA%/ACL/download-errors.log） */
     private static void logFailure(String title, String msg, Throwable e) {
         try {
-            java.nio.file.Path f = java.nio.file.Path.of(
-                    System.getenv().getOrDefault("APPDATA", "."), "ACL", "download-errors.log");
+            java.nio.file.Path f = com.mclauncher.AppHome.home()
+                    .resolve("download-errors.log");
             java.nio.file.Files.createDirectories(f.getParent());
             StringBuilder sb = new StringBuilder();
             sb.append("=== ").append(java.time.LocalDateTime.now()).append(" | ").append(title)

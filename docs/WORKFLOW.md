@@ -37,7 +37,8 @@ git push origin v1.4.x
 {
   "version": "1.4.x",
   "jar": "https://github.com/.../releases/download/v1.4.x/ACL-1.4.x.jar",
-  "jarsha1": "<下载后算出的 SHA-1>"
+  "jarsha1": "<下载后算出的 SHA-1>",
+  "jarsha256": "<下载后算出的 SHA-256，优先校验>"
 }
 ```
 

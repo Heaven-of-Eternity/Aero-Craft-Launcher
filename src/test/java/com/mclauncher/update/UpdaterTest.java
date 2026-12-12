@@ -20,6 +20,7 @@ class UpdaterTest {
     private HttpServer server;
     private final List<String> requests = new ArrayList<>();
     private byte[] payload = new byte[]{1, 2, 3, 4, 5};
+    private boolean corruptSha256;
 
     @BeforeEach
     void start() throws Exception {
@@ -27,14 +28,21 @@ class UpdaterTest {
         server.createContext("/update.json", ex -> {
             requests.add(ex.getRequestURI().toString());
             String sha;
+            String sha256;
             try {
                 sha = shaOf(payload);
+                sha256 = sha256Of(payload);
             } catch (Exception e) {
                 sha = "";
+                sha256 = "";
+            }
+            if (corruptSha256) {
+                sha256 = ("00" + sha256);
             }
             String json = "{\"version\":\"9.9.9\",\"jar\":\"http://127.0.0.1:"
                     + server.getAddress().getPort() + "/acl.jar\",\"jarsha1\":\""
-                    + sha + "\",\"force\":false,\"notes\":\"测试\"}";
+                    + sha + "\",\"jarsha256\":\"" + sha256
+                    + "\",\"force\":false,\"notes\":\"测试\"}";
             byte[] body = json.getBytes();
             ex.sendResponseHeaders(200, body.length);
             try (OutputStream out = ex.getResponseBody()) {
@@ -53,6 +61,14 @@ class UpdaterTest {
     @AfterEach
     void stop() {
         server.stop(0);
+    }
+
+    private static String sha256Of(byte[] data) throws Exception {
+        Path tmp = Files.createTempFile("sha256", ".bin");
+        Files.write(tmp, data);
+        String s = Updater.sha256(tmp);
+        Files.deleteIfExists(tmp);
+        return s;
     }
 
     private static String shaOf(byte[] data) throws Exception {
@@ -80,6 +96,14 @@ class UpdaterTest {
         assertFalse(info.force());
         assertEquals("测试", info.notes());
         assertTrue(requests.get(0).contains("version="));
+    }
+
+    @Test
+    void downloadRejectsWrongSha256(@TempDir Path dir) throws Exception {
+        corruptSha256 = true;
+        String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/update.json";
+        Updater.UpdateInfo info = Updater.check(url);
+        assertThrows(IllegalStateException.class, () -> Updater.download(info, p -> { }));
     }
 
     @Test

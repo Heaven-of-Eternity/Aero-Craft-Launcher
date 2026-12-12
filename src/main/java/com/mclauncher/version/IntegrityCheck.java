@@ -10,6 +10,10 @@ import java.util.List;
  * 版本完整性校验：对客户端 jar 与版本 json 记录 SHA-256，
  * 启动前比对；文件缺失或哈希不符时给出明确提示。
  */
+/**
+ * 本地文件变更检测：安装时记录 jar/json 的 SHA-256，启动时比对。
+ * 只能发现文件缺失、截断或磁盘损坏——基准清单与文件同目录，挡不住有意篡改。
+ */
 public final class IntegrityCheck {
 
     private static final String FILE = ".acl-checksums";

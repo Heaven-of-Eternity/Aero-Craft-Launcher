@@ -26,6 +26,7 @@ import java.util.List;
  *   "version": "1.0.1",
  *   "jar": "https://github.com/you/ACL/releases/download/v1.0.1/ACL-1.0.1.jar",
  *   "jarsha1": "……",
+ *   "jarsha256": "……（优先使用）",
  *   "force": false,
  *   "notes": "修复若干问题"
  * }
@@ -48,8 +49,9 @@ public final class Updater {
     }
 
     /** 远端版本信息 */
-    public record UpdateInfo(String version, String jarUrl, String sha1, boolean force,
-                             String notes, java.util.List<String> mirrors) {
+    public record UpdateInfo(String version, String jarUrl, String sha1, String sha256,
+                             boolean force, String notes,
+                             java.util.List<String> mirrors) {
     }
 
     private Updater() {
@@ -109,6 +111,7 @@ public final class Updater {
         String version = json.has("version") ? json.get("version").getAsString() : null;
         String jar = json.has("jar") ? json.get("jar").getAsString() : null;
         String sha1 = json.has("jarsha1") ? json.get("jarsha1").getAsString() : "";
+        String sha256 = json.has("jarsha256") ? json.get("jarsha256").getAsString() : "";
         boolean force = json.has("force") && json.get("force").getAsBoolean();
         String notes = json.has("notes") ? json.get("notes").getAsString() : "";
         if (version == null || jar == null || !isNewer(version)) {
@@ -122,7 +125,7 @@ public final class Updater {
                 }
             }
         }
-        return new UpdateInfo(version, jar, sha1, force, notes, mirrors);
+        return new UpdateInfo(version, jar, sha1, sha256, force, notes, mirrors);
     }
 
     /** 语义化比较：远端 > 本地 才算有更新 */
@@ -218,12 +221,19 @@ public final class Updater {
             for (int attempt = 1; attempt <= 2; attempt++) {
                 try {
                     downloadOnce(url, target, progress);
-                    if (!info.sha1().isBlank()) {
+                    if (info.sha256() != null && !info.sha256().isBlank()) {
+                        String actual = sha256(target);
+                        if (!actual.equalsIgnoreCase(info.sha256())) {
+                            Files.deleteIfExists(target);
+                            throw new IllegalStateException("SHA-256 校验失败："
+                                    + url + "（可能被截断）");
+                        }
+                    } else if (!info.sha1().isBlank()) {
                         String actual = sha1(target);
                         if (!actual.equalsIgnoreCase(info.sha1())) {
                             Files.deleteIfExists(target);
                             throw new IllegalStateException("SHA-1 校验失败："
-                                    + url + "（可能被截断）");
+                                    + url + "（清单未提供 SHA-256，建议补充）");
                         }
                     }
                     return target;
@@ -422,6 +432,22 @@ public final class Updater {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    public static String sha256(Path file) throws Exception {
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        try (var in = java.nio.file.Files.newInputStream(file)) {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                md.update(buf, 0, n);
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (byte b : md.digest()) {
+            sb.append(String.format("%02x", b));
+        }
+        return sb.toString();
     }
 
     public static String sha1(Path file) throws Exception {

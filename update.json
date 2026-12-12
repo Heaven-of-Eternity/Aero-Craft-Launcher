@@ -6,5 +6,6 @@
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "ACL 1.04.5"
+  "notes": "ACL 1.04.5",
+  "jarsha256": "ebad19a3083486795afa3d649970cb44833ecc6730b90887479a4fcadb575fe1"
 }

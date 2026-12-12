@@ -620,7 +620,7 @@ public final class HmclSettingsPage extends HBox {
                         v -> save(c -> c.setOpenLogWindow(v))),
                 switchRow("输出调试日志", null, config.isOutputDebugLog(),
                         v -> save(c -> c.setOutputDebugLog(v))),
-                switchRow("不检查游戏完整性", null, config.isSkipGameIntegrityCheck(),
+                switchRow("跳过文件缺失/损坏检测", null, config.isSkipGameIntegrityCheck(),
                         v -> save(c -> c.setSkipGameIntegrityCheck(v))),
                 fieldRow("微软 client_id", "用于微软账号登录的应用 ID",
                         config.getMicrosoftClientId(), "Azure 公开客户端 ID",

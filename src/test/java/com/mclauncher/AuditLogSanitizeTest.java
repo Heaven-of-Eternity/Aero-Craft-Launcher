@@ -13,7 +13,9 @@ class AuditLogSanitizeTest {
         String out = AuditLog.sanitize(line);
         assertFalse(out.contains("eyJhbGciOiJSUzI1NiJ9"), out);
         assertTrue(out.contains("--accessToken ***"), out);
-        assertTrue(out.contains("--uuid 123"), out);
+        assertTrue(out.contains("--uuid ***"), out);
+        assertFalse(out.contains("a --accessToken"), out);
+        assertTrue(out.contains("--username ***"), out);
     }
 
     @Test
@@ -22,6 +24,14 @@ class AuditLogSanitizeTest {
         assertFalse(AuditLog.sanitize(json).contains("abc.def.ghi"));
         String bearer = "Authorization: Bearer abcdef123456";
         assertFalse(AuditLog.sanitize(bearer).contains("abcdef123456"));
+    }
+
+    @Test
+    void masksUserHomeAndUserName() {
+        String line = "-Duser.name=baiqingxia -Duser.home=C:\\Users\\bai";
+        String out = AuditLog.sanitize(line);
+        assertFalse(out.contains("baiqingxia"), out);
+        assertTrue(out.contains("-Duser.name=***"), out);
     }
 
     @Test

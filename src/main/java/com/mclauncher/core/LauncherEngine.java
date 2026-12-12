@@ -42,8 +42,8 @@ public class LauncherEngine {
     /** 把游戏输出同时写到文件，便于崩溃后离线排查 */
     private static synchronized void appendLaunchLog(String line) {
         try {
-            java.nio.file.Path f = java.nio.file.Path.of(
-                    System.getenv().getOrDefault("APPDATA", "."), "ACL", "game-launch.log");
+            java.nio.file.Path f = com.mclauncher.AppHome.home()
+                    .resolve("game-launch.log");
             java.nio.file.Files.writeString(f, line + System.lineSeparator(),
                     java.nio.charset.StandardCharsets.UTF_8,
                     java.nio.file.StandardOpenOption.CREATE,

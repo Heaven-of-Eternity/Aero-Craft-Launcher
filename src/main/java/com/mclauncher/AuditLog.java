@@ -136,7 +136,8 @@ public final class AuditLog {
         s = s.replaceAll("(?i)(refreshToken=)([^\\s&\"]+)", "$1***");
         s = s.replaceAll("(?i)(Bearer\\s+)([A-Za-z0-9._~+/-]+=*)", "$1***");
         s = s.replaceAll("(?i)(--username\\s+)(\\S+)", "$1***");
-        s = s.replaceAll("(?i)(--uuid\\s+)([0-9a-f-]{8,})", "$1***");
+        s = s.replaceAll("(?i)(--uuid\\s+)(\\S+)", "$1***");
+        s = s.replaceAll("(?i)(-Duser\\.name=)(\\S+)", "$1***");
         s = s.replaceAll("(?i)(-Duser\\.name=)(\\S+)", "$1***");
         s = s.replaceAll("eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}",
                 "***JWT***");

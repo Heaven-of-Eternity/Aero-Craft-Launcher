@@ -160,6 +160,13 @@ public final class AppHome {
             Path now = target.resolve("acl-config.json");
             if (Files.isRegularFile(old) && !Files.isRegularFile(now)) {
                 Files.copy(old, now);
+                // 旧文件不再装成活配置，避免两套数据分叉
+                try {
+                    String stamp = java.time.LocalDate.now().toString().replace("-", "");
+                    Files.move(old, old.resolveSibling("acl-config.json.migrated-" + stamp),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } catch (Exception ignored) {
+                }
             }
         } catch (Exception ignored) {   // 指针/写探测失败时按回退目录处理，属预期
         }

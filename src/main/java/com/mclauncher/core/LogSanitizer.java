@@ -27,7 +27,7 @@ public final class LogSanitizer {
         String out = line;
         out = TOKEN.matcher(out).replaceAll(m -> mask(m.group(1)) + "=******");
         out = SESSION.matcher(out).replaceAll(m -> mask(m.group(1)) + "=******");
-        out = EMAIL.matcher(out).replaceAll(m -> mask(m.group(1)) + "@" + m.group(2));
+        out = EMAIL.matcher(out).replaceAll(m -> "***@" + m.group(2));
         return out;
     }
 
