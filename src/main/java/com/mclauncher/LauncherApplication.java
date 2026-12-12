@@ -56,6 +56,7 @@ public class LauncherApplication extends Application {
         // 原窗口可能是 TRANSPARENT 无边框样式，失败面板另开一个正常窗口
         javafx.stage.Stage stage = new javafx.stage.Stage();
         com.mclauncher.ui.WindowIcons.apply(stage);
+        applyTaskbarIcon();
         stage.setTitle(AppInfo.title() + "（启动失败）");
         javafx.scene.control.Label title = new javafx.scene.control.Label("启动器启动失败");
         title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
@@ -98,6 +99,30 @@ public class LauncherApplication extends Application {
         stage.show();
         if (original != null && original.isShowing()) {
             original.hide();
+        }
+    }
+
+    /** AWT 任务栏图标：部分 Windows 组合下任务栏只认这里，不认 stage.getIcons() */
+    private static void applyTaskbarIcon() {
+        try {
+            if (!java.awt.Taskbar.isTaskbarSupported()) {
+                return;
+            }
+            // Windows 不支持 ICON_IMAGE，直接跳过，避免每次启动写一条失败日志
+            if (!java.awt.Taskbar.getTaskbar().isSupported(
+                    java.awt.Taskbar.Feature.ICON_IMAGE)) {
+                return;
+            }
+            var url = LauncherApplication.class.getResource("/images/icon.png");
+            if (url == null) {
+                return;
+            }
+            java.awt.Image image = javax.imageio.ImageIO.read(url);
+            if (image != null) {
+                java.awt.Taskbar.getTaskbar().setIconImage(image);
+            }
+        } catch (Throwable taskbarFailed) {
+            com.mclauncher.AuditLog.write("ui", "taskbar icon failed: " + taskbarFailed);
         }
     }
 
@@ -155,6 +180,7 @@ public class LauncherApplication extends Application {
         stage.setTitle(AppInfo.title());
         // 应用图标：主用 256，另附 64/32 供任务栏与标题栏缩放
         com.mclauncher.ui.WindowIcons.apply(stage);
+        applyTaskbarIcon();
         stage.setMinWidth(900);
         stage.setMinHeight(600);
 
