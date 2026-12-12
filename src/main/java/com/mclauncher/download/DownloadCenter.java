@@ -290,7 +290,7 @@ public final class DownloadCenter {
         wait.play();
     }
 
-    /** 失败详情落盘，方便排查（%APPDATA%/ACL/download-errors.log） */
+    /** 失败详情落盘，方便排查（数据根下的 download-errors.log） */
     private static void logFailure(String title, String msg, Throwable e) {
         try {
             java.nio.file.Path f = com.mclauncher.AppHome.home()

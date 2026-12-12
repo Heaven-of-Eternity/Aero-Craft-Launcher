@@ -49,8 +49,12 @@ public final class SignManifest {
                 mirrors.add(el.getAsString());
             }
         }
-        String canonical = version + "\n" + jar + "\n" + digest + "\n" + force + "\n"
-                + notes + "\n" + String.join(",", mirrors);
+        StringBuilder canonicalBuilder = new StringBuilder();
+        for (String field : new String[]{version, jar, digest, String.valueOf(force),
+                notes, String.join(",", mirrors)}) {
+            canonicalBuilder.append(field.length()).append(':').append(field).append('\n');
+        }
+        String canonical = canonicalBuilder.toString();
         Signature signer = Signature.getInstance("Ed25519");
         signer.initSign(key);
         signer.update(canonical.getBytes(StandardCharsets.UTF_8));

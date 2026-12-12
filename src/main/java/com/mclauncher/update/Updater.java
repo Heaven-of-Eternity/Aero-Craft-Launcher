@@ -124,8 +124,13 @@ public final class Updater {
         String sig = json.has("sig") ? json.get("sig").getAsString() : "";
         String digest = !sha256.isBlank() ? sha256 : sha1;
         String canonical = canonicalPayload(version, jar, digest, force, notes, mirrorsFor(json));
-        if (!verifyManifest(canonical, sig, publicKey())) {
-            throw new IllegalStateException("更新清单签名无效或缺失，已拒绝更新");
+        if (sig.isBlank()) {
+            // 逃生阀：旧清单（低于首个强制签名版本）允许无签名，避免漏签时全员断更
+            if (compare(version, MIN_SIGNED_VERSION) >= 0) {
+                throw new IllegalStateException("更新清单缺少签名，已拒绝更新");
+            }
+        } else if (!verifyManifest(canonical, sig, publicKey())) {
+            throw new IllegalStateException("更新清单签名无效，已拒绝更新");
         }
         com.mclauncher.AuditLog.write("update", "manifest verified version=" + version
                 + " digest=" + digest.substring(0, Math.min(12, digest.length())));
@@ -155,6 +160,9 @@ public final class Updater {
         return mirrors;
     }
 
+    /** 从这个版本起，清单必须带有效签名 */
+    static final String MIN_SIGNED_VERSION = "1.04.6";
+
     /** 生产内置公钥（测试用于校验仓库里的 update.json 签名） */
     static String pinnedPublicKey() {
         return UPDATE_PUBLIC_KEY;
@@ -163,6 +171,10 @@ public final class Updater {
     /** 测试可覆盖公钥；生产使用内置常量 */
     private static String publicKey() {
         String override = System.getProperty("acl.update.pubkey");
+        // 覆盖只允许在自检模式使用，防止改快捷方式就能替换信任根
+        if (!Boolean.getBoolean("acl.selftest")) {
+            return UPDATE_PUBLIC_KEY;
+        }
         return override == null || override.isBlank() ? UPDATE_PUBLIC_KEY : override.trim();
     }
 
@@ -170,9 +182,13 @@ public final class Updater {
     static String canonicalPayload(String version, String jar, String digest,
                                    boolean force, String notes,
                                    java.util.List<String> mirrors) {
-        return version + "\n" + jar + "\n" + digest + "\n" + force + "\n"
-                + (notes == null ? "" : notes) + "\n"
-                + String.join(",", mirrors == null ? java.util.List.of() : mirrors);
+        StringBuilder sb = new StringBuilder();
+        for (String field : new String[]{version, jar, digest, String.valueOf(force),
+                notes == null ? "" : notes,
+                String.join(",", mirrors == null ? java.util.List.of() : mirrors)}) {
+            sb.append(field.length()).append(':').append(field).append('\n');
+        }
+        return sb.toString();
     }
 
     /** 供测试注入公钥；signature 为 Base64 */

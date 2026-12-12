@@ -195,6 +195,14 @@ public final class AuditLog {
         return s;
     }
 
+    /** 仅 DEBUG 级别落盘，用于高频监视日志 */
+    public static void debug(String tag, String message) {
+        if (!"DEBUG".equals(getLevel())) {
+            return;
+        }
+        write(tag, message);
+    }
+
     public static void write(String tag, String message) {
         if (!shouldWrite(tag)) {
             return;

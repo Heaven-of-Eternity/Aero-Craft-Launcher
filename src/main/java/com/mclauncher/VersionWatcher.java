@@ -33,7 +33,7 @@ public final class VersionWatcher {
                             if (event.kind() == StandardWatchEventKinds.OVERFLOW) {
                                 continue;
                             }
-                            AuditLog.write("watch", event.kind().name() + " "
+                            AuditLog.debug("watch", event.kind().name() + " "
                                     + event.context() + " @ "
                                     + LocalDateTime.now().toLocalTime());
                         }
@@ -47,9 +47,9 @@ public final class VersionWatcher {
             }, "versions-watcher");
             t.setDaemon(true);
             t.start();
-            AuditLog.write("watch", "开始监视 " + versions);
+            AuditLog.debug("watch", "开始监视 " + versions);
         } catch (Exception e) {
-            AuditLog.write("watch", "监视启动失败：" + e);
+            AuditLog.debug("watch", "监视启动失败：" + e);
         }
     }
 }

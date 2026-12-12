@@ -19,6 +19,13 @@ class PillGeometryTest {
     }
 
     @Test
+    void nanTargetSkipsAnimation() {
+        assertFalse(MainView.canAnimate(Double.NaN, 12));
+        assertFalse(MainView.canAnimate(12, Double.NaN));
+        assertTrue(MainView.canAnimate(12, 44));
+    }
+
+    @Test
     void infinityIsRejected() {
         assertFalse(MainView.allFinite(12, 44, Double.POSITIVE_INFINITY));
         assertFalse(MainView.allFinite(Double.NEGATIVE_INFINITY));

@@ -322,7 +322,7 @@ public final class CurseForgeClient {
         }
         // 镜像的 gameVersion 过滤很贵（实测 0.3s → 3~10s）：无 Key 时改为
         // 只按文本搜索，再在本地用 latestFilesIndexes 过滤版本/加载器。
-        boolean mirrorMode = userKeys.isEmpty();
+        boolean mirrorMode = userKeys.isEmpty() && API_KEYS.isEmpty();
         boolean localFilter = mirrorMode && (mcVersion != null && !mcVersion.isBlank()
                 || loader != null && !loader.isBlank());
         StringBuilder url = new StringBuilder("/mods/search")

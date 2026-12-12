@@ -28,14 +28,34 @@ public class LauncherApplication extends Application {
             }
             startImpl(stage);
         } catch (Throwable error) {
-            showStartupFailure(stage, error);
+            java.nio.file.Path crash = CrashReporter.write(error);
+            com.mclauncher.AuditLog.write("crash", "startup failed: " + error);
+            if (error instanceof Error) {
+                // OOM/StackOverflow 等：不再分配 UI，留档后直接退出
+                System.err.println("启动失败（Error）：" + error);
+                System.err.println("崩溃记录：" + crash);
+                javafx.application.Platform.exit();
+                return;
+            }
+            showStartupFailure(stage, error, crash);
         }
     }
 
     /** 启动失败时的最小可用面板：错误摘要 + 导出诊断包，不让用户只看到白屏 */
-    private void showStartupFailure(Stage stage, Throwable error) {
-        java.nio.file.Path crashFile = CrashReporter.write(error);
-        com.mclauncher.AuditLog.write("crash", "startup failed: " + error);
+    private void showStartupFailure(Stage original, Throwable error, java.nio.file.Path crashFile) {
+        try {
+            buildFailureScene(original, error, crashFile);
+        } catch (Throwable uiFailure) {
+            System.err.println("启动失败面板也无法显示：" + uiFailure);
+            System.err.println("崩溃记录：" + crashFile);
+            javafx.application.Platform.exit();
+        }
+    }
+
+    private void buildFailureScene(Stage original, Throwable error, java.nio.file.Path crashFile) {
+        // 原窗口可能是 TRANSPARENT 无边框样式，失败面板另开一个正常窗口
+        javafx.stage.Stage stage = new javafx.stage.Stage();
+        stage.setTitle(AppInfo.title() + "（启动失败）");
         javafx.scene.control.Label title = new javafx.scene.control.Label("启动器启动失败");
         title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
         javafx.scene.control.Label detail = new javafx.scene.control.Label(
@@ -52,8 +72,13 @@ public class LauncherApplication extends Application {
             java.io.File file = chooser.showSaveDialog(stage);
             if (file != null) {
                 try {
-                    com.mclauncher.AuditLog.exportBundle(file.toPath(),
-                            java.nio.file.Path.of(System.getProperty("user.home")));
+                    java.nio.file.Path gameDir = null;
+                    try {
+                        gameDir = java.nio.file.Path.of(
+                                new com.mclauncher.config.ConfigManager().load().getGameDir());
+                    } catch (Exception ignored) {
+                    }
+                    com.mclauncher.AuditLog.exportBundle(file.toPath(), gameDir);
                     detail.setText("诊断包已导出：" + file);
                 } catch (Exception ex) {
                     detail.setText("导出失败：" + ex.getMessage());
@@ -68,8 +93,10 @@ public class LauncherApplication extends Application {
         root.setAlignment(javafx.geometry.Pos.TOP_LEFT);
         javafx.scene.Scene scene = new javafx.scene.Scene(root, 640, 320);
         stage.setScene(scene);
-        stage.setTitle(AppInfo.title() + "（启动失败）");
         stage.show();
+        if (original != null && original.isShowing()) {
+            original.hide();
+        }
     }
 
     private void startImpl(Stage stage) {

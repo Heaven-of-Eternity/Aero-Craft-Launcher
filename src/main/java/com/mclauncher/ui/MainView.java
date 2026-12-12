@@ -444,6 +444,11 @@ public class MainView {
         return true;
     }
 
+    /** 动画前置条件：两个 Y 都必须是有限值 */
+    static boolean canAnimate(double py, double startY) {
+        return allFinite(py, startY);
+    }
+
     private void movePillTo(Button target, boolean animated) {
         if (target == null) return;
         if (!pillReady) {
@@ -455,14 +460,21 @@ public class MainView {
             placePill(target, true);
             return;
         }
-        // 目标几何：先按目标按钮更新尺寸/水平位，再只对 Y 做过渡
+        // 目标几何：先校验再落位，避免把 NaN 写进滑块再纠正
         double py = nav.getBoundsInParent().getMinY() + target.getBoundsInParent().getMinY();
+        if (Boolean.getBoolean("acl.selftest.nanPill")) {
+            py = Double.NaN;   // 自检开关：强制触发非有限坐标路径
+        }
+        if (!allFinite(py)) {
+            placePill(target, true);
+            return;
+        }
         if (pillAnim != null) pillAnim.stop();
         placePill(target, false);
         pillSlider.setScaleX(1.0);
         pillSlider.setScaleY(1.0);
         double startY = pillSlider.getTranslateY();
-        if (!allFinite(py, startY)) {
+        if (!canAnimate(py, startY)) {
             placePill(target, true);
             return;
         }

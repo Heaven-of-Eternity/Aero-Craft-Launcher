@@ -12,14 +12,13 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** 仓库里的 update.json 必须带有效签名，防止发布时漏签。 */
 class ManifestSignatureTest {
 
     private static JsonObject manifest() throws Exception {
         Path file = Path.of("update.json");
-        assumeTrue(Files.isRegularFile(file), "update.json not found");
+        assertTrue(Files.isRegularFile(file), "update.json 缺失");
         return JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8))
                 .getAsJsonObject();
     }
@@ -41,7 +40,7 @@ class ManifestSignatureTest {
     @Test
     void shippedManifestIsSigned() throws Exception {
         JsonObject json = manifest();
-        assumeTrue(json.has("sig"), "sig missing");
+        assertTrue(json.has("sig"), "update.json 必须带签名");
         assertTrue(Updater.verifyManifest(canonical(json), json.get("sig").getAsString(),
                 Updater.pinnedPublicKey()));
     }
@@ -49,7 +48,7 @@ class ManifestSignatureTest {
     @Test
     void tamperedManifestFailsVerification() throws Exception {
         JsonObject json = manifest();
-        assumeTrue(json.has("sig"), "sig missing");
+        assertTrue(json.has("sig"), "update.json 必须带签名");
         String canonical = canonical(json);
         assertFalse(Updater.verifyManifest(canonical + "tampered",
                 json.get("sig").getAsString(), Updater.pinnedPublicKey()));

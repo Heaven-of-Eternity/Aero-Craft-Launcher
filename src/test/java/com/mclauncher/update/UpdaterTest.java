@@ -40,12 +40,15 @@ class UpdaterTest {
     private byte[] payload = new byte[]{1, 2, 3, 4, 5};
     private boolean corruptSha256;
     private boolean tamperAfterSigning;
+    private boolean unsignedManifest;
+    private String manifestVersion = "9.9.9";
 
     @BeforeEach
     void start() throws Exception {
         System.setProperty("acl.update.pubkey",
                 java.util.Base64.getEncoder().encodeToString(
                         signingKey.getPublic().getEncoded()));
+        System.setProperty("acl.selftest", "true");
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/update.json", ex -> {
             requests.add(ex.getRequestURI().toString());
@@ -62,14 +65,14 @@ class UpdaterTest {
                 sha256 = ("00" + sha256);
             }
             String jarUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/acl.jar";
-            String canonical = Updater.canonicalPayload("9.9.9", jarUrl, sha256, false,
+            String canonical = Updater.canonicalPayload(manifestVersion, jarUrl, sha256, false,
                     "测试", java.util.List.of());
             String sig = sign(canonical);
             String notes = tamperAfterSigning ? "被篡改" : "测试";
-            String json = "{\"version\":\"9.9.9\",\"jar\":\"" + jarUrl
+            String json = "{\"version\":\"" + manifestVersion + "\",\"jar\":\"" + jarUrl
                     + "\",\"jarsha1\":\"" + sha + "\",\"jarsha256\":\"" + sha256
                     + "\",\"force\":false,\"notes\":\"" + notes
-                    + "\",\"sig\":\"" + sig + "\"}";
+                    + (unsignedManifest ? "" : "\",\"sig\":\"" + sig) + "\"}";
             byte[] body = json.getBytes();
             ex.sendResponseHeaders(200, body.length);
             try (OutputStream out = ex.getResponseBody()) {
@@ -89,6 +92,22 @@ class UpdaterTest {
     void stop() {
         server.stop(0);
         System.clearProperty("acl.update.pubkey");
+        System.clearProperty("acl.selftest");
+    }
+
+    @Test
+    void unsignedLegacyManifestIsAllowed() throws Exception {
+        unsignedManifest = true;
+        manifestVersion = "1.0.0";
+        String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/update.json";
+        assertNull(Updater.check(url));   // 低于 MIN_SIGNED_VERSION：允许，且不比当前新
+    }
+
+    @Test
+    void unsignedNewManifestIsRejected() throws Exception {
+        unsignedManifest = true;
+        String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/update.json";
+        assertThrows(IllegalStateException.class, () -> Updater.check(url));
     }
 
     @Test
