@@ -131,18 +131,33 @@ static class AclLauncher
     [STAThread]
     static void Main(string[] args)
     {
-        string java = FindBest();
-        if (java == null)
+        var dir = AppDomain.CurrentDomain.BaseDirectory;
+        // 完整包身份：CI 写入 .bundled；有标记却没有 runtime = 包损坏
+        bool isBundled = File.Exists(Path.Combine(dir, ".bundled"));
+        bool hasRuntime = File.Exists(Path.Combine(dir, "runtime", "bin", "javaw.exe"));
+        if (isBundled && !hasRuntime)
         {
             System.Windows.Forms.MessageBox.Show(
-                "安装包可能不完整，请重新下载。\n\n"
-                + "（从源码运行时才需要自行安装 JDK 21 并设置 JAVA_HOME）",
+                "安装包不完整：缺少内置 Java 运行时。\n\n"
+                + "请删除本目录后重新解压，或重新下载 ACL-*-portable-with-java.zip。",
                 "Aero Craft Launcher",
                 System.Windows.Forms.MessageBoxButtons.OK,
                 System.Windows.Forms.MessageBoxIcon.Error);
             return;
         }
-        var dir = AppDomain.CurrentDomain.BaseDirectory;
+        string java = FindBest();
+        if (java == null)
+        {
+            System.Windows.Forms.MessageBox.Show(
+                isBundled
+                    ? "安装包不完整：内置 Java 运行时无法使用。\n\n请重新下载 with-java 包。"
+                    : "未找到 Java 21 或更高版本。\n\n可安装 JDK 21，"
+                      + "或下载 ACL-*-portable-with-java.zip / Setup-with-java.exe。",
+                "Aero Craft Launcher",
+                System.Windows.Forms.MessageBoxButtons.OK,
+                System.Windows.Forms.MessageBoxIcon.Error);
+            return;
+        }
         var bundledRuntime = Path.Combine(dir, "runtime");
         // 自包含包：lib/* + lib/javafx/*；旧版：app/*（javafx jar 已平铺）
         string classPath;

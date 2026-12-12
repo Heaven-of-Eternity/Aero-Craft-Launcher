@@ -70,6 +70,8 @@ jobs:
           if (Test-Path "build\portable\install.bat") {
             Copy-Item "build\portable\install.bat" "build\slim\install.bat" -Force
           }
+          # 完整包身份标记：launcher 用它区分"包坏了"和"没装 Java"
+          Set-Content -Path "build\slim\.bundled" -Value $v -NoNewline -Encoding ascii
           $zip = "build\ACL-$v-portable-with-java.zip"
           Remove-Item $zip -ErrorAction SilentlyContinue
           Compress-Archive -Path "build\slim\*" -DestinationPath $zip -CompressionLevel Optimal
