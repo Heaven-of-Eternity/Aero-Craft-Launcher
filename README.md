@@ -47,6 +47,8 @@ cd Aero-Craft-Launcher
 gradlew run
 ```
 
+Windows 下也可以直接双击 `run.bat` 运行、`build.bat` 构建。
+
 常见问题：
 
 - 直接使用便携包不会出现“找不到 JAVA_HOME”；只有从源码运行才需要配置 `JAVA_HOME`；
@@ -69,7 +71,7 @@ gradlew test
 ```
 
 - 代码约定见 [AGENTS.md](AGENTS.md)
-- 已知问题与不修理由见 [FINDINGS.md](FINDINGS.md)
+- 已知问题与不修理由见 [KNOWN-ISSUES.md](KNOWN-ISSUES.md)
 - 目录结构见 [docs/STRUCTURE.md](docs/STRUCTURE.md)
 - 发布流程见 [docs/WORKFLOW.md](docs/WORKFLOW.md)
 

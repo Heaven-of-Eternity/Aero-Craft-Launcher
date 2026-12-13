@@ -34,11 +34,11 @@ desktop.ini
 # 临时截图/验证产物
 temp/
 
-# 误提交过的本地运行产物（仓库清理）
+# 历史遗留：曾经误提交过的本地产物，保留规则防止复发
 .minecraft/
 dist/
 dist2/
-lib/
+/lib/
 launcher-cache/
 manual-classes/
 probe4/

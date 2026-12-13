@@ -1,10 +1,12 @@
 {
-  "version": "1.0.3",
-  "jar": "https://github.com/baiqingxia123/222/releases/download/v1.0.3/ACL-1.0.3.jar",
-  "jarsha1": "发布时由工作流生成",
+  "version": "1.0.0",
+  "jar": "https://github.com/<owner>/<repo>/releases/download/v1.0.0/ACL-1.0.0.jar",
+  "jarsha1": "<计算出的 SHA-1>",
+  "jarsha256": "<计算出的 SHA-256，优先校验>",
   "mirrors": [
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "更新说明"
+  "notes": "更新说明",
+  "sig": "<运行 tools/SignManifest.java 生成，不要手填>"
 }
