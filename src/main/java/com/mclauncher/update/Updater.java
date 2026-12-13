@@ -75,15 +75,9 @@ public final class Updater {
         }
         String url = updateUrl + (updateUrl.contains("?") ? "&" : "?")
                 + "version=" + URLEncoder.encode(AppInfo.VERSION, StandardCharsets.UTF_8);
-        // raw.githubusercontent.com 在部分网络下连不上：先走配置的镜像，再回退直连
-        java.util.List<String> candidates = new java.util.ArrayList<>();
-        String mirror = mirrorBase == null ? "" : mirrorBase.trim();
-        if (!mirror.isEmpty()) {
-            candidates.add(mirror.contains("{url}")
-                    ? mirror.replace("{url}", url)
-                    : mirror + url);
-        }
-        candidates.add(url);
+        // raw.githubusercontent.com 在部分网络下连不上：配置镜像 → 直连 → ghproxy 代理
+        java.util.List<String> candidates = candidates(url,
+                mirrorBase == null ? "" : mirrorBase.trim());
         Exception last = null;
         for (String candidate : candidates) {
             HttpURLConnection conn = null;
@@ -101,6 +95,11 @@ public final class Updater {
                     return parse(json);
                 }
             } catch (Exception e) {
+                // 签名错误是终态：换镜像重试没有意义，必须立即失败
+                if (e instanceof IllegalStateException && e.getMessage() != null
+                        && e.getMessage().contains("签名")) {
+                    throw e;
+                }
                 last = e;
             } finally {
                 if (conn != null) {
@@ -146,6 +145,19 @@ public final class Updater {
             }
         }
         return new UpdateInfo(version, jar, sha1, sha256, force, notes, mirrors);
+    }
+
+    /** 清单地址候选：配置镜像优先，其次直连，最后 ghproxy（签名校验不变） */
+    static java.util.List<String> candidates(String url, String mirror) {
+        java.util.List<String> list = new java.util.ArrayList<>();
+        if (mirror != null && !mirror.isBlank()) {
+            list.add(mirror.contains("{url}") ? mirror.replace("{url}", url) : mirror + url);
+        }
+        list.add(url);
+        if (url.startsWith("http") && !url.contains("ghproxy.net")) {
+            list.add("https://ghproxy.net/" + url);
+        }
+        return list;
     }
 
     private static java.util.List<String> mirrorsFor(JsonObject json) {

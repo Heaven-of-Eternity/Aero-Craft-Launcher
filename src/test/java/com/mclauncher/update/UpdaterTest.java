@@ -134,6 +134,18 @@ class UpdaterTest {
     }
 
     @Test
+    void manifestCandidatesFallBackToGhproxy() {
+        var list = Updater.candidates("https://raw.githubusercontent.com/o/r/main/update.json", "");
+        assertEquals(2, list.size());
+        assertEquals("https://ghproxy.net/https://raw.githubusercontent.com/o/r/main/update.json",
+                list.get(1));
+
+        var already = Updater.candidates(
+                "https://ghproxy.net/https://raw.githubusercontent.com/o/r/main/update.json", "");
+        assertEquals(1, already.size(), "已经是代理地址时不应重复加代理");
+    }
+
+    @Test
     void detectsNewerVersion() {
         assertTrue(Updater.compare("1.2.0", "1.1.9") > 0);
         assertTrue(Updater.compare("1.0.10", "1.0.9") > 0);
