@@ -1347,19 +1347,21 @@ public class LaunchPage extends VBox {
             launchNow(version);
             return;
         }
-        if (warnings > 0 && blocking.isEmpty()) {
-            // 缺前置默认拦一次：给出清单，允许玩家明确选择“仍然启动”
-            java.util.LinkedHashSet<String> idSet = new java.util.LinkedHashSet<>();
-            for (ModConflictDetector.Conflict c : conflicts) {
-                if ("警告".equals(c.level()) && c.title().startsWith("缺少前置：")) {
-                    String dep = c.title().substring("缺少前置：".length()).trim();
-                    if (!dep.isEmpty()) {
-                        idSet.add(dep);
-                    }
+        // 先把“缺少前置”单独收集：只有它才允许自动补齐
+        java.util.LinkedHashSet<String> idSet = new java.util.LinkedHashSet<>();
+        for (ModConflictDetector.Conflict c : conflicts) {
+            if ("警告".equals(c.level()) && c.title().startsWith("缺少前置：")) {
+                String dep = c.title().substring("缺少前置：".length()).trim();
+                if (!dep.isEmpty()) {
+                    idSet.add(dep);
                 }
             }
-            java.util.List<String> missingIds = new java.util.ArrayList<>(idSet);
-            log.appendLine("[模组检查] " + warnings + " 个模组缺少前置");
+        }
+        java.util.List<String> missingIds = new java.util.ArrayList<>(idSet);
+
+        if (!missingIds.isEmpty() && blocking.isEmpty()) {
+            // 缺前置默认拦一次：给出清单，允许玩家明确选择“仍然启动”
+            log.appendLine("[模组检查] 缺少 " + missingIds.size() + " 个前置");
             javafx.scene.layout.VBox list = new javafx.scene.layout.VBox(6);
             list.getStyleClass().add("dep-list");
             int visibleRows = Math.min(5, missingIds.size());
@@ -1391,6 +1393,28 @@ public class LaunchPage extends VBox {
                     "自动补齐前置", "仍然启动",
                     () -> autoFixDependencies(version, missingIds),
                     () -> launchNow(version));
+            return;
+        }
+
+        if (warnings > 0 && blocking.isEmpty()) {
+            // 其它警告（如加载器不匹配）：只提示，不提供“自动补齐”
+            log.appendLine("[模组检查] " + warnings + " 条警告（非缺少前置）");
+            StringBuilder sb = new StringBuilder();
+            for (ModConflictDetector.Conflict c : conflicts) {
+                if (!"错误".equals(c.level())) {
+                    sb.append("· ").append(c.title()).append('\n');
+                }
+            }
+            javafx.scene.control.Label hint = new javafx.scene.control.Label(
+                    "检测到以下警告，建议确认后再启动：");
+            hint.getStyleClass().add("cdlg-msg");
+            javafx.scene.control.Label body = new javafx.scene.control.Label(sb.toString().trim());
+            body.setWrapText(true);
+            javafx.scene.layout.VBox content = new javafx.scene.layout.VBox(8, hint, body);
+            ChoiceDialog.show(this, "模组警告", content,
+                    "仍然启动", "取消",
+                    () -> launchNow(version),
+                    () -> { /* 取消：留在启动页 */ });
             return;
         }
         conflicts = blocking;
