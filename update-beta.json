@@ -1,12 +1,12 @@
 {
-  "version": "1.05.2",
-  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.05.2/ACL-1.05.2.jar",
-  "jarsha1": "e5a0a532fc2e9e2f814443b40b12f55adef903d3",
+  "version": "1.05.3",
+  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.05.3/ACL-1.05.3.jar",
+  "jarsha1": "73d5cbe0e675cff6c72fee49d29930096057b3ad",
   "mirrors": [
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "ACL 1.05.2（预览通道当前指向稳定版）：ACL 1.05.2：版本号更新，代码与 1.05.1 相同（用于验证更新链路）。",
-  "jarsha256": "3bf9b987eefe7f0ad494053d3929d634b082ecfa6e3b2d52e18d6f2ac4c26d34",
-  "sig": "8XXY86x5qY7CCNRE7CX0KpyAanxR9uElKvAFvCvWyJm3DGGsC0xpgidi0S8uYG5pKTLR2pgNmOFRGdG0wFRPAA=="
+  "notes": "ACL 1.05.3（预览通道当前指向稳定版）：ACL 1.05.3：更新检查在原地址失败时自动回退 ghproxy 代理；签名失败改为终态错误，不再切换镜像重试。",
+  "jarsha256": "0f4229812c7976a2bc7b6718a853d40a98240dadebb0510de0a232849ed8c046",
+  "sig": "5SLyy1GpXmLEEJoUJLbolzJSnYl9FVhE29/wUMX4BMb5db1ukQFhlBa3Zn0DvXw3PCVCysXKS2070hrqFiJlDw=="
 }
