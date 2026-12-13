@@ -1,12 +1,12 @@
 {
-  "version": "1.05",
-  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.05/ACL-1.05.jar",
-  "jarsha1": "1acecff45df2b6d6f7cd9cb05ab561c32236dd9a",
+  "version": "1.05.1",
+  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.05.1/ACL-1.05.1.jar",
+  "jarsha1": "08eca1794e4dfb9434704c254646be5120614bb5",
   "mirrors": [
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "ACL 1.05：config 包首次补齐测试（加密往返/坏密文不清空/保存语义/并发保存），ConfigManager 支持注入数据目录，同一 JVM 并发保存不再抛锁冲突；四包矩阵与自包含运行时沿用 1.04.12。",
-  "jarsha256": "e19c0ca48676e81dc0e9a67788f2c2a43a5d7204c508b9a11403e3c5d1ec83ea",
-  "sig": "cUgago0LV8L6wOZwq14239kBovNVBdiz+yC3s2heq+6mENhWOJfpITjjBwhnCgvMjmK4aC/CNnB+yWg5MmvgAg=="
+  "notes": "ACL 1.05.1：修复「缺少前置」对话框被任意警告触发、列表为空且自动补齐空转；其它警告改为「模组警告」提示。",
+  "jarsha256": "6453bef2c3af8a82795d2d6154cf8a9a88ed4a6b7b088c4ebac0d60fac5bf51d",
+  "sig": "2ccAmYGzsIGrNknVqcZ5seu36bCgDut/Ox5ZaB5u95++FrNH4WqQ7KEp6nEuKDw/RoU/wDvb/ioWLbrklazjDQ=="
 }
