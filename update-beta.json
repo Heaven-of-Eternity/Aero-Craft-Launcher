@@ -1,12 +1,12 @@
 {
-  "version": "1.05.1",
-  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.05.1/ACL-1.05.1.jar",
-  "jarsha1": "08eca1794e4dfb9434704c254646be5120614bb5",
+  "version": "1.05.2",
+  "jar": "https://github.com/Heaven-of-Eternity/Aero-Craft-Launcher/releases/download/v1.05.2/ACL-1.05.2.jar",
+  "jarsha1": "e5a0a532fc2e9e2f814443b40b12f55adef903d3",
   "mirrors": [
     "https://ghproxy.net/{url}"
   ],
   "force": false,
-  "notes": "ACL 1.05.1（预览通道当前指向稳定版）：ACL 1.05.1：修复「缺少前置」对话框被任意警告触发、列表为空且自动补齐空转；其它警告改为「模组警告」提示。",
-  "jarsha256": "6453bef2c3af8a82795d2d6154cf8a9a88ed4a6b7b088c4ebac0d60fac5bf51d",
-  "sig": "x793tjk3p9hZg8lwlf2LBSIv8XSM1aIQ1g20eAe6odpzxgtq58/acp0eydnTkb5ByQdo7rDvHQlKHh8DwgKTBg=="
+  "notes": "ACL 1.05.2（预览通道当前指向稳定版）：ACL 1.05.2：版本号更新，代码与 1.05.1 相同（用于验证更新链路）。",
+  "jarsha256": "3bf9b987eefe7f0ad494053d3929d634b082ecfa6e3b2d52e18d6f2ac4c26d34",
+  "sig": "8XXY86x5qY7CCNRE7CX0KpyAanxR9uElKvAFvCvWyJm3DGGsC0xpgidi0S8uYG5pKTLR2pgNmOFRGdG0wFRPAA=="
 }
